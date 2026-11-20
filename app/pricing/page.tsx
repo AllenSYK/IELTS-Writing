@@ -9,7 +9,8 @@ import './pricing.css'
 
 export const metadata: Metadata = {
   title: '会员方案与支付',
-  description: '雅思写作月度会员 ¥19.99/月，包含 AI 写作批改、四项评分标准反馈、写作练习和学习复盘。按月自动续费，可随时取消下一期续费。'
+  description: '雅思写作月度会员 ¥19.99/月，包含 AI 写作批改、四项评分标准反馈、写作练习和学习复盘。按月自动续费，可随时取消下一期续费。',
+  alternates: { canonical: '/pricing' }
 }
 
 const benefits = [

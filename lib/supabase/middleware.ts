@@ -2,7 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse, type NextRequest } from 'next/server'
 import { createApiObservation, type ApiObservation } from '@/lib/api-observability'
-import { AdminPreviewCookieName, resolveAuthRedirect } from '@/lib/auth/route-access'
+import { AdminPreviewCookieName, getAuthRouteInfo, resolveAuthRedirect } from '@/lib/auth/route-access'
 import {
   isActiveWebLicenseSnapshot,
   loadWebLicenseAccessSnapshot,
@@ -252,6 +252,9 @@ export async function updateSupabaseSession(request: NextRequest) {
       isInvalidRefreshToken(claimsError)
     ))
   }
+
+  // Public pages keep session refresh, but do not need a membership lookup.
+  if (getAuthRouteInfo(pathname).isPublicRoute) return observation.finish(response)
 
   const serviceRoleKey = getSupabaseServiceRoleKey()
   let access: AccessState

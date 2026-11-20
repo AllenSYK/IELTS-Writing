@@ -8,15 +8,6 @@ const nextConfig = {
     },
     optimizePackageImports: ['lucide-react', 'recharts']
   },
-  async redirects() {
-    return [
-      {
-        source: '/',
-        destination: '/practice',
-        permanent: false
-      }
-    ]
-  },
   async headers() {
     return [
       {
@@ -57,6 +48,10 @@ const nextConfig = {
             value: 'camera=(), microphone=(), geolocation=()'
           }
         ]
+      },
+      {
+        source: '/:section(login|register|forgot-password|reset-password|activate|billing|dashboard|settings|support|practice|history|write|result|analytics|study-plan|ielts|admin|api|dev)/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }]
       },
       {
         source: '/admin/:path*',

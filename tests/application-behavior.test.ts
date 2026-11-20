@@ -244,7 +244,7 @@ test('Admin and ordinary login redirects remain separate', () => {
   )
 })
 
-test('User navigation has one member center in the workspace shell', async () => {
+test('User navigation keeps the public homepage and workspace entry points separate', async () => {
   const [nextConfig, sidebar, commandPalette, appShell] = await Promise.all([
     readFile(new URL('../next.config.mjs', import.meta.url), 'utf8'),
     readFile(new URL('../components/layout/Sidebar.tsx', import.meta.url), 'utf8'),
@@ -252,7 +252,7 @@ test('User navigation has one member center in the workspace shell', async () =>
     readFile(new URL('../components/layout/AppShell.tsx', import.meta.url), 'utf8')
   ])
 
-  assert.match(nextConfig, /source:\s*['"]\/['"][\s\S]*?destination:\s*['"]\/practice['"][\s\S]*?permanent:\s*false/)
+  assert.doesNotMatch(nextConfig, /source:\s*['"]\/['"][\s\S]*?destination:\s*['"]\/practice['"]/)
   assert.match(sidebar, /id:\s*['"]ielts['"],\s*href:\s*['"]\/practice['"]/)
   assert.match(sidebar, /id:\s*['"]home['"],\s*href:\s*['"]\/billing['"]/)
   assert.equal((sidebar.match(/label: '会员中心'/g) || []).length, 1)

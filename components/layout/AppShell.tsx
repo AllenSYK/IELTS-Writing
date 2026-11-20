@@ -6,7 +6,7 @@ import { AppHeader } from './AppHeader'
 import { Sidebar } from './Sidebar'
 
 const routeMeta: Array<{ match: (pathname: string) => boolean; title: string }> = [
-  { match: (pathname) => pathname === '/' || ['/dashboard', '/billing', '/settings'].includes(pathname), title: '会员中心' },
+  { match: (pathname) => ['/dashboard', '/billing', '/settings'].includes(pathname), title: '会员中心' },
   { match: (pathname) => pathname.startsWith('/study-plan/errors'), title: '错题本' },
   { match: (pathname) => pathname.startsWith('/study-plan'), title: '学习规划' },
   { match: (pathname) => pathname === '/practice', title: '写作练习' },
@@ -27,6 +27,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const contentRef = useRef<HTMLDivElement>(null)
   const fullScreenRoute =
+    pathname === '/' ||
     pathname.startsWith('/write') ||
     pathname.startsWith('/admin') ||
     pathname.startsWith('/login') ||

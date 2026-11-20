@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { FormEvent, useState } from 'react'
 import {
   ArrowLeft,
@@ -196,10 +197,10 @@ export function AdminLoginClient({
               {switching ? '正在退出当前账号' : '退出并切换管理员账号'}
             </button>
           ) : null}
-          <a className="ui-secondary-button" href="/">
-            <ArrowLeft size={17} />
-            返回用户端
-          </a>
+          <Link className="ui-secondary-button" href="/">
+            <ArrowLeft size={17} aria-hidden="true" />
+            返回首页
+          </Link>
         </div>
       </section>
     </main>

@@ -1,3 +1,4 @@
+export const SITE_ORIGIN = 'https://www.ieltswriting.online'
 export const BRAND_NAME = '空与梦的雅思写作'
 export const BRAND_SHORT_NAME = '空与梦的雅思写作'
 export const BRAND_TAGLINE = '雅思写作智能学习与批改平台'

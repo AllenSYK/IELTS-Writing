@@ -3,7 +3,7 @@ import { UserSessionProvider } from '@/components/auth/UserSessionProvider'
 import { AppInteractionProvider } from '@/components/interaction-system'
 import { AppRuntime } from '@/components/layout/AppRuntime'
 import { SWRProvider } from '@/components/providers/SWRProvider'
-import { BRAND_DESCRIPTION, BRAND_ICON_ALT, BRAND_NAME, BRAND_OG_IMAGE, BRAND_SHORT_NAME } from '@/lib/brand'
+import { BRAND_DESCRIPTION, BRAND_ICON_ALT, BRAND_NAME, BRAND_OG_IMAGE, BRAND_SHORT_NAME, SITE_ORIGIN } from '@/lib/brand'
 import { getCurrentSupabaseUser } from '@/lib/web-license/auth'
 import './globals.css'
 import './styles/web-audit-refactor.css'
@@ -22,7 +22,7 @@ async function loadInitialSessionUser() {
 }
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://www.ieltswriting.online'),
+  metadataBase: new URL(SITE_ORIGIN),
   applicationName: BRAND_NAME,
   title: {
     default: BRAND_NAME,

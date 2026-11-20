@@ -82,7 +82,7 @@ export function getAuthRouteInfo(pathname: string) {
   return {
     isAdminLoginRoute,
     isAdminRoute,
-    isPublicRoute: startsWithRoute(pathname, publicRoutes),
+    isPublicRoute: pathname === '/' || startsWithRoute(pathname, publicRoutes),
     isAuthEntryRoute: startsWithRoute(pathname, authEntryRoutes),
     isLoginProtectedRoute: startsWithRoute(pathname, loginProtectedRoutes),
     isLoginRequiredRoute: startsWithRoute(pathname, loginRequiredRoutes),
