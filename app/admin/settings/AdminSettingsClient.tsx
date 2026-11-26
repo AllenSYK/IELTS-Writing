@@ -3,7 +3,7 @@
 import { FormEvent, useState } from 'react'
 import useSWR from 'swr'
 import useSWRMutation from 'swr/mutation'
-import { Clock3, KeyRound, Loader2, Save, ShieldCheck, TableProperties } from 'lucide-react'
+import { CreditCard, Loader2, Save, ShieldCheck, TableProperties } from 'lucide-react'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { AdminError, AdminTableSkeleton, formatAdminDate } from '@/components/admin/AdminUI'
 import { adminJsonFetcher, adminApiRequest, AdminApiError } from '@/lib/admin/fetch-json'
@@ -227,31 +227,10 @@ export function AdminSettingsClient() {
         <form className="admin-settings-layout" onSubmit={handleSave}>
           <section className="admin-panel">
             <div className="admin-settings-heading">
-              <span><KeyRound size={20} /></span>
-              <div><h2>会员与历史权益</h2><p>新会员通过在线订阅、单次付款或免费试用开通。历史授权继续按原有效期保留；激活码生成和新绑定已停用。</p></div>
+              <span><CreditCard size={20} /></span>
+              <div><h2>Stripe 会员与权益</h2><p>通过 Stripe 管理订阅、单次付款和试用；管理员可直接赋予会员权益。</p></div>
             </div>
             <a className="admin-secondary-button" href="/admin/memberships">查看会员与试用记录</a>
-          </section>
-
-          <section className="admin-panel">
-            <div className="admin-settings-heading">
-              <span><Clock3 size={20} /></span>
-              <div><h2>到期提醒</h2><p>控制邮箱绑定列表中“即将到期”状态的判定窗口：到期前该天数内的绑定会被标记为即将到期。</p></div>
-            </div>
-            <label className="admin-field">
-              <span>提前提醒天数</span>
-              <input 
-                type="number" 
-                min={1} 
-                max={365} 
-                value={settings.expiringReminderDays} 
-                onChange={(event) => updateSetting('expiringReminderDays', Number(event.target.value))}
-                aria-invalid={!!validationErrors.expiringReminderDays}
-              />
-              {validationErrors.expiringReminderDays && (
-                <small className="admin-field-error">{validationErrors.expiringReminderDays}</small>
-              )}
-            </label>
           </section>
 
           <section className="admin-panel">

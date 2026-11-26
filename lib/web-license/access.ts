@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ApiObservation } from '@/lib/api-observability'
 import { billingScope, hasPaidSubscriptionAccess, hasTrialSubscriptionAccess } from '@/lib/billing/config'
+import { withMembershipEntitlements, ENTITLEMENT_COLUMNS, type MembershipEntitlement } from '@/lib/billing/entitlements'
 
 export type WebProfile = {
   id: string
@@ -14,7 +15,7 @@ export type WebProfile = {
 }
 
 export type WebLicenseActivation = {
-  source?: 'license' | 'stripe' | 'stripe_payment' | 'stripe_trial'
+  source?: 'license' | 'stripe' | 'stripe_payment' | 'stripe_trial' | 'admin_grant' | 'membership_migration'
   id: string
   license_id: string
   user_id: string
@@ -47,6 +48,7 @@ type AccessRpcRow = {
   profile_license_expires_at: string | null
   profile_display_name: string | null
   profile_manual_average_score: number | null
+  activation_source: 'admin_grant' | 'membership_migration' | null
   activation_id: string | null
   activation_license_id: string | null
   activation_email: string | null
@@ -64,7 +66,7 @@ function isMissingAccessRpc(error: { code?: string; message?: string } | null) {
   if (!error) return false
   return error.code === 'PGRST202'
     || error.code === '42883'
-    || /get_web_license_access_state.*does not exist|schema cache/i.test(error.message || '')
+    || /get_membership_access_state.*does not exist|schema cache/i.test(error.message || '')
 }
 
 let accessRpcMissingUntil = 0
@@ -86,6 +88,7 @@ function snapshotFromRpc(row: AccessRpcRow | null, userId: string): WebLicenseAc
   const activation = row?.activation_id && row.activation_license_id && row.activation_email
     && row.activation_activated_at && row.activation_expires_at && row.activation_status
     ? {
+        source: row.activation_source || undefined,
         id: row.activation_id,
         license_id: row.activation_license_id,
         user_id: userId,
@@ -109,34 +112,13 @@ function snapshotFromRpc(row: AccessRpcRow | null, userId: string): WebLicenseAc
   return { profile, activation, license }
 }
 
-function snapshotFromQueries(
-  profile: WebProfile | null,
-  activation: (WebLicenseActivation & { license_codes?: WebLicenseCode | WebLicenseCode[] | null }) | null
-): WebLicenseAccessSnapshot {
-  const joinedLicense = Array.isArray(activation?.license_codes)
-    ? activation.license_codes[0] ?? null
-    : activation?.license_codes ?? null
-  if (!activation) return { profile, activation: null, license: null }
-  const cleanActivation: WebLicenseActivation = {
-    id: activation.id,
-    license_id: activation.license_id,
-    user_id: activation.user_id,
-    email: activation.email,
-    activated_at: activation.activated_at,
-    expires_at: activation.expires_at,
-    status: activation.status,
-    last_used_at: activation.last_used_at
-  }
-  return { profile, activation: cleanActivation, license: joinedLicense }
-}
-
 export async function loadWebLicenseAccessSnapshot(
   service: SupabaseClient,
   userId: string,
   observation?: ApiObservation,
   options: { tryRpc?: boolean } = {}
 ): Promise<WebLicenseAccessSnapshot> {
-  const snapshot = await loadManualLicenseAccessSnapshot(service, userId, observation, options)
+  const snapshot = await loadMembershipAccessSnapshot(service, userId, observation, options)
   const scope = billingScope()
   if (!scope || isActiveWebLicenseSnapshot(snapshot) || !snapshot.profile
     || snapshot.profile.role === 'admin' || snapshot.profile.license_status === 'suspended') return snapshot
@@ -182,7 +164,7 @@ export async function loadWebLicenseAccessSnapshot(
   }
 }
 
-async function loadManualLicenseAccessSnapshot(
+async function loadMembershipAccessSnapshot(
   service: SupabaseClient,
   userId: string,
   observation?: ApiObservation,
@@ -191,7 +173,7 @@ async function loadManualLicenseAccessSnapshot(
   if (options.tryRpc !== false && Date.now() >= accessRpcMissingUntil) {
     const rpcStartedAt = performance.now()
     const rpcResult = await service
-      .rpc('get_web_license_access_state', { p_user_id: userId })
+      .rpc('get_membership_access_state', { p_user_id: userId })
       .maybeSingle()
     const rpcDuration = performance.now() - rpcStartedAt
 
@@ -225,11 +207,12 @@ async function loadManualLicenseAccessSnapshot(
       .eq('id', userId)
       .maybeSingle()),
     measured('activation', service
-      .from('license_activations')
-      .select('id, license_id, user_id, email, activated_at, expires_at, status, last_used_at, license_codes(id, plan, status, expires_at)')
+      .from('membership_entitlements')
+      .select(ENTITLEMENT_COLUMNS)
       .eq('user_id', userId)
       .eq('status', 'active')
       .gt('expires_at', nowIso)
+      .lte('starts_at', nowIso)
       .order('expires_at', { ascending: false })
       .limit(1)
       .maybeSingle())
@@ -237,10 +220,8 @@ async function loadManualLicenseAccessSnapshot(
 
   if (profileResult.error) throw profileResult.error
   if (activationResult.error) throw activationResult.error
-  return snapshotFromQueries(
-    profileResult.data as WebProfile | null,
-    activationResult.data as (WebLicenseActivation & { license_codes?: WebLicenseCode | WebLicenseCode[] | null }) | null
-  )
+  return withMembershipEntitlements({ profile: profileResult.data as WebProfile | null, activation: null, license: null },
+    activationResult.data ? [activationResult.data as MembershipEntitlement] : [])
 }
 
 export function isActiveWebLicenseSnapshot(snapshot: WebLicenseAccessSnapshot, now = Date.now()) {

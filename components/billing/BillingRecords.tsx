@@ -51,7 +51,7 @@ export function BillingRecords({ userId, membership, subscription, canManage, bu
   const subscriptionLabel = trial && !subscription ? '试用权益生效中' : subscription?.risk_hold ? '付款需要核实'
     : trial && noCard ? '免绑卡试用中'
     : subscription?.cancel_at_period_end ? '已取消续费'
-    : subscription ? subscriptionLabels[subscription.status] || '状态待确认' : membership.source === 'prepaid' ? '30天会员 · 不自动续费' : membership.source === 'existing' ? '已有会员权益' : '尚未订阅'
+    : subscription ? subscriptionLabels[subscription.status] || '状态待确认' : membership.source === 'prepaid' ? '30天会员 · 不自动续费' : ['existing', 'admin', 'migration'].includes(membership.source) ? membership.source === 'admin' ? '管理员赋予会员' : '已有会员权益' : '尚未订阅'
 
   return (
     <section className="membership-billing-records" id="subscription-billing" aria-labelledby="billing-records-title">
@@ -68,7 +68,7 @@ export function BillingRecords({ userId, membership, subscription, canManage, bu
       {error ? <p className="membership-invoice-message" role="alert">{error instanceof Error ? error.message : '账单读取失败，请刷新重试。'}</p>
         : isLoading ? <p className="membership-invoice-message" role="status">正在读取账单…</p>
         : data?.invoices.length ? <div className="membership-invoice-scroll"><table className="membership-invoice-table"><thead><tr><th>日期 / 账单编号</th><th>账单金额</th><th>状态</th><th><span className="sr-only">查看账单</span></th></tr></thead><tbody>{data.invoices.map((invoice) => <tr key={invoice.id}><td>{date(invoice.created)}<small>{invoice.number || '会员订阅账单'}</small></td><td>{new Intl.NumberFormat('zh-CN', { style: 'currency', currency: invoice.currency.toUpperCase() }).format(invoice.total / 100)}</td><td><span className={`membership-invoice-status is-${invoice.status}`}>{invoiceLabels[invoice.status] || '处理中'}</span></td><td>{invoice.url ? <a href={invoice.url} target="_blank" rel="noopener noreferrer">查看<ExternalLink size={12} aria-hidden="true" /></a> : '—'}</td></tr>)}</tbody></table></div>
-          : <div className="membership-invoice-empty"><ReceiptText size={23} strokeWidth={1.4} aria-hidden="true" /><div><strong>暂无账单记录</strong><p>{membership.source === 'existing' ? '当前使用的是已有会员权益，尚无 Stripe 订阅账单。' : data?.configured ? '首次订阅付款后，账单日期、金额和状态会显示在这里。' : '在线订阅尚未开放，开通后的每期账单会自动保存在这里。'}</p></div></div>}
+          : <div className="membership-invoice-empty"><ReceiptText size={23} strokeWidth={1.4} aria-hidden="true" /><div><strong>暂无账单记录</strong><p>{['existing', 'admin', 'migration'].includes(membership.source) ? '当前使用的是已有会员权益，尚无 Stripe 订阅账单。' : data?.configured ? '首次订阅付款后，账单日期、金额和状态会显示在这里。' : '在线订阅尚未开放，开通后的每期账单会自动保存在这里。'}</p></div></div>}
       {data?.hasMore ? <p className="membership-invoice-message">此处展示最近 12 笔付款与账单记录，需要更早的记录请联系支持。</p> : null}
     </section>
   )

@@ -11,6 +11,7 @@ import {
   PastPaperSourceTypeLabels,
   PastPaperSourceFilterOptions,
   Task1VisualTypeLabels,
+  PastPaperTaskTypeLabels,
   Task2QuestionTypeLabels,
   PastPaperTopicLabels,
   ExamSessionLabels,
@@ -368,22 +369,33 @@ export default function PastPapersPage() {
             </div>
           )}
 
-          <div style={{ display: 'flex', gap: 8 }}>
+          <form
+            role="search"
+            aria-label="真题搜索"
+            onSubmit={(event) => { event.preventDefault(); handleSearch() }}
+            style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}
+          >
+            <label htmlFor="past-paper-search" className="sr-only">搜索题目、关键词、来源</label>
             <input
-              className="history-search"
-              style={{ flex: 1, padding: '8px 12px', borderRadius: 8, border: '1px solid var(--outline-variant)' }}
+              id="past-paper-search"
+              name="search"
+              type="search"
+              enterKeyHint="search"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              style={{ flex: '1 1 12rem', minWidth: 0, padding: '8px 12px', borderRadius: 8, border: '1px solid var(--outline-variant)' }}
               placeholder="搜索题目、关键词、来源"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
             />
-            <button className="ui-secondary-button" type="button" onClick={handleSearch}>搜索</button>
+            <button className="ui-secondary-button" type="submit">搜索</button>
             {activeFilterCount > 0 && (
               <button className="ui-secondary-button" type="button" onClick={clearAllFilters}>
                 清除筛选{activeFilterCount > 0 ? `（${activeFilterCount}）` : ''}
               </button>
             )}
-          </div>
+          </form>
         </GlassPanel>
 
         {isLoading ? (
@@ -486,7 +498,7 @@ function getSessionDisplay(item: PastPaperListItem): { label: string; isSyntheti
 function PaperCard({ item }: { item: PastPaperListItem }) {
   const freq = getFrequencyDisplay(item)
   const session = getSessionDisplay(item)
-  const taskLabel = item.taskType === 'task1_academic' || item.taskType === 'task1_general' ? 'Task 1' : item.taskType === 'task2' ? 'Task 2' : '完整套题'
+  const taskLabel = PastPaperTaskTypeLabels[item.taskType]
   const completenessLabel = item.completeness ? CompletenessLabels[item.completeness as QuestionCompleteness] : null
   const displayDate = formatDisplayDate(item)
 

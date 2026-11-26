@@ -1,9 +1,18 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { ArrowRight, BookOpen, Check, CreditCard, FileCheck2, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react'
 import { AuthBrandHeader } from '@/components/auth/AuthBrandHeader'
+import { BrandLogo } from '@/components/BrandLogo'
 import { PricingMotion } from '@/components/billing/PricingMotion'
+import { PricingCheckout } from '@/components/billing/PricingCheckout'
+import { LogoutButton } from '@/app/dashboard/LogoutButton'
+import { loadWebLicenseAccessSnapshot } from '@/lib/web-license/access'
+import { createSupabaseServiceRoleClient } from '@/lib/supabase/service'
+import { membershipSummary } from '@/lib/billing/membership'
+import { membershipDestination } from '@/lib/billing/navigation'
 import { billingScope, prepaidBillingEnabled } from '@/lib/billing/config'
+import { essayReviewOffer, essayReviewPrice } from '@/lib/billing/essay-review-offer'
 import { getCurrentSupabaseUser } from '@/lib/web-license/auth'
 import './pricing.css'
 
@@ -19,8 +28,14 @@ const benefits = [
   { icon: Sparkles, title: '让进步有迹可循', text: '回看历史作文，结合学习规划、错题本与能力分析，找到下一步练习方向。' }
 ]
 
-export default async function PricingPage() {
-  const user = await getCurrentSupabaseUser()
+export default async function PricingPage({ searchParams }: { searchParams: Promise<{ checkout?: string; next?: string }> }) {
+  const [user, params] = await Promise.all([getCurrentSupabaseUser(), searchParams])
+  const snapshot = user ? await loadWebLicenseAccessSnapshot(createSupabaseServiceRoleClient(), user.id) : null
+  const isAdmin = snapshot?.profile?.role === 'admin'
+  const membership = snapshot ? membershipSummary(snapshot) : null
+  const gated = Boolean(user && !isAdmin && !membership?.active)
+  const destination = membershipDestination(params.next)
+  if (membership?.active && params.checkout === 'success') redirect(destination?.href || '/practice')
   const prepaidReady = prepaidBillingEnabled()
   const paypalReady = prepaidBillingEnabled('gbp')
   const checkoutReady = Boolean(billingScope() && process.env.STRIPE_PRICE_MONTHLY?.trim()
@@ -31,8 +46,8 @@ export default async function PricingPage() {
       <div className="pricing-ambient" aria-hidden="true"><span className="pricing-ambient-orb" /><span className="pricing-ambient-orb pricing-ambient-orb-secondary" /><span className="pricing-ambient-grid" /></div>
       <div className="pricing-container">
         <header className="pricing-header">
-          <AuthBrandHeader />
-          <nav aria-label="会员页面导航">{user ? <Link href="/billing">返回会员中心</Link> : <Link href="/login?next=%2Fpricing">登录账号</Link>}<a href="/billing#subscription-billing">我的订阅与账单<ArrowRight size={15} aria-hidden="true" /></a></nav>
+          {gated ? <BrandLogo size="md" showName priority className="pricing-account-brand" /> : <AuthBrandHeader />}
+          <nav aria-label="会员页面导航" className={gated ? 'pricing-account-actions' : undefined}>{gated ? <><span>当前账号尚未开通会员</span><a href="#membership-checkout">选择开通方式<ArrowRight size={15} aria-hidden="true" /></a><LogoutButton /></> : <>{user ? <Link href={isAdmin ? '/admin' : '/billing'}>{isAdmin ? '返回管理后台' : '返回会员中心'}</Link> : <Link href="/login?next=%2Fpricing">登录账号</Link>}<a href="/billing#subscription-billing">我的订阅与账单<ArrowRight size={15} aria-hidden="true" /></a></>}</nav>
         </header>
 
         <section className="pricing-hero" aria-labelledby="pricing-title">
@@ -64,6 +79,11 @@ export default async function PricingPage() {
           </section>
 
           <section className="pricing-offer" aria-labelledby="monthly-plan" data-pricing-reveal="" data-pricing-spotlight="">
+            {gated && user ? (
+              <PricingCheckout userId={user.id} prepaidReady={prepaidReady} paypalReady={paypalReady} checkoutResult={params.checkout} destination={destination}>
+                <ul><li><Check size={17} aria-hidden="true" />AI 写作批改与四项评分反馈</li><li><Check size={17} aria-hidden="true" />真题练习与完整模考</li><li><Check size={17} aria-hidden="true" />学习规划、错题本与能力分析</li><li><Check size={17} aria-hidden="true" />历史作文与学习记录</li></ul>
+              </PricingCheckout>
+            ) : <>
             <div className="pricing-offer-top"><span id="monthly-plan">月度写作会员</span><span className="pricing-plan-tag">按月订阅</span></div>
             <p className="pricing-offer-price"><span>¥</span><strong>19.99</strong><span>/ 月</span></p>
             <p className="pricing-offer-caption">人民币计价，每月自动续费</p>
@@ -74,11 +94,27 @@ export default async function PricingPage() {
             <Link className="ui-primary-button pricing-cta" href="/billing"><CreditCard size={18} aria-hidden="true" />{user ? '前往会员中心' : checkoutReady ? '登录并开通会员' : '查看开通页面'}<ArrowRight size={17} aria-hidden="true" /></Link>
             <p className="pricing-renewal-note">可随时取消下一期续费。取消后，本期已付款权益保留至到期。</p>
             <p className="pricing-secure"><ShieldCheck size={16} aria-hidden="true" />付款由 Stripe 安全处理</p>
+            </>}
+
           </section>
         </div>
 
+        <section className="pricing-offer pricing-essay-review" aria-labelledby="essay-review-offer">
+          <div>
+            <h2 id="essay-review-offer">{essayReviewOffer.name}</h2>
+            <p>{essayReviewPrice} / 篇，单次支付。付款后通过邮件提交作文。</p>
+          </div>
+          <Link className="ui-primary-button pricing-cta" href={essayReviewOffer.path}>查看并付款<ArrowRight size={17} aria-hidden="true" /></Link>
+        </section>
+
         <section className="pricing-faq" aria-labelledby="pricing-faq-title">
           <h2 id="pricing-faq-title" data-pricing-reveal="">付款前，你可能想了解</h2>
+          <div id="free-trial">
+            <h3>免费试用</h3>
+            <p>试用开放时，符合资格且未使用过试用的账号可选一次。1 天免绑卡试用到期自动结束。3 天绑卡试用需要同意到期后按 ¥19.99/月自动续费，可在试用到期前取消。</p>
+            {user ? <p>{membership?.active ? '当前会员权益有效，可直接开始练习。' : <>登录后在上方选择「先免费体验」，查看当前账号的试用资格。</>}</p>
+              : <Link href="/login?next=%2Fpricing%23membership-checkout">登录查看试用资格<ArrowRight size={15} aria-hidden="true" /></Link>}
+          </div>
           <details><summary>开通会员需要做什么？</summary><p>先登录你的账号，在订阅页面确认月付方案和自动续费条款，再前往 Stripe 收银台付款。付款确认后，会员权益会自动关联到当前账号。</p></details>
           <details><summary>如何取消自动续费？</summary><p>登录后，在“会员中心”进入“管理订阅 / 取消续费”。取消会停止下一期续费，本期已付款权益仍可使用至到期。</p></details>
           {prepaidReady ? <details><summary>微信和支付宝会自动扣款吗？</summary><p>不会。选择“30天写作会员”后，单次支付 ¥19.99，确认到账后开通30天权益，到期手动再次购买。银行卡按月自动续费是单独的方案，需要另外确认自动续费条款。</p></details> : null}

@@ -6,7 +6,7 @@ import { useUserSession } from '@/components/auth/UserSessionProvider'
 import { AgreementConsent } from '@/components/auth/AgreementConsent'
 import { AuthBrandHeader } from '@/components/auth/AuthBrandHeader'
 import { AuthSubmitButton } from '@/components/auth/AuthSubmitButton'
-import { getAuthRouteInfo, sanitizeAuthNext } from '@/lib/auth/route-access'
+import { loginDestination, sanitizeAuthNext } from '@/lib/auth/route-access'
 import {
   CurrentAgreementVersions,
   hasRememberedAgreementConsent,
@@ -91,11 +91,7 @@ export default function LoginPage() {
       await refreshUser()
       rememberAgreementConsent()
       const nextPath = sanitizeAuthNext(new URLSearchParams(window.location.search).get('next'))
-      if (nextPath && data.redirectTo === '/billing' && !getAuthRouteInfo(new URL(nextPath, window.location.origin).pathname).isLoginRequiredRoute) {
-        window.location.replace(`/billing?next=${encodeURIComponent(nextPath)}`)
-      } else {
-        window.location.replace(nextPath || data.redirectTo || '/practice')
-      }
+      window.location.replace(loginDestination(data.redirectTo, nextPath))
     } catch (caught) {
       setError(caught instanceof DOMException && caught.name === 'AbortError' ? '请求超时，请检查网络后重试。' : '登录失败，请稍后重试。')
     } finally {

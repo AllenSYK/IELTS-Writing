@@ -29,6 +29,7 @@ const mainItems: SidebarItem[] = [
 
 const supportItems: SidebarItem[] = [
   { id: 'support', href: '/support', label: '帮助与反馈', icon: 'contact_support', prefetch: false, match: (pathname) => pathname.startsWith('/support') },
+  { id: 'resources', href: '/resources', label: '写作学习资料', icon: 'menu_book', prefetch: false, match: (pathname) => pathname.startsWith('/resources') },
   { id: 'terms', href: '/terms', label: '服务条款', icon: 'contract', prefetch: false, match: (pathname) => pathname.startsWith('/terms') },
   { id: 'privacy', href: '/privacy', label: '隐私政策', icon: 'privacy_tip', prefetch: false, match: (pathname) => pathname.startsWith('/privacy') }
 ]

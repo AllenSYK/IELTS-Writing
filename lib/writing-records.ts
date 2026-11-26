@@ -662,6 +662,7 @@ export async function saveWritingRecord(userId: string, record: WritingRecord) {
   const saved = await saveWritingRecordToServer(userId, normalizedRecord)
   const current = loadWritingRecords(userId).filter((item) => !sharesDedupKey(item, saved))
   replaceWritingRecords(userId, [saved, ...current])
+  return saved
 }
 
 export function replaceWritingRecords(userId: string, records: WritingRecord[]) {
@@ -751,7 +752,7 @@ export function formatBand(score: string | undefined) {
 }
 
 export function countWords(text: string) {
-  const words = text.trim().match(/[A-Za-z0-9]+(?:[-'][A-Za-z0-9]+)*/g)
+  const words = text.match(/[\p{L}\p{N}]+(?:(?:['’\-\u2010\u2011]|(?<=\d)[.,](?=\d))[\p{L}\p{N}]+)*/gu)
   return words?.length ?? 0
 }
 

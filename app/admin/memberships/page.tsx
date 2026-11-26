@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation'
 import { requireWebAdmin } from '@/lib/web-license/auth'
 import { AdminMembershipsClient } from './AdminMembershipsClient'
 
-export const metadata: Metadata = { title: '会员管理' }
+export const metadata: Metadata = { title: 'Stripe 会员管理' }
 
 export default async function AdminMembershipsPage() {
   try {

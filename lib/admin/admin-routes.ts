@@ -49,31 +49,9 @@ export const adminRouteMeta: AdminRouteMeta[] = [
   },
   {
     match: (path) => path.startsWith('/admin/memberships'),
-    title: '会员管理',
+    title: 'Stripe 会员管理',
     eyebrow: 'Memberships',
     search: { placeholder: '搜索会员账号', targetPath: '/admin/users', paramName: 'search' },
-  },
-  // 激活码管理
-  {
-    match: (path) => path.startsWith('/admin/licenses'),
-    title: '历史权益',
-    eyebrow: 'Licenses',
-    search: {
-      placeholder: '搜索激活码、邮箱或用户 ID',
-      targetPath: '/admin/licenses',
-      paramName: 'search',
-    },
-  },
-  // 邮箱绑定
-  {
-    match: (path) => path.startsWith('/admin/bindings'),
-    title: '历史邮箱绑定',
-    eyebrow: 'Bindings',
-    search: {
-      placeholder: '搜索邮箱或绑定关系',
-      targetPath: '/admin/bindings',
-      paramName: 'search',
-    },
   },
   // 用户管理
   {
@@ -120,8 +98,7 @@ export function getAdminRouteMeta(pathname: string): AdminRouteMeta {
  */
 export const adminPageTitles: Record<string, string> = {
   '/admin': '管理概览',
-  '/admin/licenses': '激活码管理',
-  '/admin/bindings': '邮箱绑定',
+  '/admin/memberships': 'Stripe 会员管理',
   '/admin/users': '用户管理',
   '/admin/past-papers': '真题题库',
   '/admin/past-papers/new': '新增真题',

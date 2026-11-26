@@ -15,10 +15,7 @@ import {
 } from '@/lib/task1-chart-schema'
 import { getFallbackQuestionsByType } from '@/lib/task1-fallback-questions'
 import { countWords, type WritingTaskType } from '@/lib/writing-records'
-import type { PromptSelection } from '@/lib/writing-options'
 import { userScopedStorageKey } from '@/lib/user-storage'
-
-const QUESTION_CACHE_TTL_MS = 5 * 60 * 1_000
 
 const DraftSchema = z.object({
   essay: z.string(),
@@ -58,11 +55,6 @@ const WritingQuestionSchema = z.object({
   mapSpec: z.unknown().optional()
 })
 
-const CachedQuestionSchema = z.object({
-  question: WritingQuestionSchema,
-  cachedAt: z.number()
-})
-
 const TimerStateSchema = z.object({
   endAt: z.number(),
   durationMs: z.number().optional(),
@@ -89,8 +81,6 @@ type QuestionSource = {
   uploadedTaskId?: string
 }
 
-const recentQuestionCache = new Map<string, { question: WritingQuestion; cachedAt: number }>()
-
 export function singleDraftKey(userId: string, mode: WritingTaskType, customTaskId?: string | null) {
   return userScopedStorageKey(`ielts-writing-draft-${mode}${customTaskId ? `-${customTaskId}` : ''}`, userId)
 }
@@ -101,17 +91,6 @@ export function mockDraftKey(userId: string, taskType: Exclude<WritingTaskType, 
 
 export function timerKeyFor(userId: string, mode: WritingTaskType, draftId?: string | null) {
   return userScopedStorageKey(`ielts-writing-timer-${mode}${draftId ? `-${draftId}` : ''}`, userId)
-}
-
-function questionCacheKey(
-  userId: string,
-  taskType: Exclude<WritingTaskType, 'mock'>,
-  selection: PromptSelection
-) {
-  return userScopedStorageKey(
-    `ielts-writing-question-cache:${taskType}:${JSON.stringify(selection)}`,
-    userId
-  )
 }
 
 export function expectedChartKind(questionType: string | undefined): Task1ChartKind | undefined {
@@ -174,54 +153,6 @@ export function normalizeGeneratedQuestion(value: unknown): WritingQuestion {
   }
   const mapSpec = Task1MapSpecSchema.safeParse(parsed.data.mapSpec)
   question.mapSpec = mapSpec.success ? mapSpec.data : undefined
-  return question
-}
-
-export function readCachedQuestion(
-  userId: string,
-  taskType: Exclude<WritingTaskType, 'mock'>,
-  selection: PromptSelection
-) {
-  const key = questionCacheKey(userId, taskType, selection)
-  const memoryCached = recentQuestionCache.get(key)
-  if (memoryCached && Date.now() - memoryCached.cachedAt < QUESTION_CACHE_TTL_MS) {
-    return memoryCached.question
-  }
-
-  const raw = window.sessionStorage.getItem(key)
-  if (!raw) return null
-  try {
-    const parsed = CachedQuestionSchema.safeParse(JSON.parse(raw))
-    if (!parsed.success || Date.now() - parsed.data.cachedAt >= QUESTION_CACHE_TTL_MS) {
-      window.sessionStorage.removeItem(key)
-      return null
-    }
-    const question = normalizeGeneratedQuestion(parsed.data.question)
-    recentQuestionCache.set(key, { question, cachedAt: parsed.data.cachedAt })
-    return question
-  } catch {
-    window.sessionStorage.removeItem(key)
-    return null
-  }
-}
-
-export function rememberQuestion(
-  userId: string,
-  taskType: Exclude<WritingTaskType, 'mock'>,
-  selection: PromptSelection,
-  question: WritingQuestion
-) {
-  const key = questionCacheKey(userId, taskType, selection)
-  const cachedAt = Date.now()
-  recentQuestionCache.set(key, { question, cachedAt })
-  try {
-    window.sessionStorage.setItem(key, JSON.stringify({ question, cachedAt }))
-  } catch (error) {
-    console.warn('[question-cache-write]', {
-      key,
-      error: error instanceof Error ? error.name : 'unknown'
-    })
-  }
   return question
 }
 

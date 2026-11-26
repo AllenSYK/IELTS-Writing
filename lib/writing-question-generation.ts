@@ -12,15 +12,12 @@ import {
   recordGeneratedPrompt
 } from '@/lib/generated-prompt-history'
 import { getRandomFallbackQuestion } from '@/lib/task1-fallback-questions'
-import {
-  normalizeGeneratedQuestion,
-  readCachedQuestion,
-  rememberQuestion
-} from '@/lib/writing-session'
+import { normalizeGeneratedQuestion } from '@/lib/writing-session'
 import type { PromptHistorySummary } from '@/lib/writing-prompt-generation'
 import type { PromptSelection } from '@/lib/writing-options'
 
 type TaskType = 'task1' | 'task2'
+const mapTypes = ['map', 'floor_plan', 'before_after']
 
 type GeneratePromptPayload = {
   taskType: TaskType
@@ -30,8 +27,8 @@ type GeneratePromptPayload = {
 
 const pendingQuestionRequests = new Map<string, Promise<WritingQuestion>>()
 
-async function requestGeneratedQuestion(userId: string, payload: GeneratePromptPayload) {
-  const requestKey = `${userId}:${JSON.stringify(payload)}`
+async function requestGeneratedQuestion(userId: string, draftId: string, payload: GeneratePromptPayload) {
+  const requestKey = `${userId}:${draftId}:${JSON.stringify(payload)}`
   const existing = pendingQuestionRequests.get(requestKey)
   if (existing) return existing
 
@@ -51,6 +48,9 @@ async function requestGeneratedQuestion(userId: string, payload: GeneratePromptP
         ? data.error
         : undefined
     if (!response.ok || !question) {
+      if (data && typeof data === 'object' && 'error' in data && data.error === 'ai_quota_exhausted') {
+        throw new Error('AI 出题服务当前额度不足，请稍后再试。')
+      }
       throw new Error(message || '题目生成失败，请稍后重试。')
     }
     return normalizeGeneratedQuestion(question)
@@ -66,17 +66,17 @@ export async function generateQuestionForSelection({
   taskType,
   selection,
   userId,
+  draftId,
   onNotice
 }: {
   taskType: TaskType
   selection: PromptSelection
   userId: string
+  draftId: string
   onNotice: (message: string) => void
 }) {
-  const cachedQuestion = readCachedQuestion(userId, taskType, selection)
-  if (cachedQuestion) return cachedQuestion
-
   const userProfileId = currentPromptProfileId(userId)
+  const mapRequested = taskType === 'task1' && mapTypes.includes(selection.task1ChartType)
   const duplicateContext = {
     taskType,
     userId,
@@ -88,12 +88,15 @@ export async function generateQuestionForSelection({
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
-      const question = await requestGeneratedQuestion(userId, {
+      const question = await requestGeneratedQuestion(userId, draftId, {
         taskType,
         selection,
         excludePromptSummaries: buildExcludePromptSummaries(taskType, userId, userProfileId, 20)
       })
-      if (!findDuplicatePrompt(buildPrompt(question), duplicateContext).duplicate) {
+      if (mapRequested && (question.generatedSource !== 'ai' || !question.mapSpec?.panels?.length)) {
+        throw new Error('AI 暂时未能生成可用的地图题，请重试。')
+      }
+      if (question.generatedSource === 'ai' || !findDuplicatePrompt(buildPrompt(question), duplicateContext).duplicate) {
         recordGeneratedPrompt(
           question,
           selection,
@@ -101,10 +104,11 @@ export async function generateQuestionForSelection({
           userId,
           userProfileId
         )
-        return rememberQuestion(userId, taskType, selection, question)
+        if (question.generatedSource !== 'ai') onNotice('AI 暂时未能出题，已使用本地题库。')
+        return question
       }
     } catch (error) {
-      onNotice('题目生成遇到问题，已改用本地题库。')
+      if (mapRequested) throw error
       break
     }
   }
@@ -131,14 +135,15 @@ export async function generateQuestionForSelection({
     }
     recordGeneratedPrompt(question, selection, 'local-template', userId, userProfileId)
     onNotice('已使用本地题库生成题目。')
-    return rememberQuestion(userId, taskType, selection, question)
+    return question
   }
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const question = buildLocalGeneratedQuestion(taskType, selection, attempt)
     if (!findDuplicatePrompt(buildPrompt(question), duplicateContext).duplicate) {
       recordGeneratedPrompt(question, selection, 'local-template', userId, userProfileId)
-      return rememberQuestion(userId, taskType, selection, question)
+      onNotice('AI 暂时未能出题，已使用本地题库。')
+      return question
     }
   }
 
@@ -147,5 +152,5 @@ export async function generateQuestionForSelection({
     onNotice('最近已经生成过高度相似题目，已显示题库中最接近当前选择的备用题。')
   }
   recordGeneratedPrompt(fallback, selection, 'static-bank', userId, userProfileId)
-  return rememberQuestion(userId, taskType, selection, fallback)
+  return fallback
 }

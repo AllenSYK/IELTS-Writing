@@ -37,7 +37,7 @@ export function PieChartQuestion({ spec }: Props) {
         <div className="task1-pie-canvas">
           <ResponsiveContainer
             width="100%"
-            height="100%"
+            height={320}
             minWidth={0}
             minHeight={320}
             initialDimension={INITIAL_PIE_DIMENSION}
@@ -53,6 +53,7 @@ export function PieChartQuestion({ spec }: Props) {
                 dataKey="value"
                 stroke="var(--surface, #fff)"
                 strokeWidth={2}
+                isAnimationActive={false}
               >
                 {data.map((slice, index) => (
                   <Cell key={`${slice.name}-${index}`} fill={COLORS[index % COLORS.length]} />

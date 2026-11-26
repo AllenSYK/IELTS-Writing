@@ -56,7 +56,7 @@ const HistoryCard = memo(function HistoryCard({ record, removing, onDelete }: { 
   ]
 
   return (
-    <article className={`history-card ui-hover-glow ${removing ? 'is-removing' : ''}`}>
+    <article className={`history-card ui-hover-glow ${removing ? 'is-removing' : ''}`} inert={removing}>
       <div className="history-card-main">
         <div className="history-card-meta">
           <span className="task-badge">{taskLabel}</span>
@@ -114,6 +114,7 @@ export default function HistoryPage() {
   const [query, setQuery] = useState('')
   const [pendingDelete, setPendingDelete] = useState<WritingRecordListItem | null>(null)
   const [removingId, setRemovingId] = useState<string | null>(null)
+  const [deleteError, setDeleteError] = useState('')
   const debouncedQuery = useDebouncedValue(query, 220)
 
   useEffect(() => {
@@ -197,9 +198,12 @@ export default function HistoryPage() {
   ]
 
   function confirmDelete() {
-    if (!pendingDelete || !userId) return
+    if (!pendingDelete || !userId || removingId) return
     const recordToDelete = pendingDelete
-    setRemovingId(pendingDelete.id)
+    setDeleteError('')
+    setRemovingId(recordToDelete.id)
+    const reduceMotion = document.documentElement.classList.contains('reduce-motion') ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
     window.setTimeout(() => {
       void deleteWritingRecord(userId, recordToDelete.id).then((deleted) => {
         setRemovingId(null)
@@ -220,13 +224,9 @@ export default function HistoryPage() {
         })
       }).catch((error) => {
         setRemovingId(null)
-        pushToast({
-          kind: 'error',
-          title: '删除失败',
-          message: error instanceof Error ? error.message : '请稍后重试。'
-        })
+        setDeleteError(error instanceof Error ? `删除失败。${error.message}` : '删除失败，请稍后重试。')
       })
-    }, 220)
+    }, reduceMotion ? 0 : 220)
   }
 
   if (!preferencesLoaded || sessionStatus === 'loading' || isLoading) return <PageSkeleton />
@@ -350,11 +350,16 @@ export default function HistoryPage() {
       <ConfirmDialog
         open={Boolean(pendingDelete)}
         title="删除这条练习记录？"
-        message="删除后会先从列表移除，短时间内可以点击“撤销”恢复。"
-        confirmLabel="删除"
+        message={deleteError || '删除后会先从列表移除，短时间内可以点击“撤销”恢复。'}
+        error={Boolean(deleteError)}
+        confirmLabel={removingId ? '删除中…' : '删除'}
+        busy={Boolean(removingId)}
         cancelLabel="取消"
         tone="danger"
-        onCancel={() => setPendingDelete(null)}
+        onCancel={() => {
+          setDeleteError('')
+          setPendingDelete(null)
+        }}
         onConfirm={confirmDelete}
       />
     </main>

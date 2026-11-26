@@ -1,0 +1,11 @@
+export const essayReviewOffer = {
+  name: '单次作文批改费',
+  amount: 500,
+  currency: 'gbp',
+  path: '/pricing/essay-review'
+} as const
+
+export const essayReviewPrice = new Intl.NumberFormat('en-GB', {
+  style: 'currency',
+  currency: essayReviewOffer.currency
+}).format(essayReviewOffer.amount / 100)

@@ -473,6 +473,12 @@ function ErrorFilters({ category, status, sort, onCategoryChange, onStatusChange
   )
 }
 
+function errorPatternTitle(pattern: ErrorPattern) {
+  return pattern.title.trim().toLowerCase() === pattern.category
+    ? ErrorCategoryLabels[pattern.category] ?? '其他'
+    : pattern.title
+}
+
 function ErrorPatternCard({ pattern, onView, onReview }: {
   pattern: ErrorPattern
   onView: () => void
@@ -487,7 +493,7 @@ function ErrorPatternCard({ pattern, onView, onReview }: {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
         <div style={{ flex: '1 1 200px', minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 4 }}>
-            <strong>{pattern.title}</strong>
+            <strong>{errorPatternTitle(pattern)}</strong>
             <span className="task-badge" style={{ fontSize: 12 }}>{categoryLabel}</span>
             <span style={{ fontSize: 12, color: statusColor, fontWeight: 600 }}>{statusLabel}</span>
           </div>
@@ -546,7 +552,7 @@ function ErrorDetailDialog({ pattern, userId, onClose, onReview }: {
   return (
     <CenteredDialog
       open
-      title={pattern.title}
+      title={errorPatternTitle(pattern)}
       onClose={onClose}
       footer={
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>

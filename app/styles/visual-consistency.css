@@ -1,0 +1,109 @@
+/* Shared app, account and document surfaces. Public pricing artwork stays separate. */
+.app-shell { background: #f5f7fb; }
+.membership-page::before { display: none; }
+.membership-page :is(.membership-status-card, .membership-trial-section, .membership-purchase, .membership-billing-records, .membership-details-grid > *) {
+  background: #fff;
+  border: 1px solid #dfe6ef;
+  border-radius: 20px;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.membership-page .membership-details-grid { gap: 20px; }
+.membership-page :is(.membership-identity p, .membership-status-facts dt, .membership-status-footer p, .membership-small-label, .membership-account-settings .account-average-note, .membership-records-header p, .membership-invoice-empty p, .membership-footer, .membership-purchase-security) { font-size: 13px; line-height: 1.8; color: #5f6b7a; }
+.membership-page :is(.membership-plan-description, .membership-plan-details, .membership-plan-consent) { font-size: 13px; line-height: 1.85; }
+.membership-page .membership-status-body p { font-size: 15px; }
+.membership-page .membership-plan { border-radius: 14px; }
+
+:is(.app-shell, .auth-page, .standalone-document, .centered-dialog) :is(.ui-primary-button, .primary-button, .ui-secondary-button, .glass-button) {
+  border-radius: 10px;
+  box-shadow: none;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background .15s, border-color .15s;
+}
+:is(.app-shell, .auth-page, .standalone-document, .centered-dialog) :is(.ui-primary-button, .primary-button):hover { box-shadow: none; }
+:is(.app-shell, .auth-page, .standalone-document, .centered-dialog) :is(.ui-secondary-button, .glass-button) { background: #fff; border: 1px solid #d5dfec; }
+:is(.app-shell, .auth-page, .standalone-document, .centered-dialog) :is(.ui-secondary-button, .glass-button):hover { background: #f3f6fb; border-color: #b7c9e2; box-shadow: none; }
+:is(.app-shell, .auth-page, .standalone-document, .centered-dialog) :is(.ui-primary-button, .primary-button, .ui-secondary-button, .glass-button):disabled,
+.auth-page .auth-submit-button:disabled { background: #edf1f6; color: #718096; border: 1px solid #dfe6ef; box-shadow: none; opacity: 1; cursor: not-allowed; }
+.centered-dialog { background: #fff; border-color: #dfe6ef; }
+.centered-dialog :is(.settings-logout-confirm, .settings-logout-button) { border-radius: 10px; box-shadow: none; }
+
+.membership-trial-section { padding: 24px; }
+.membership-trial-section > header { margin-bottom: 18px; }
+.membership-trial-choice { padding: 20px; border-radius: 14px; background: #fff; }
+.membership-trial-choice.is-extended { background: #f7faff; border-color: #d4e0f0; }
+.membership-trial-icon { width: 32px; height: 32px; border-radius: 9px; margin-bottom: 10px; }
+.membership-trial-icon svg { width: 18px; height: 18px; }
+.membership-trial-choice .membership-trial-duration strong { font-size: 30px; letter-spacing: -1px; }
+.membership-trial-choice > p { margin-bottom: 14px; }
+.membership-trial-choice > button { min-height: 44px; }
+.membership-trial-consent, .membership-trial-rules, .membership-trial-message { font-size: 13px; line-height: 1.85; color: #5f6b7a; }
+.membership-access-dialog .membership-trial-choice { padding: 18px; }
+.membership-access-dialog .membership-trial-choice h3 { font-size: 14px; }
+
+.standalone-document { background: #f5f7fb; }
+.standalone-navigation { display: flex; align-items: center; justify-content: space-between; gap: 24px; width: min(1100px, calc(100% - 48px)); margin: 0 auto; padding: 24px 0; }
+.standalone-navigation .auth-brand-block { margin: 0; }
+.standalone-navigation .auth-brand-block > p { display: none; }
+.standalone-navigation .auth-brand-block > .brand-logo { display: flex; flex-direction: row; align-items: center; gap: 10px; }
+.standalone-navigation .brand-logo-image-shell { width: 40px; height: 40px; min-width: 40px; }
+.standalone-navigation .auth-brand-block img { width: 40px; height: 40px; }
+.standalone-navigation nav { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.standalone-navigation nav > a { display: inline-flex; align-items: center; gap: 6px; color: #315f9d; font-size: 14px; text-decoration: none; }
+.standalone-navigation .settings-logout-button { width: auto; padding: 8px 10px; min-height: 36px; border: 1px solid #d5dfec; border-radius: 9px; color: #5f6b7a; background: #fff; box-shadow: none; font-size: 13px; }
+.standalone-document .ui-page { width: min(1100px, calc(100% - 48px)); margin: 0 auto; padding: 16px 0 48px; }
+.standalone-document :is(.support-main, .legal-main) { width: 100%; margin-inline: auto; padding-top: 0; }
+.standalone-document .legal-main { max-width: 900px; }
+.standalone-document .page-section-header { margin-bottom: 24px; }
+.standalone-document .page-section-header h1 { font-size: 28px; line-height: 1.5; font-weight: 600; margin: 0 0 10px; }
+.standalone-document .page-section-header p { font-size: 15px; color: #5f6b7a; line-height: 1.8; }
+.standalone-document :is(.legal-card, .settings-section, .feedback-ticket) { background: #fff; border: 1px solid #dfe6ef; border-radius: 20px; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.standalone-document .settings-section { padding: 24px; }
+.standalone-document .legal-card { padding: 32px; gap: 24px; }
+.legal-section { gap: 12px; padding-bottom: 24px; border-bottom-color: #e5eaf1; }
+.legal-card .legal-section p { font-size: 16px; line-height: 1.95; white-space: pre-line; color: #414d5e; }
+.legal-section h2 { font-size: 18px; line-height: 1.6; }
+.legal-consent-body .legal-section p, .legal-required-reader .legal-section p { font-size: 14px; line-height: 1.9; white-space: pre-line; color: #414d5e; }
+.legal-consent-body .legal-section h2 { font-size: 16px; }
+.support-main .field :is(input, select, textarea) { background: #fff; color: #26354a; border: 1px solid #cbd6e4; border-radius: 10px; min-height: 44px; box-shadow: none; padding: 12px 14px; }
+.support-main .field textarea { min-height: 150px; line-height: 1.8; }
+.support-main .field :is(input, textarea)::placeholder { color: #758296; opacity: 1; }
+.support-main .field :is(input, select, textarea):hover { border-color: #9fb4d0; }
+.support-main .field :is(input, select, textarea):focus-visible { border-color: #8b97a7; }
+.support-main .faq-list button { border: 1px solid #e0e6ef; border-radius: 10px; background: #fff; }
+.support-main .faq-list button:hover { background: #f5f8fd; border-color: #c5d5ea; }
+.support-main :is(.field-hint, .field-error, .settings-message, .diagnostic-list dt) { font-size: 13px; line-height: 1.8; }
+.support-main .preference-option { background: #f8fafc; border: 1px solid #dfe6ef; border-radius: 10px; }
+
+/* One focus indicator per control; composite fields draw it on their outer shell. */
+:is(.app-shell, .standalone-document, .centered-dialog, .admin-shell) :is(input:not([type="checkbox"], [type="radio"]), select, textarea):focus {
+  border-color: #8b97a7;
+  box-shadow: none;
+}
+.auth-page .auth-form input:not([type="checkbox"]):focus { box-shadow: none; }
+:is(.app-shell, .standalone-document, .centered-dialog, .admin-shell) :is(input:not([type="checkbox"], [type="radio"]), select, textarea):focus-visible { outline: 2px solid var(--focus-color); outline-offset: -1px; }
+.auth-page .auth-form .auth-input-shell input:is(:focus, :focus-visible) { outline: none; border: 0; box-shadow: none; }
+.auth-page .auth-form .code-input-grid.is-invalid input:focus { border-color: var(--error); outline-color: var(--error); }
+:is(.app-shell, .standalone-document, .centered-dialog, .admin-shell) :is(input, select, textarea)[aria-invalid="true"]:focus { border-color: var(--error); outline-color: var(--error); }
+.admin-shell :is(.admin-global-search, .admin-search-field):focus-within { box-shadow: none; border-color: #8b97a7; }
+.admin-shell :is(.admin-global-search, .admin-search-field):has(input:focus-visible) { outline: 2px solid var(--focus-color); outline-offset: -1px; }
+.admin-shell :is(.admin-global-search, .admin-search-field) input:is(:focus, :focus-visible) { outline: none; box-shadow: none; }
+.app-shell .history-search:has(input:focus-visible) { outline: 2px solid var(--focus-color); outline-offset: -1px; }
+.app-shell :is(.history-search, .command-input-row) input:is(:focus, :focus-visible) { outline: none; box-shadow: none; }
+.command-input-row:has(input:focus-visible) { border-bottom-color: var(--focus-color); box-shadow: inset 0 -1px 0 var(--focus-color); }
+
+@media (forced-colors: active) { :root { --focus-color: Highlight; } }
+@media (max-width: 600px) {
+  .standalone-navigation { width: calc(100% - 32px); padding: 18px 0; align-items: flex-start; gap: 16px; }
+  .standalone-navigation nav { justify-content: flex-end; gap: 12px; }
+  .standalone-document .ui-page { width: calc(100% - 32px); padding-top: 8px; }
+  .standalone-document .page-section-header { align-items: flex-start; flex-direction: column; gap: 14px; }
+  .standalone-document :is(.legal-card, .settings-section) { padding: 20px 18px; border-radius: 16px; }
+  .legal-card .legal-section p { font-size: 15px; }
+  .membership-trial-section { padding: 20px 18px; }
+  .standalone-navigation .auth-brand-block > .brand-logo { flex-direction: column; align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) { :is(.app-shell, .auth-page, .standalone-document, .centered-dialog) :is(.ui-primary-button, .primary-button, .ui-secondary-button, .glass-button) { transition: none; } }

@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     if (license.ok) {
       return json({
         success: true,
-        redirectTo: '/billing',
+        redirectTo: '/practice',
         licenseActive: true,
         profile: license.profile
       })
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
 
     return json({
       success: true,
-      redirectTo: '/billing',
+      redirectTo: '/pricing',
       licenseActive: false,
       profile
     })

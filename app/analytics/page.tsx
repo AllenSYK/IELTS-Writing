@@ -134,13 +134,13 @@ function buildTrend(records: WritingRecord[]) {
   if (scores.length < 2) return { line: '', fill: '', points: [] as Array<{ x: number; y: number; score: number }> }
 
   const points = scores.map((score, index) => {
-    const x = (index / (scores.length - 1)) * 100
+    const x = 3 + (index / (scores.length - 1)) * 94
     const normalized = Math.min(1, Math.max(0, score / 9))
     const y = 48 - normalized * 42
     return { x, y, score }
   })
   const line = points.map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x.toFixed(2)},${point.y.toFixed(2)}`).join(' ')
-  const fill = `${line} L100,50 L0,50 Z`
+  const fill = `${line} L97,50 L3,50 Z`
   return { line, fill, points }
 }
 
@@ -262,7 +262,7 @@ function AnalyticsContent() {
   }, [now, range, records])
 
   const calculatedAverage = useMemo(() => averageScore(scopedRecords), [scopedRecords])
-  const average = manualAverageScore ?? (calculatedAverage === null ? null : roundToHalfBand(calculatedAverage))
+  const average = calculatedAverage === null ? null : roundToHalfBand(calculatedAverage)
   const task1Average = useMemo(() => {
     const value = averageTaskBand(scopedRecords, 'task1')
     return value === null ? null : roundToHalfBand(value)
@@ -354,10 +354,9 @@ function AnalyticsContent() {
                 <div className="analytics-value">
                   <strong>{average === null ? '—' : average.toFixed(1)}</strong>
                   <span className="ui-label">
-                    {scopedRecords.length > 0
-                      ? `${manualAverageScore !== null ? '已手动调整 · ' : ''}T1 ${task1Average === null ? '—' : task1Average.toFixed(1)} · T2 ${task2Average === null ? '—' : task2Average.toFixed(1)}`
-                      : manualAverageScore !== null ? '账号手动设置' : '暂无数据'}
+                    T1 {task1Average === null ? '—' : task1Average.toFixed(1)} · T2 {task2Average === null ? '—' : task2Average.toFixed(1)}
                   </span>
+                  {manualAverageScore !== null ? <span className="ui-label">自报参考分 {manualAverageScore.toFixed(1)}</span> : null}
                 </div>
               </GlassPanel>
 
@@ -385,7 +384,7 @@ function AnalyticsContent() {
             </section>
 
             <GlassPanel className="target-analytics-card ui-hover-glow">
-              <GoalStatusPanel records={scopedRecords} profile={profile} currentAverageOverride={manualAverageScore}
+              <GoalStatusPanel records={scopedRecords} profile={profile}
                 emptyMessage={isEmptyRange ? '当前时间范围内暂无批改记录，可点击“查看全部历史”查看已有成绩。' : undefined} />
             </GlassPanel>
 

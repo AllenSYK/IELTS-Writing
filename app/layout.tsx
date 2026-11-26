@@ -7,6 +7,7 @@ import { BRAND_DESCRIPTION, BRAND_ICON_ALT, BRAND_NAME, BRAND_OG_IMAGE, BRAND_SH
 import { getCurrentSupabaseUser } from '@/lib/web-license/auth'
 import './globals.css'
 import './styles/web-audit-refactor.css'
+import './styles/visual-consistency.css'
 
 const SERVER_SESSION_TIMEOUT_MS = 3000
 

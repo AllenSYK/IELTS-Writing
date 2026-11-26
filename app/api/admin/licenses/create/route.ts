@@ -1,1 +1,1 @@
-export { POST } from '../route'
+export { retiredAdminActivation as POST } from '@/lib/admin/retired-activation'

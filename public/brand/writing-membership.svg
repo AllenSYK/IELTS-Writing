@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720">
+  <defs>
+    <linearGradient id="paper" x2="1" y2="1"><stop stop-color="#e5eefb"/><stop offset="1" stop-color="#edf4ef"/></linearGradient>
+    <linearGradient id="cover" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#f5f8ff"/></linearGradient>
+  </defs>
+  <rect width="960" height="720" rx="36" fill="url(#paper)"/>
+  <circle cx="888" cy="48" r="200" fill="#d7e5f8" opacity=".6"/>
+  <circle cx="64" cy="714" r="180" fill="#d8e9e0" opacity=".5"/>
+  <g font-family="PingFang SC, Noto Sans CJK SC, sans-serif">
+    <text x="64" y="86" fill="#547198" font-size="20" letter-spacing="4">IELTS WRITING</text>
+    <text x="60" y="158" fill="#223e66" font-size="48" font-weight="600">写好每一篇，看见每一步</text>
+    <text x="64" y="208" fill="#5c6f86" font-size="25">练习有方向，反馈有依据，复盘有记录。</text>
+    <rect x="64" y="254" width="832" height="296" rx="22" fill="url(#cover)" stroke="#d3deed"/>
+    <rect x="96" y="286" width="48" height="48" rx="12" fill="#e8f0fe"/>
+    <path d="M109 300h23m-23 8h23m-23 8h14" fill="none" stroke="#4274b2" stroke-width="3" stroke-linecap="round"/>
+    <text x="164" y="316" fill="#304a70" font-size="24" font-weight="600">从一篇作文开始</text>
+    <rect x="96" y="360" width="426" height="10" rx="5" fill="#d5dfec"/>
+    <rect x="96" y="390" width="366" height="10" rx="5" fill="#d5dfec"/>
+    <rect x="96" y="420" width="410" height="10" rx="5" fill="#d5dfec"/>
+    <rect x="96" y="450" width="282" height="10" rx="5" fill="#d5dfec"/>
+    <rect x="96" y="491" width="170" height="28" rx="8" fill="#e7f2ed"/>
+    <text x="111" y="511" fill="#507c68" font-size="16">找到下一步改进方向</text>
+    <path d="M564 286v232" stroke="#e2e8f0"/>
+    <g fill="#50769f" font-size="21">
+      <text x="606" y="325">四项评分反馈</text>
+      <text x="606" y="376">写作练习与模考</text>
+      <text x="606" y="427">学习规划与复盘</text>
+      <text x="606" y="478">历史记录与分析</text>
+    </g>
+    <g fill="#d9e8df"><circle cx="854" cy="318" r="12"/><circle cx="854" cy="369" r="12"/><circle cx="854" cy="420" r="12"/><circle cx="854" cy="471" r="12"/></g>
+    <g stroke="#5d8a72" stroke-width="2" fill="none"><path d="m849 318 4 4 6-7"/><path d="m849 369 4 4 6-7"/><path d="m849 420 4 4 6-7"/><path d="m849 471 4 4 6-7"/></g>
+    <text x="64" y="614" fill="#3d5b7b" font-size="23" font-weight="500">持续练习</text><path d="M194 606h70m-8-6 6 6-6 6" fill="none" stroke="#99aec5" stroke-width="2"/>
+    <text x="294" y="614" fill="#3d5b7b" font-size="23" font-weight="500">获得反馈</text><path d="M424 606h70m-8-6 6 6-6 6" fill="none" stroke="#99aec5" stroke-width="2"/>
+    <text x="524" y="614" fill="#3d5b7b" font-size="23" font-weight="500">复盘改进</text>
+    <text x="64" y="672" fill="#7d8b9c" font-size="16">AI 模拟估分供学习参考，不代表 IELTS 官方成绩。</text>
+  </g>
+</svg>

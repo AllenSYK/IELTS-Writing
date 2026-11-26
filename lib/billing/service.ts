@@ -1,4 +1,5 @@
 import type Stripe from 'stripe'
+import { checkoutPresentation } from './presentation'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { billingScope, configuredPriceIds, TRIAL_OFFERS, type TrialOffer, type BillingInterval } from './config'
 import { BillingError, getStripe, objectId } from './stripe'
@@ -89,6 +90,7 @@ export async function startSubscriptionCheckout(service: SupabaseClient, user: B
   // The label must stay fixed across retries with this idempotency key.
   const label = `ielts-writing-${reservation.requestId.replaceAll('-', '').slice(0, 8).split('').map((char) => String.fromCharCode(97 + parseInt(char, 16))).join('')}`
   const session = await stripe.checkout.sessions.create({
+    ...checkoutPresentation(origin),
     mode: 'subscription',
     customer: customer.stripe_customer_id,
     client_reference_id: user.id,

@@ -99,6 +99,7 @@ export async function POST(request: Request) {
           message: apiKeyMissing
             ? '请联系管理员在管理端配置 API 密钥。'
             : '模型名称或 API Base URL 不正确。',
+          requestId,
           missing: error.missing
         },
         { status: 503 }
@@ -109,11 +110,12 @@ export async function POST(request: Request) {
         {
           error: error.code,
           message: error.message,
+          requestId,
           providerStatus: error.status
         },
         { status: apiStatusForAiError(error) }
       )
     }
-    return apiError(error, 'AI evaluation failed.')
+    return json({ error: 'ai_evaluation_failed', message: '批改服务暂时无法完成请求。', requestId }, { status: 500 })
   }
 }

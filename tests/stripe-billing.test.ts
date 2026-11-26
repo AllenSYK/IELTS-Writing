@@ -93,6 +93,8 @@ async function fixture(t: TestContext) {
   let releaseRace = false
   let expirationRace = ''
   const checkoutReleases: Array<{ query: string; body: unknown }> = []
+  const trialReleases: string[] = []
+  const trialLocksReleased: string[] = []
   const queries: string[] = []
   const server = createServer(async (req, res) => {
     let raw = ''
@@ -102,7 +104,7 @@ async function fixture(t: TestContext) {
     queries.push(url.pathname + url.search)
     res.setHeader('Content-Type', 'application/json')
     if (failDatabase) { res.statusCode = 503; res.end('{"message":"unavailable"}'); return }
-    if (url.pathname.endsWith('/rpc/get_web_license_access_state')) {
+    if (url.pathname.endsWith('/rpc/get_membership_access_state')) {
       res.end(JSON.stringify([{ profile_id: USER, profile_email: 'member@example.test', profile_role: 'user',
         profile_license_status: 'inactive', profile_license_expires_at: null, profile_manual_average_score: null }])); return
     }
@@ -120,6 +122,13 @@ async function fixture(t: TestContext) {
     if (url.pathname.endsWith('/stripe_billing_trials') && req.method === 'GET') {
       res.end(JSON.stringify(trialReservation ? [trialReservation] : [])); return
     }
+    if (url.pathname.endsWith('/stripe_billing_trials') && req.method === 'DELETE') {
+      trialReleases.push(url.search)
+      if (releaseRace) { res.end('[]'); return }
+      const previous = trialReservation
+      trialReservation = null
+      res.end(JSON.stringify(previous ? [{ request_id: previous.request_id }] : [])); return
+    }
     if (url.pathname.endsWith('/rpc/begin_stripe_trial')) {
       const message = trialError || (trialReservation?.stripe_subscription_id ? 'TRIAL_USED' : trialReservation && trialReservation.offer !== body.p_offer ? 'TRIAL_OTHER_OFFER' : '')
       if (message) { res.statusCode = 409; res.end(JSON.stringify({ message })); return }
@@ -134,8 +143,10 @@ async function fixture(t: TestContext) {
     if (url.pathname.endsWith('/rpc/sync_stripe_subscription')) { writes.push(body.p_snapshot); res.end('null'); return }
     if (url.pathname.endsWith('/rpc/sync_stripe_payment')) { paymentWrites.push(body.p_snapshot); res.end('null'); return }
     if (req.method === 'PATCH') {
+      if (url.pathname.endsWith('/stripe_billing_trials') && trialReservation) Object.assign(trialReservation, body)
       if (url.pathname.endsWith('/stripe_billing_customers') && Date.parse(body.checkout_expires_at) === 0) {
-        checkoutReleases.push({ query: url.search, body })
+        if (url.searchParams.get('checkout_session_id') === 'is.null') trialLocksReleased.push(url.search)
+        else checkoutReleases.push({ query: url.search, body })
         if (releaseRace) { res.end('[]'); return }
         if (trialError === 'TRIAL_CHECKOUT_PENDING') trialError = ''
       }
@@ -223,7 +234,7 @@ async function fixture(t: TestContext) {
       headers: options.signature === false ? {} : { 'stripe-signature': signature },
       body: options.tamper ? payload + ' ' : payload })
   }
-  return { service, writes, paymentWrites, queries, checkoutCalls, trialCalls, eventRequest, expiredSessions, checkoutReleases,
+  return { service, writes, paymentWrites, queries, checkoutCalls, trialCalls, eventRequest, expiredSessions, checkoutReleases, trialReleases, trialLocksReleased,
     pendingSessionMissing: () => { pendingSessionMissing = true },
     releaseRace: () => { releaseRace = true },
     expirationRace: (value: string) => { expirationRace = value },
@@ -272,6 +283,10 @@ test('one-time checkout charges RMB 19.99 for 30 days, enables WeChat web flow, 
   assert.equal('subscription_data' in params, false)
   assert.equal('setup_future_usage' in (params.payment_intent_data || {}), false)
   assert.equal('automatic_tax' in params, false)
+  assert.equal(params.locale, 'zh')
+  assert.equal(params.branding_settings?.display_name, '空与梦的雅思写作')
+  assert.equal(params.branding_settings?.background_color, '#f1f5fb')
+  assert.deepEqual(params.line_items?.[0].price_data?.product_data?.images, ['https://www.ieltswriting.online/brand/writing-membership.png'])
   assert.equal(params.metadata?.user_id, USER)
   assert.equal(f.checkoutCalls[0].options?.idempotencyKey, f.checkoutCalls[1].options?.idempotencyKey)
   f.existing()
@@ -483,6 +498,10 @@ test('one-day no-card trial sets an unconditional cancellation and reuses its du
   assert.equal(f.writes[0].trial_end, new Date((NOW + 86400) * 1000).toISOString())
   assert.ok(f.writes[0].trial_request_id)
   assert.equal(f.checkoutCalls.length, 0)
+  assert.equal(f.trialLocksReleased.length, 2)
+  const lock = new URLSearchParams(f.trialLocksReleased[0])
+  assert.equal(lock.get('checkout_request_id'), 'eq.615e4715-ac2b-4a94-a1db-9750cfda3c81')
+  assert.equal(lock.get('checkout_session_id'), 'is.null')
 })
 
 test('three-day card trial collects a payment method and records consent without granting rights before confirmation', async (t) => {
@@ -498,7 +517,48 @@ test('three-day card trial collects a payment method and records consent without
   assert.equal('payment_method_types' in params, false)
   assert.equal(f.writes.length, 0)
   assert.equal(f.trialCalls.length, 0)
-  await assert.rejects(startTrial(f.service, { id: USER }, 'no_card', 'https://www.ieltswriting.online'), /另一种试用/)
+  f.prepaidSession({ id: 'cs_billing_test', status: 'open', payment_status: 'unpaid', mode: 'subscription' })
+  assert.equal('active' in await startTrial(f.service, { id: USER }, 'no_card', 'https://www.ieltswriting.online'), true)
+  assert.deepEqual(f.expiredSessions, ['cs_billing_test'])
+  assert.equal(f.trialReleases.length, 1)
+  assert.equal(f.trialCalls[0].params.cancel_at, f.trialCalls[0].params.trial_end)
+})
+
+test('changing an unsubmitted card trial releases only the exact unused reservation', async (t) => {
+  const f = await fixture(t)
+  await startTrial(f.service, { id: USER }, 'card', 'https://www.ieltswriting.online')
+  f.prepaidSession({ id: 'cs_billing_test', mode: 'subscription', status: 'expired', payment_status: 'unpaid' })
+  await startTrial(f.service, { id: USER }, 'no_card', 'https://www.ieltswriting.online')
+  assert.equal(f.expiredSessions.length, 0)
+  const query = new URLSearchParams(f.trialReleases[0])
+  assert.equal(query.get('user_id'), `eq.${USER}`)
+  assert.equal(query.get('stripe_customer_id'), 'eq.cus_billing_test')
+  assert.equal(query.get('stripe_account_id'), 'eq.acct_billing_fixture')
+  assert.equal(query.get('livemode'), 'eq.false')
+  assert.equal(query.get('request_id'), 'eq.615e4715-ac2b-4a94-a1db-9750cfda3c81')
+  assert.equal(query.get('checkout_session_id'), 'eq.cs_billing_test')
+  assert.equal(query.get('stripe_subscription_id'), 'is.null')
+})
+
+test('submitted, foreign, missing and concurrently changed card trials cannot be replaced', async (t) => {
+  for (const scenario of ['complete', 'paid', 'customer', 'environment', 'owner', 'mode', 'missing', 'used', 'delete-race', 'expire-race'] as const) await t.test(scenario, async (t) => {
+    const f = await fixture(t)
+    await startTrial(f.service, { id: USER }, 'card', 'https://www.ieltswriting.online')
+    f.prepaidSession({ id: 'cs_billing_test', mode: 'subscription', status: 'open', payment_status: 'unpaid' })
+    if (scenario === 'complete') f.prepaidSession({ status: 'complete' })
+    if (scenario === 'paid') f.prepaidSession({ payment_status: 'paid' })
+    if (scenario === 'customer') f.prepaidSession({ customer: 'cus_foreign' })
+    if (scenario === 'environment') f.prepaidSession({ livemode: true })
+    if (scenario === 'owner') f.prepaidSession({ client_reference_id: 'foreign-user' })
+    if (scenario === 'mode') f.prepaidSession({ mode: 'payment' })
+    if (scenario === 'delete-race') f.releaseRace()
+    if (scenario === 'expire-race') f.expirationRace('complete')
+    if (scenario === 'missing' || scenario === 'used') f.trial({ request_id: '615e4715-ac2b-4a94-a1db-9750cfda3c81', offer: 'card', price_id: PRICE, reserved_at: new Date(NOW * 1000).toISOString(), checkout_session_id: scenario === 'missing' ? null : 'cs_billing_test', stripe_subscription_id: scenario === 'used' ? 'sub_existing' : null })
+    await assert.rejects(startTrial(f.service, { id: USER }, 'no_card', 'https://www.ieltswriting.online'))
+    assert.equal(f.trialCalls.length, 0)
+    assert.equal(f.writes.length, 0)
+    if (!['delete-race'].includes(scenario)) assert.equal(f.trialReleases.length, 0)
+  })
 })
 
 test('trial claims reject duplicate use, other active subscriptions and disabled trial configuration', async (t) => {

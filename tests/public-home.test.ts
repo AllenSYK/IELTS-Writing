@@ -14,7 +14,7 @@ test('the homepage is public for visitors, members, and accounts awaiting activa
 
 test('crawl discovery uses production URLs for the public product pages', () => {
   const origin = 'https://www.ieltswriting.online'
-  assert.deepEqual(sitemap().map(({ url }) => url), [`${origin}/`, `${origin}/pricing`])
+  assert.deepEqual(sitemap().map(({ url }) => url), [`${origin}/`, `${origin}/pricing`, `${origin}/resources`])
   assert.deepEqual(robots(), {
     rules: { userAgent: '*', allow: '/', disallow: ['/api/', '/dev/'] },
     sitemap: `${origin}/sitemap.xml`

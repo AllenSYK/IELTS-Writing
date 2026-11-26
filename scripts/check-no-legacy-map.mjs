@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 
 /**
- * CI check: Fail build if legacy MapSchemaV1 patterns are found in source code.
+ * Fail CI if legacy map adapters or writes reappear in runtime code.
  *
  * This script enforces that:
  *   1. No source file references `features[].position` in map contexts
  *   2. No file imports or exports legacy conversion functions
- *   3. No file uses `dataVersion: 'map-v1'` or `MAP_DATA_VERSION_V1`
+ *   3. No runtime file emits map-v1. The schema may still parse older data.
  *   4. The only allowed mapSchema export is `validateMapSchemaStrict` and `MapSchemaValidationError`
  *
  * Exit code 0 = pass, Exit code 1 = fail
@@ -16,7 +16,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, extname } from 'node:path'
 
 const ROOT = new URL('..', import.meta.url).pathname
-const SRC_DIRS = ['lib', 'components', 'app', 'tests']
+const SRC_DIRS = ['lib', 'components', 'app']
 const EXTENSIONS = new Set(['.ts', '.tsx', '.mjs', '.js'])
 
 // Patterns that indicate legacy V1 map code
@@ -39,7 +39,8 @@ const FORBIDDEN_PATTERNS = [
   },
   {
     pattern: /MAP_DATA_VERSION_V1/g,
-    message: 'MAP_DATA_VERSION_V1 constant must be removed — only V2 is allowed',
+    message: 'Legacy map version is allowed only in the read-compatible schema',
+    allowIn: ['lib/task1-chart-schema.ts'],
   },
   {
     pattern: /dataVersion:\s*['"]map-v1['"]/g,

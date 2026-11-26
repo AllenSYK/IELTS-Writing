@@ -93,7 +93,8 @@
   --motion-panel: 300ms;
   --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --focus-ring: 0 0 0 3px rgba(0, 88, 188, 0.16);
+  --focus-color: #64748b;
+  --focus-ring: 0 0 0 0 transparent;
   --sidebar-width: 260px;
   --app-header-height: 76px;
   --content-max: 1280px;
@@ -135,11 +136,6 @@ body {
   letter-spacing: 0;
 }
 
-body.modal-open {
-  overflow: hidden;
-  scrollbar-gutter: stable;
-}
-
 button,
 textarea,
 input,
@@ -166,9 +162,9 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid rgba(0, 88, 188, 0.7);
+  outline: 2px solid var(--focus-color);
   outline-offset: 3px;
-  box-shadow: var(--focus-ring);
+  box-shadow: none;
 }
 
 :where([data-main-content], main[tabindex="-1"]):focus,
@@ -1034,7 +1030,7 @@ img {
 }
 
 .task1-visual-scroll-region:focus-visible {
-  outline: 2px solid rgba(0, 88, 188, 0.28);
+  outline: 2px solid var(--focus-color);
   outline-offset: 4px;
   border-radius: 14px;
 }
@@ -1916,6 +1912,7 @@ img {
 
 /* 新的地图可视化样式 */
 .task1-map-visual {
+  container: task1-map / inline-size;
   width: 100%;
   padding: 16px 0;
 }
@@ -1934,8 +1931,9 @@ img {
 
 .task1-map-grid {
   display: flex;
-  align-items: flex-start;
-  gap: 16px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 24px;
   width: 100%;
 }
 
@@ -1968,11 +1966,12 @@ img {
 }
 
 .map-change-arrow {
+  align-self: center;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding-top: 40px;
+  transform: rotate(90deg);
 }
 
 .map-legend {
@@ -2100,21 +2099,17 @@ img {
   --map-ferry-stroke: #6b7280;
 }
 
-/* 响应式布局 */
-@media (max-width: 768px) {
+@container task1-map (min-width: 42rem) {
   .task1-map-grid {
-    flex-direction: column;
-    gap: 24px;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 16px;
   }
-  
+
   .map-change-arrow {
-    transform: rotate(90deg);
-    padding-top: 0;
-  }
-  
-  .map-panel-content {
-    aspect-ratio: auto;
-    min-height: 300px;
+    align-self: auto;
+    transform: none;
+    padding-top: 40px;
   }
 }
 
@@ -5364,8 +5359,8 @@ img {
 }
 
 .auth-form input:focus {
-  outline: 3px solid rgba(10, 102, 255, 0.16);
-  border-color: rgba(10, 102, 255, 0.72);
+  outline: none;
+  border-color: #8b97a7;
 }
 
 .auth-form input:disabled {
@@ -5386,8 +5381,15 @@ img {
 }
 
 .auth-input-shell:focus-within {
-  outline: 3px solid rgba(10, 102, 255, 0.16);
-  border-color: rgba(10, 102, 255, 0.72);
+  outline: none;
+  border-color: #8b97a7;
+  box-shadow: none;
+}
+
+.auth-form input:focus-visible,
+.auth-input-shell:has(input:focus-visible) {
+  outline: 2px solid var(--focus-color);
+  outline-offset: -1px;
 }
 
 .auth-input-shell input {
@@ -5400,7 +5402,8 @@ img {
   outline: none;
 }
 
-.auth-input-shell input:focus {
+.auth-input-shell input:focus,
+.auth-input-shell input:focus-visible {
   border-color: transparent;
   outline: none;
   box-shadow: none;
@@ -8136,7 +8139,7 @@ img {
   color: var(--primary);
 }
 
-.centered-dialog {
+.centered-dialog[open] {
   width: min(560px, calc(100vw - 32px));
   max-height: min(680px, calc(100dvh - 32px));
   display: grid;
@@ -8171,6 +8174,7 @@ img {
 .centered-dialog-body {
   min-height: 0;
   overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .centered-dialog-footer {
@@ -8218,7 +8222,7 @@ img {
 }
 
 .legal-required-reader:focus-visible {
-  outline: 3px solid rgba(10, 102, 255, 0.2);
+  outline: 2px solid var(--focus-color);
   outline-offset: -3px;
   border-radius: 12px;
 }
@@ -8729,12 +8733,45 @@ img {
   color: var(--on-surface-variant);
 }
 
-.confirm-dialog {
+.confirm-dialog:not(dialog),
+.confirm-dialog[open] {
   width: min(480px, 100%);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 16px;
   padding: 22px;
+}
+
+dialog.native-modal {
+  box-sizing: border-box;
+  margin: auto;
+  color: var(--on-surface);
+}
+
+:where(dialog.native-modal:modal) {
+  /* Opposing block insets can stretch a grid dialog to max-height in Safari. */
+  inset-block: 50% auto;
+  block-size: auto;
+  translate: 0 -50%;
+}
+
+dialog.native-modal:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.native-modal::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(45, 48, 57, 0.18);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: overlay-enter var(--motion-medium) var(--ease-out) both;
+}
+
+dialog.confirm-dialog[open] {
+  width: min(480px, calc(100% - 36px));
+  max-height: calc(100dvh - 36px);
+  overflow: auto;
 }
 
 .confirm-icon {
@@ -8782,8 +8819,13 @@ img {
 }
 
 .confirm-verification input:focus {
-  border-color: var(--primary);
-  outline: 3px solid color-mix(in srgb, var(--primary) 18%, transparent);
+  border-color: #8b97a7;
+  outline: none;
+}
+
+.confirm-verification input:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: -1px;
 }
 
 .confirm-actions {
@@ -9249,15 +9291,13 @@ img {
   color: var(--primary);
 }
 
+.history-card.ui-hover-glow {
+  transition: opacity var(--motion-medium) var(--ease-standard), transform var(--motion-medium) var(--ease-standard), box-shadow var(--motion-medium) var(--ease-standard), background var(--motion-medium) var(--ease-standard), border-color var(--motion-medium) var(--ease-standard);
+}
+
 .history-card.is-removing {
-  overflow: hidden;
   transform: scale(0.985);
   opacity: 0;
-  max-height: 0;
-  margin: 0;
-  padding-top: 0;
-  padding-bottom: 0;
-  transition: opacity var(--motion-medium) var(--ease-standard), transform var(--motion-medium) var(--ease-standard), max-height var(--motion-medium) var(--ease-standard), padding var(--motion-medium) var(--ease-standard);
 }
 
 .history-list .refined-empty {
@@ -9305,7 +9345,7 @@ img {
 }
 
 .editor-textarea:focus-visible {
-  outline-color: rgba(0, 88, 188, 0.26);
+  outline-color: var(--focus-color);
   box-shadow: none;
 }
 
@@ -10078,7 +10118,7 @@ body.is-resizing-editor * {
 
 .mode-card-trigger:focus-visible {
   border-radius: 48px;
-  outline: 3px solid rgba(0, 88, 188, 0.2);
+  outline: 2px solid var(--focus-color);
   outline-offset: 3px;
 }
 

@@ -6,9 +6,7 @@ import {
   CreditCard,
   BookOpen,
   FileText,
-  KeyRound,
   LayoutDashboard,
-  Link2,
   MessageSquareText,
   Settings,
   UsersRound,
@@ -29,9 +27,7 @@ const navigation = [
   {
     label: '业务管理',
     items: [
-      { href: '/admin/memberships', label: '会员管理', icon: CreditCard },
-      { href: '/admin/licenses', label: '历史权益', icon: KeyRound },
-      { href: '/admin/bindings', label: '历史邮箱绑定', icon: Link2 },
+      { href: '/admin/memberships', label: 'Stripe 会员管理', icon: CreditCard },
       { href: '/admin/users', label: '用户管理', icon: UsersRound },
       { href: '/admin/past-papers', label: '真题题库', icon: FileText },
       { href: '/admin/feedback', label: '用户反馈', icon: MessageSquareText }

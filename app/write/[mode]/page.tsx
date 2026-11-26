@@ -7,6 +7,7 @@ import { AsyncButton, ConfirmDialog, useDebouncedValue, useNetworkStatus, useToa
 import { useUserSession } from '@/components/auth/UserSessionProvider'
 import { PageSkeleton } from '@/components/loading/PageSkeleton'
 import { MaterialIcon } from '@/components/app-ui'
+import { CenteredDialog } from '@/components/ui/CenteredDialog'
 import { Task1Visual } from '@/components/task1/Task1Visual'
 import {
   buildMockQuestionSetForSelection,
@@ -59,6 +60,7 @@ import {
 } from '@/lib/writing-editor-layout'
 import {
   DraftErrorMessages,
+  DraftLimitErrorCodes,
   completeManagedDraft,
   createManagedDraft,
   draftTaskFromQuestion,
@@ -70,7 +72,7 @@ import {
   type ManagedDraftData,
   type SingleDraftData
 } from '@/lib/writing-drafts'
-import { toUserFacingError, toUserFacingMessage } from '@/lib/error-utils'
+import { toUserFacingError } from '@/lib/error-utils'
 import { createDraftSaveQueue, type DraftSaveOutcome } from '@/lib/writing-draft-save'
 
 type MockTaskType = Exclude<WritingTaskType, 'mock'>
@@ -133,8 +135,8 @@ async function loadAssignedPracticeQuestion({
   studyPlanTaskId: string | null
   pastPaperId: string | null
   mode: WritingTaskType
-}): Promise<WritingQuestion | null> {
-  if (!studyPlanTaskId && !pastPaperId) return null
+}): Promise<{ questions: Partial<MockQuestions>; timed: boolean }> {
+  if (!studyPlanTaskId && !pastPaperId) return { questions: {}, timed: true }
 
   const endpoint = studyPlanTaskId
     ? `/api/study-plan/tasks/${encodeURIComponent(studyPlanTaskId)}/question`
@@ -147,14 +149,41 @@ async function loadAssignedPracticeQuestion({
     success?: boolean
     task?: { questionSource?: string }
     question?: unknown
+    assignedQuestion?: unknown
+    mockQuestions?: { task1?: unknown; task2?: unknown }
+    timed?: boolean
+    aiQuestions?: Partial<Record<MockTaskType, unknown>>
     message?: string
   } | null
 
   if (!response.ok || !data?.success) {
     throw new Error(data?.message || '后台题库中的指定题目读取失败。')
   }
+  if (data.mockQuestions && mode === 'mock') {
+    const task1 = normalizeGeneratedQuestion(data.mockQuestions.task1)
+    const task2 = normalizeGeneratedQuestion(data.mockQuestions.task2)
+    if (task1.taskType !== 'task1' || task2.taskType !== 'task2') throw new Error('模考题目类型不正确。')
+    return { questions: { task1, task2 }, timed: true }
+  }
+  if (data.assignedQuestion && mode !== 'mock') {
+    const question = normalizeGeneratedQuestion(data.assignedQuestion)
+    if (question.taskType !== mode) throw new Error('题目类型与学习任务不一致。')
+    return { questions: { [question.taskType]: question }, timed: data.timed !== false }
+  }
+  if (studyPlanTaskId && data.aiQuestions) {
+    const questions: Partial<MockQuestions> = {}
+    for (const taskType of mockTaskOrder) {
+      if (!data.aiQuestions[taskType]) continue
+      const question = normalizeGeneratedQuestion(data.aiQuestions[taskType])
+      if (question.taskType !== taskType || (mode !== 'mock' && mode !== taskType)) {
+        throw new Error('后台题目类型与当前写作任务不一致。')
+      }
+      questions[taskType] = question
+    }
+    return { questions, timed: data.timed !== false }
+  }
   if (!data.question) {
-    if (studyPlanTaskId && data.task?.questionSource !== 'question_bank') return null
+    if (studyPlanTaskId && data.task?.questionSource !== 'question_bank') return { questions: {}, timed: true }
     throw new Error('学习规划没有返回已绑定的后台题目。')
   }
 
@@ -162,17 +191,13 @@ async function loadAssignedPracticeQuestion({
   if (mode !== 'mock' && question.taskType !== mode) {
     throw new Error('后台题目类型与当前写作任务不一致。')
   }
-  return question
+  return { questions: { [question.taskType]: question }, timed: true }
 }
 
 function formatTime(seconds: number) {
   const minutes = Math.floor(seconds / 60)
   const remainingSeconds = seconds % 60
   return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`
-}
-
-function defaultSecondsForMode(mode: WritingTaskType) {
-  return mode === 'task1' ? 1200 : mode === 'task2' ? 2400 : 3600
 }
 
 const IsolatedTimer = memo(function IsolatedTimer({
@@ -260,6 +285,7 @@ function questionFromDraftTask(task: DraftTask | undefined, taskType: MockTaskTy
 
   return {
     ...restored,
+    generatedSource: task.generatedSource || restored.generatedSource,
     topic: task.topic,
     structuredData: task.structuredData,
     chartSpec: restored.chartSpec || bankQuestion?.chartSpec,
@@ -289,6 +315,8 @@ export default function WritePage() {
   const lastSavedOutcomeRef = useRef<DraftSaveOutcome>('skipped')
   const mountedRef = useRef(true)
   const persistEditorPositionRef = useRef(0)
+  const [timedPractice, setTimedPractice] = useState(true)
+  const practiceOpenedAt = useRef<number | null>(null)
   const timeLeftRef = useRef(mode === 'task1' ? 1200 : mode === 'task2' ? 2400 : 3600)
   const abortControllerRef = useRef<AbortController | null>(null)
   const pendingEvaluationsRef = useRef(new Map<string, Promise<EssayEvaluation>>())
@@ -310,6 +338,9 @@ export default function WritePage() {
   const [showTimeConfirm, setShowTimeConfirm] = useState(false)
   const [isSavingBeforeExit, setIsSavingBeforeExit] = useState(false)
   const [exitSaveError, setExitSaveError] = useState('')
+  const [draftSaveIssue, setDraftSaveIssue] = useState<{ message: string; full: boolean; localSaved: boolean } | null>(null)
+  const draftSaveIssueRef = useRef<typeof draftSaveIssue>(null)
+  const restoreMissingDraftRef = useRef(false)
   const [showResubmitConfirm, setShowResubmitConfirm] = useState(false)
   const [pendingResubmitKey, setPendingResubmitKey] = useState<string | null>(null)
   const [splitWidth, setSplitWidth] = useState(splitRatioRef.current)
@@ -317,6 +348,8 @@ export default function WritePage() {
   const [isResizing, setIsResizing] = useState(false)
   const [error, setError] = useState('')
   const [errorType, setErrorType] = useState<'submit' | 'load' | null>(null)
+  const [questionLoadError, setQuestionLoadError] = useState('')
+  const [questionLoadAttempt, setQuestionLoadAttempt] = useState(0)
   const [promptSelection, setPromptSelection] = useState<PromptSelection>(DefaultPromptSelection)
   const [promptGenerationNotice, setPromptGenerationNotice] = useState('')
   const [evaluationStartTime, setEvaluationStartTime] = useState<number | null>(null)
@@ -373,7 +406,22 @@ export default function WritePage() {
           } satisfies SingleDraftData
         }
 
-        const result = await saveManagedDraft(userId, draftId, mode, draft, options)
+        const result = await saveManagedDraft(userId, draftId, mode, draft, {
+          ...options,
+          restoreMissing: restoreMissingDraftRef.current
+        })
+        if ('error' in result && result.error) {
+          const full = result.error.code === DraftLimitErrorCodes[mode]
+          const message = full ? DraftErrorMessages[result.error.code] : result.error.message
+          const issue = { message, full, localSaved: result.localSaved }
+          draftSaveIssueRef.current = issue
+          setDraftSaveIssue(issue)
+          setSaveStatus('error')
+          return 'failed'
+        }
+        draftSaveIssueRef.current = null
+        setDraftSaveIssue(null)
+        if (result.success) restoreMissingDraftRef.current = false
         setSaveStatus(result.offline ? 'offline' : 'saved')
         if (showToast) {
           pushToast({
@@ -385,6 +433,9 @@ export default function WritePage() {
         return result.offline ? 'offline' : 'saved'
       } catch (caught) {
         setSaveStatus('error')
+        const issue = { message: DraftErrorMessages.DRAFT_UPDATE_FAILED, full: false, localSaved: false }
+        draftSaveIssueRef.current = issue
+        setDraftSaveIssue(issue)
         if (showToast) {
           const code = caught && typeof caught === 'object' && 'code' in caught ? String(caught.code) : ''
           pushToast({
@@ -466,6 +517,7 @@ export default function WritePage() {
     let cancelled = false
 
     window.queueMicrotask(() => {
+      if (cancelled) return
       void (async () => {
         const searchParams = new URLSearchParams(window.location.search)
         const requestedSelection = selectionFromSearchParams(searchParams)
@@ -479,15 +531,16 @@ export default function WritePage() {
           pastPaperId,
           mode
         })
-          .then((question) => ({ question, error: null as Error | null }))
+          .then((result) => ({ ...result, error: null as Error | null }))
           .catch((caught) => ({
-            question: null,
+            questions: {} as Partial<MockQuestions>, timed: true,
             error: caught instanceof Error ? caught : new Error('后台题库中的指定题目读取失败。')
           }))
         const sourceRecordPromise = recordId
           ? getWritingRecordFromServer(userId, recordId).catch(() => null)
           : Promise.resolve(null)
         let currentDraftId = searchParams.get('draft') || ''
+        restoreMissingDraftRef.current = searchParams.get('recover') === '1'
         let managedDraft: ManagedDraftData | null = null
 
         try {
@@ -528,6 +581,7 @@ export default function WritePage() {
         ])
         if (cancelled) return
         if (assignedQuestionResult.error) {
+          if (studyPlanTaskId) throw assignedQuestionResult.error
           notifyInitialRestore({
             kind: 'error',
             title: studyPlanTaskId ? '无法读取学习规划中的题目' : '无法读取题库题目',
@@ -537,6 +591,8 @@ export default function WritePage() {
           return
         }
         setPromptSelection(selection)
+        setTimedPractice(assignedQuestionResult.timed)
+        practiceOpenedAt.current = Date.now()
 
         // A rewrite's source only seeds the draft before its first save.
         const hasDraftSnapshot = managedDraft?.kind === 'full_test'
@@ -586,7 +642,8 @@ export default function WritePage() {
               return restored
             }
             return questionFromDraftTask(fullDraft.task1, 'task1')
-              || (restoredTask1 ? fallback.task1 : generateInitialQuestion('task1', selection))
+              || assignedQuestionResult.questions.task1
+              || (restoredTask1 ? fallback.task1 : generateInitialQuestion('task1', selection, currentDraftId))
           })()
 
           const task2QuestionPromise = (async () => {
@@ -609,7 +666,8 @@ export default function WritePage() {
               })
             }
             return questionFromDraftTask(fullDraft.task2, 'task2')
-              || (restoredTask2 ? fallback.task2 : generateInitialQuestion('task2', selection))
+              || assignedQuestionResult.questions.task2
+              || (restoredTask2 ? fallback.task2 : generateInitialQuestion('task2', selection, currentDraftId))
           })()
 
           const [task1Question, task2Question] = await Promise.all([
@@ -633,7 +691,7 @@ export default function WritePage() {
             ? managedDraft
             : initialManagedDraft(mode, selection) as SingleDraftData
           const restoredEssay = sourceRecord?.essay || singleDraft.task.essay
-          let question: WritingQuestion | null = assignedQuestionResult.question
+          let question: WritingQuestion | null = assignedQuestionResult.questions[taskType] ?? null
 
           if (sourceRecord) {
             question = restoreQuestionFromRecord(sourceRecord)
@@ -669,7 +727,7 @@ export default function WritePage() {
           }
           if (!question) question = questionFromDraftTask(singleDraft.task, taskType)
           if (!question) {
-            question = restoredEssay ? defaultQuestionFor(taskType, selection) : await generateInitialQuestion(taskType, selection)
+            question = restoredEssay ? defaultQuestionFor(taskType, selection) : await generateInitialQuestion(taskType, selection, currentDraftId)
           }
           if (cancelled) return
           setSingleQuestion(question)
@@ -700,13 +758,17 @@ export default function WritePage() {
         }
 
         setHydrated(true)
-      })()
+      })().catch((caught: unknown) => {
+        if (!cancelled) {
+          setQuestionLoadError(caught instanceof Error ? caught.message : '题目加载失败，请重试。')
+        }
+      })
     })
 
     return () => {
       cancelled = true
     }
-  }, [mode, pushToast, userId])
+  }, [mode, pushToast, questionLoadAttempt, userId])
 
   useEffect(() => {
     if (!hydrated || !splitKey || loadedSplitKeyRef.current === splitKey) return
@@ -767,11 +829,11 @@ export default function WritePage() {
 
   // 网络恢复后自动重试未成功的保存，兑现“恢复后自动同步”的提示。
   useEffect(() => {
-    if (!online || !hydrated || showExitConfirm) return
+    if (!online || !hydrated || showExitConfirm || draftSaveIssue?.full) return
     if (saveStatus !== 'error' && saveStatus !== 'offline') return
     const retryTimer = window.setTimeout(() => void flushDraftSave({ force: true }), 5000)
     return () => window.clearTimeout(retryTimer)
-  }, [flushDraftSave, hydrated, online, saveStatus, showExitConfirm])
+  }, [draftSaveIssue?.full, flushDraftSave, hydrated, online, saveStatus, showExitConfirm])
 
   useEffect(() => {
     if (!hydrated || !draftId || !activeQuestion || initialSnapshotSavedRef.current === draftId) return
@@ -816,7 +878,7 @@ export default function WritePage() {
     } else if (outcome === 'offline') {
       pushToast({ kind: 'info', title: '已保存到本地', message: '网络恢复后会自动同步到云端。' })
     } else if (outcome === 'failed') {
-      pushToast({ kind: 'error', title: '保存失败', message: '内容仍保留在编辑器中，请重试保存。' })
+      pushToast({ kind: 'error', title: '云端保存失败', message: draftSaveIssueRef.current?.message })
     }
     return outcome
   }, [flushDraftSave, pushToast])
@@ -834,11 +896,9 @@ export default function WritePage() {
         window.location.assign('/practice')
         return
       }
-      setExitSaveError(outcome === 'skipped'
-        ? '草稿尚未准备完成，请稍后重试。编辑内容仍保留在此页面。'
-        : '草稿保存失败，编辑内容仍保留在此页面。可以重试保存，或放弃本次保存并离开。')
+      setExitSaveError(draftSaveIssueRef.current?.message || '草稿尚未准备完成，请稍后重试。')
     } catch {
-      setExitSaveError('草稿保存失败，编辑内容仍保留在此页面。请重试保存。')
+      setExitSaveError('草稿保存失败。请重试保存。')
     } finally {
       if (mountedRef.current) setIsSavingBeforeExit(false)
     }
@@ -930,12 +990,13 @@ export default function WritePage() {
     return evaluationPromise
   }
 
-  async function generateQuestionFor(taskType: MockTaskType, selection: PromptSelection) {
+  async function generateQuestionFor(taskType: MockTaskType, selection: PromptSelection, currentDraftId: string) {
     if (!userId) throw new Error('用户身份尚未确认。')
     return generateQuestionForSelection({
       taskType,
       selection,
       userId,
+      draftId: currentDraftId,
       onNotice: setPromptGenerationNotice
     })
   }
@@ -978,7 +1039,7 @@ export default function WritePage() {
     setEvaluationStartTime(Date.now())
     setElapsedTime(0)
     try {
-      await saveAllDrafts(false)
+      await flushDraftSave()
       await new Promise((resolve) => window.setTimeout(resolve, 50))
       if (abortController.signal.aborted) {
         throw new WritingEvaluationError('cancelled', '批改已取消。')
@@ -1015,7 +1076,8 @@ export default function WritePage() {
         essay,
         originalEssay: essay,
         submittedAt: now,
-        durationSeconds: durationMinutes * 60 - timeLeftRef.current,
+        durationSeconds: timedPractice ? durationMinutes * 60 - timeLeftRef.current
+          : Math.round((Date.now() - (practiceOpenedAt.current ?? Date.now())) / 1000),
         wordCount,
         evaluation,
         acceptedChanges: [],
@@ -1036,21 +1098,21 @@ export default function WritePage() {
         studyPlanTaskId: studyPlanTaskId || undefined
       }
 
-      await saveWritingRecord(userId, record)
+      const savedRecord = await saveWritingRecord(userId, record) ?? record
       if (activeQuestion.generatedSource !== 'user_upload') markGeneratedPromptCompleted(activeQuestion.id, userId)
       if (studyPlanTaskId) {
         try {
           const taskRes = await fetch(`/api/study-plan/tasks/${studyPlanTaskId}`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ writingRecordId: record.id })
+            body: JSON.stringify({ writingRecordId: savedRecord.id })
           })
           await taskRes.json().catch(() => null)
         } catch { /* non-critical, task completion is best-effort */ }
       }
       if (draftId) {
         try {
-          await completeManagedDraft(userId, draftId, record.id)
+          await completeManagedDraft(userId, draftId, savedRecord.id)
         } catch {
           pushToast({ kind: 'warning', title: '批改已保存', message: '草稿状态同步稍后会自动重试。' })
         }
@@ -1060,7 +1122,7 @@ export default function WritePage() {
       setSubmitStatus('success')
       succeeded = true
       pushToast({ kind: 'success', title: '批改完成', message: '正在打开结果页。' })
-      window.location.assign(`/result?id=${record.id}`)
+      window.location.assign(`/result?id=${savedRecord.id}`)
     } catch (caught) {
       const presentation = evaluationErrorMessage(caught)
       if (caught instanceof WritingEvaluationError && caught.kind === 'cancelled') {
@@ -1115,7 +1177,7 @@ export default function WritePage() {
     setEvaluationStartTime(Date.now())
     setElapsedTime(0)
     try {
-      await saveAllDrafts(false)
+      await flushDraftSave()
       await new Promise((resolve) => window.setTimeout(resolve, 50))
       setSubmitStatus('submitting')
       setStageIndex(1)
@@ -1281,7 +1343,7 @@ export default function WritePage() {
         }
       }
 
-      await saveWritingRecord(userId, record)
+      const savedRecord = await saveWritingRecord(userId, record) ?? record
       if (task1Evaluation) markGeneratedPromptCompleted(mockQuestions.task1.id, userId)
       if (task2Evaluation) markGeneratedPromptCompleted(mockQuestions.task2.id, userId)
       if (studyPlanTaskId) {
@@ -1289,14 +1351,14 @@ export default function WritePage() {
           const taskRes = await fetch(`/api/study-plan/tasks/${studyPlanTaskId}`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ writingRecordId: record.id })
+            body: JSON.stringify({ writingRecordId: savedRecord.id })
           })
           await taskRes.json().catch(() => null)
         } catch { /* non-critical */ }
       }
       if (draftId) {
         try {
-          await completeManagedDraft(userId, draftId, record.id)
+          await completeManagedDraft(userId, draftId, savedRecord.id)
         } catch {
           pushToast({ kind: 'warning', title: '模考结果已保存', message: '草稿状态同步稍后会自动重试。' })
         }
@@ -1310,7 +1372,7 @@ export default function WritePage() {
       } else {
         pushToast({ kind: 'success', title: '模考批改完成', message: '正在打开完整结果。' })
       }
-      window.location.assign(`/result?id=${record.id}`)
+      window.location.assign(`/result?id=${savedRecord.id}`)
     } catch (caught) {
       const presentation = evaluationErrorMessage(caught)
       if (caught instanceof WritingEvaluationError && caught.kind === 'cancelled') {
@@ -1424,6 +1486,27 @@ export default function WritePage() {
       ? `当前 Task 1 为 ${mockWordCounts.task1}/150 words，Task 2 为 ${mockWordCounts.task2}/250 words。你可以继续写，也可以确认提交并接受可能影响评分的风险。`
       : `当前 ${wordCount} words，建议至少 ${wordTarget} words。你可以继续写，也可以确认提交并接受可能影响评分的风险。`
 
+  if (questionLoadError) {
+    return (
+      <main className="ui-page" data-main-content tabIndex={-1}>
+        <section className="writing-route-loading-card" style={{ gridTemplateColumns: 'minmax(0, 1fr)' }} aria-labelledby="question-load-title">
+          <h1 id="question-load-title" className="ui-title-md">暂时无法加载题目</h1>
+          <p role="alert">{questionLoadError}</p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <button className="ui-primary-button" type="button" onClick={() => {
+              setQuestionLoadError('')
+              setPromptGenerationNotice('')
+              setQuestionLoadAttempt((attempt) => attempt + 1)
+            }}>{studyPlanTaskId ? '重试' : '重新生成'}</button>
+            <a className="ui-secondary-button" href={studyPlanTaskId ? '/study-plan' : '/practice'}>
+              {studyPlanTaskId ? '返回学习计划' : '返回练习'}
+            </a>
+          </div>
+        </section>
+      </main>
+    )
+  }
+
   if (!userId || !hydrated || !activeQuestion) return <PageSkeleton variant="editor" />
 
   return (
@@ -1436,17 +1519,17 @@ export default function WritePage() {
         </div>
 
         <div className="exam-info-pill">
-          <IsolatedTimer
+          {timedPractice && <IsolatedTimer
             timerKey={timerKey}
             durationMinutes={durationMinutes}
             onExpire={handleTimerExpire}
-          />
+          />}
           <div className="exam-divider" />
           <div className="exam-info-item">
             <span className="ui-label">{mode === 'mock' ? (activeMockTask === 'task1' ? 'Task 1' : 'Task 2') : '字数'}</span>
             <span 
               className={`exam-word-count ${wordCount >= wordTarget ? 'word-count-good' : wordCount >= wordTarget * 0.8 ? 'word-count-medium' : wordCount < wordTarget * 0.5 ? 'word-count-low' : ''}`}
-              title="字数统计按空格分词计算，与 IELTS 官方标准可能略有差异"
+              title="缩写、连字符词和带小数点或千位分隔符的数字各计为一个词"
             >
               {wordCount}
               <span>/{wordTarget}</span>
@@ -1466,11 +1549,14 @@ export default function WritePage() {
               : saveStatus === 'offline'
                 ? '本地保存'
                 : saveStatus === 'error'
-                  ? '保存失败'
+                  ? draftSaveIssue?.full ? '云端草稿已满' : draftSaveIssue?.localSaved ? '本地待同步' : '保存失败'
                   : saveStatus === 'saved'
                     ? '已保存'
                     : '草稿'}
           </span>
+          {draftSaveIssue?.full ? (
+            <a className="exam-exit" href={`/practice?drafts=1&draftTab=${mode}`} target="_blank" rel="noopener noreferrer">管理草稿</a>
+          ) : null}
           <button className="exam-exit" type="button" onClick={() => setShowExitConfirm(true)}>
             <MaterialIcon name="logout" size={16} />
             退出
@@ -1729,25 +1815,35 @@ export default function WritePage() {
         }}
       />
 
-      <ConfirmDialog
+      <CenteredDialog
         open={showExitConfirm}
         title="退出当前写作？"
-        message={exitSaveError || (isSavingBeforeExit ? '正在保存草稿…' : '先保存草稿，再返回练习页。之后可以从草稿记录继续写作。')}
-        confirmLabel={isSavingBeforeExit ? '保存中…' : exitSaveError ? '重试保存' : '退出'}
-        cancelLabel={exitSaveError ? '放弃保存并退出' : '留下'}
-        onCancel={() => {
-          if (exitSaveError) {
-            confirmedExitRef.current = true
-            window.location.assign('/practice')
-          } else {
+        description="保存草稿后返回练习页。"
+        onClose={() => {
+          if (!isSavingBeforeExit) {
             setShowExitConfirm(false)
+            setExitSaveError('')
           }
         }}
-        onConfirm={() => {
-          if (isSavingBeforeExit) return
-          void handleConfirmedExit()
-        }}
-      />
+        footer={<>
+          <button type="button" className="ui-secondary-button" autoFocus disabled={isSavingBeforeExit} onClick={() => {
+            setShowExitConfirm(false)
+            setExitSaveError('')
+          }}>继续写作</button>
+          {exitSaveError && draftSaveIssue?.localSaved ? <button type="button" className="ui-secondary-button" disabled={isSavingBeforeExit} onClick={() => {
+            confirmedExitRef.current = true
+            window.location.assign(`/practice?drafts=1&draftTab=${mode}`)
+          }}>保存在此设备并退出</button> : null}
+          <button type="button" className="ui-primary-button" disabled={isSavingBeforeExit} onClick={() => void handleConfirmedExit()}>
+            {isSavingBeforeExit ? '保存中…' : exitSaveError ? '重试保存' : '保存并退出'}
+          </button>
+        </>}
+      >
+        <div role="status">
+          {exitSaveError && <p className="ui-body-md">{exitSaveError}{draftSaveIssue?.localSaved ? ' 作文已保存在此设备，可从草稿记录继续。' : ''}</p>}
+        </div>
+        {draftSaveIssue?.full ? <a href={`/practice?drafts=1&draftTab=${mode}`} target="_blank" rel="noopener noreferrer">打开草稿管理（新标签页）</a> : null}
+      </CenteredDialog>
 
       <ConfirmDialog
         open={showTimeConfirm}

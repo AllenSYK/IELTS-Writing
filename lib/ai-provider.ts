@@ -49,10 +49,10 @@ export const QWEN_VISION_FALLBACK_MODEL = 'qwen3.5-flash'
 const StreamChunkSchema = z.object({
   choices: z.array(z.object({
     delta: z.object({
-      content: z.string().optional()
+      content: z.string().nullish()
     }).passthrough(),
     finish_reason: z.string().nullable().optional()
-  }).passthrough()).min(1)
+  }).passthrough())
 }).passthrough()
 
 const CompletionResponseSchema = z.object({
@@ -408,8 +408,8 @@ export async function fetchAiCompletion(
 
     const consumeLine = (line: string) => {
       const trimmed = line.trim()
-      if (!trimmed.startsWith('data: ')) return
-      const data = trimmed.slice(6)
+      if (!trimmed.startsWith('data:')) return
+      const data = trimmed.slice(5).trimStart()
       if (!data || data === '[DONE]') return
 
       const chunk = readStreamChunk(data)
@@ -418,6 +418,7 @@ export async function fetchAiCompletion(
         return
       }
       const choice = chunk.choices[0]
+      if (!choice) return
       if (choice.delta.content) fullContent += choice.delta.content
       if (choice.finish_reason && !finishReason) finishReason = choice.finish_reason
     }
@@ -537,7 +538,11 @@ function extractJsonObject(text: string) {
 }
 
 function parseCandidate(candidate: string) {
-  return JSON.parse(candidate.replace(/,\s*([}\]])/g, '$1')) as unknown
+  try {
+    return JSON.parse(candidate) as unknown
+  } catch {
+    return JSON.parse(candidate.replace(/"(?:[^"\\]|\\[\s\S])*"|,\s*(?=[}\]])/g, (match) => match.startsWith('"') ? match : '')) as unknown
+  }
 }
 
 export function parseAiJsonObject(text: string) {
@@ -601,14 +606,17 @@ export async function requestValidatedJson<T>({
         model: config.model,
         stage,
         attempt: attempt + 1,
-        run: () => (responseMode === 'non-stream' ? fetchAiNonStreamingCompletion : fetchAiCompletion)(config, requestMessages, {
-          maxTokens,
-          requestId,
-          stage,
-          responseFormat: { type: 'json_object' }
-        })
+        run: async () => {
+          const text = await (responseMode === 'non-stream' ? fetchAiNonStreamingCompletion : fetchAiCompletion)(config, requestMessages, {
+            maxTokens,
+            requestId,
+            stage,
+            responseFormat: { type: 'json_object' }
+          })
+          return validate(parseAiJsonObject(text))
+        }
       })
-      return validate(parseAiJsonObject(text))
+      return text
     } catch (error) {
       if (attempt === 1 || !(error instanceof AiResponseError)) throw error
       validationError = error

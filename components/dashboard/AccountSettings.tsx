@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { MaterialIcon } from '@/components/app-ui'
 import { getAvatarInitial } from '@/lib/user-profile'
 import { useUserProfile } from '@/stores/user-profile-store'
@@ -40,6 +40,8 @@ export function AccountSettings() {
   const [averageSaving, setAverageSaving] = useState(false)
   const [averageError, setAverageError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const nicknameId = useId()
+  const nicknameErrorId = `${nicknameId}-error`
 
   const display = displayName || DEFAULT_NICKNAME
   const avatarInitial = getAvatarInitial(display)
@@ -92,11 +94,6 @@ export function AccountSettings() {
     }
   }, [nicknameInput, display, updateDisplayName, saving])
 
-  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') cancelEditing()
-    if (e.key === 'Enter') { e.preventDefault(); void handleSave() }
-  }, [cancelEditing, handleSave])
-
   const startAverageEditing = useCallback(() => {
     setAverageInput(manualAverageScore === null ? 'auto' : String(manualAverageScore))
     setAverageError(null)
@@ -139,27 +136,41 @@ export function AccountSettings() {
           {displayNameLoading && !editing ? (
             <div style={{ height: 20, width: 120, borderRadius: 4, background: 'var(--surface-container-low)' }} />
           ) : editing ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <form
+              method="post"
+              onSubmit={(event) => { event.preventDefault(); void handleSave() }}
+              style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+            >
+              <label htmlFor={nicknameId} className="sr-only">昵称</label>
               <input
                 ref={inputRef}
+                id={nicknameId}
+                name="displayName"
                 value={nicknameInput}
                 onChange={(e) => { setNicknameInput(e.target.value); setError(null) }}
-                onKeyDown={handleKeyDown}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape' && !saving && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
+                    cancelEditing()
+                  }
+                }}
+                autoComplete="nickname"
+                enterKeyHint="done"
                 maxLength={NICKNAME_MAX + 5}
                 placeholder="输入昵称"
                 aria-invalid={!!error}
+                aria-describedby={error ? nicknameErrorId : undefined}
                 style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid var(--glass-border-1)', maxWidth: 280, fontSize: 14 }}
               />
-              {error && <span style={{ color: 'var(--error)', fontSize: 12 }} role="alert">{error}</span>}
+              {error && <span id={nicknameErrorId} style={{ color: 'var(--error)', fontSize: 12 }} role="alert">{error}</span>}
               <div style={{ display: 'flex', gap: 8 }}>
                 <button className="ui-secondary-button" type="button" onClick={cancelEditing} disabled={saving} style={{ fontSize: 12, padding: '4px 12px' }}>
                   取消
                 </button>
-                <button className="ui-primary-button" type="button" onClick={() => void handleSave()} disabled={saving || nicknameInput.trim() === display} style={{ fontSize: 12, padding: '4px 12px' }}>
+                <button className="ui-primary-button" type="submit" disabled={saving || nicknameInput.trim() === display} style={{ fontSize: 12, padding: '4px 12px' }}>
                   {saving ? '保存中…' : '保存'}
                 </button>
               </div>
-            </div>
+            </form>
           ) : (
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -185,10 +196,10 @@ export function AccountSettings() {
             <MaterialIcon name="monitoring" size={20} />
           </span>
           <div>
-            <strong>学习分析平均分</strong>
+            <strong>自报参考分</strong>
             <p>
               {manualAverageScore === null
-                ? '当前按真实批改记录自动计算'
+                ? '尚未填写参考分'
                 : `当前手动设为 ${manualAverageScore.toFixed(1)} 分`}
             </p>
           </div>
@@ -196,7 +207,7 @@ export function AccountSettings() {
 
         {editingAverage ? (
           <div className="account-average-editor">
-            <label htmlFor="manual-average-score">平均分显示方式</label>
+            <label htmlFor="manual-average-score">参考分</label>
             <select
               id="manual-average-score"
               value={averageInput}
@@ -206,7 +217,7 @@ export function AccountSettings() {
                 setAverageError(null)
               }}
             >
-              <option value="auto">自动（跟随真实批改）</option>
+              <option value="auto">不填写</option>
               {AVERAGE_SCORE_OPTIONS.map((score) => (
                 <option key={score} value={String(score)}>{score.toFixed(1)} 分</option>
               ))}
@@ -232,13 +243,13 @@ export function AccountSettings() {
         ) : (
           <button className="ui-secondary-button" type="button" onClick={startAverageEditing}>
             <MaterialIcon name="tune" size={16} />
-            调整平均分
+            编辑参考分
           </button>
         )}
       </div>
 
       <p className="account-average-note">
-        手动分数会同步到当前账号的学习分析；恢复“自动”后，将重新使用批改记录计算。
+        参考分会单独显示在学习分析中。平均分和目标进度由批改记录计算。
       </p>
 
     </section>

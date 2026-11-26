@@ -1,0 +1,45 @@
+import type { Metadata } from 'next'
+import { GlassPanel } from '@/components/app-ui'
+
+export const metadata: Metadata = {
+  title: '雅思写作范文与学习资料',
+  description: '查阅 IELTS 官方学术类和培训类写作样题、考生范文与评分说明。'
+}
+
+const resources = [
+  {
+    title: '学术类（A 类）写作样题',
+    description: '从 Task 1 图表和 Task 2 议论文开始，参考官方样题和考官点评。',
+    href: 'https://ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test'
+  },
+  {
+    title: '培训类（G 类）写作样题',
+    description: '练习 Task 1 书信和 Task 2 议论文，查看带考官评语的考生作答。',
+    href: 'https://ielts.org/take-a-test/preparation-resources/sample-test-questions/general-training-test'
+  },
+  {
+    title: '写作评分标准与备考资料',
+    description: '对照四项评分标准，理解考官如何评价写作表现。',
+    href: 'https://ielts.org/take-a-test/preparation-resources/writing-test-resources'
+  }
+]
+
+export default function ResourcesPage() {
+  return (
+    <main className="ui-page" data-main-content tabIndex={-1}>
+      <section className="legal-main">
+        <header className="page-section-header">
+          <h1>写作范文与学习资料</h1>
+        </header>
+        <GlassPanel className="legal-card">
+          {resources.map(({ title, description, href }) => (
+            <section key={href}>
+              <h2 className="ui-title-md"><a href={href}>{title}</a></h2>
+              <p className="ui-body-md">{description}</p>
+            </section>
+          ))}
+        </GlassPanel>
+      </section>
+    </main>
+  )
+}

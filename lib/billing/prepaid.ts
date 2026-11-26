@@ -3,6 +3,7 @@ import { billingScope, PAYPAL_PREPAID_PLAN, PREPAID_PLAN, prepaidBillingEnabled 
 import { BillingError, getStripe, objectId } from './stripe'
 import { ensureBillingCustomer } from './service'
 import { reserveCheckout } from './checkout'
+import { checkoutPresentation, checkoutProductImage, CHECKOUT_BENEFITS } from './presentation'
 
 export async function startPrepaidCheckout(service: SupabaseClient, user: { id: string; email?: string | null }, origin: string, currency: 'cny' | 'gbp' = 'cny') {
   if (!prepaidBillingEnabled(currency)) throw new BillingError('单次付款暂未开放，请稍后重试。')
@@ -18,10 +19,11 @@ export async function startPrepaidCheckout(service: SupabaseClient, user: { id: 
   if (reservation.url) return reservation.url
   const label = `ielts-prepaid-${reservation.requestId.replaceAll('-', '').slice(0, 8).split('').map((char) => String.fromCharCode(97 + parseInt(char, 16))).join('')}`
   const session = await stripe.checkout.sessions.create({
+    ...checkoutPresentation(origin),
     mode: 'payment', customer: customer.stripe_customer_id, client_reference_id: user.id,
     line_items: [{ price_data: {
       currency: plan.currency, unit_amount: plan.amount,
-      product_data: { name: '30天写作会员', description: '付款确认后开通30天会员，不自动续费。' }
+      product_data: { name: '30天写作会员', description: `付款确认后开通30天会员，到期不自动续费。${CHECKOUT_BENEFITS}。`, images: [checkoutProductImage(origin)] }
     }, quantity: 1 }],
     metadata: { application: 'ielts-writing', plan: plan.key, user_id: user.id },
     payment_intent_data: { metadata: { application: 'ielts-writing', plan: plan.key, user_id: user.id } },

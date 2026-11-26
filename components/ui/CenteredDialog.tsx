@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useId, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { MaterialIcon } from '@/components/app-ui'
+import { useNativeModal } from './useNativeModal'
 
 type CenteredDialogProps = {
   open: boolean
@@ -16,13 +17,9 @@ type CenteredDialogProps = {
   onClose: () => void
 }
 
-function focusableElements(root: HTMLElement) {
-  return Array.from(
-    root.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-    )
-  ).filter((item) => !item.hasAttribute('aria-hidden'))
-}
+const subscribeToClient = () => () => {}
+const getClientSnapshot = () => true
+const getServerSnapshot = () => false
 
 export function CenteredDialog({
   open,
@@ -37,72 +34,38 @@ export function CenteredDialog({
 }: CenteredDialogProps) {
   const titleId = useId()
   const descriptionId = useId()
-  const dialogRef = useRef<HTMLElement>(null)
-  const closeRef = useRef<HTMLButtonElement>(null)
+  const clientReady = useSyncExternalStore(subscribeToClient, getClientSnapshot, getServerSnapshot)
+  const { dialogRef, handleBackdropPress, handleBackdropRelease } = useNativeModal(open && clientReady, true)
 
-  useEffect(() => {
-    if (!open || typeof document === 'undefined') return
-    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    document.body.classList.add('modal-open')
-    window.requestAnimationFrame(() => closeRef.current?.focus({ preventScroll: true }))
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        onClose()
-        return
-      }
-      if (event.key !== 'Tab' || !dialogRef.current) return
-      const focusables = focusableElements(dialogRef.current)
-      if (focusables.length === 0) {
-        event.preventDefault()
-        return
-      }
-      const first = focusables[0]
-      const last = focusables[focusables.length - 1]
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first.focus()
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.body.classList.remove('modal-open')
-      window.removeEventListener('keydown', handleKeyDown)
-      previouslyFocused?.focus({ preventScroll: true })
-    }
-  }, [onClose, open])
-
-  if (!open || typeof document === 'undefined') return null
+  if (!clientReady) return null
 
   return createPortal(
-    <div className="dialog-layer centered-dialog-layer" role="presentation" onMouseDown={onClose}>
-      <section
-        ref={dialogRef}
-        className={`centered-dialog ${className}`}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={description ? descriptionId : undefined}
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <header className="centered-dialog-header">
-          <div>
-            <h2 id={titleId} className="ui-title-md">{title}</h2>
-            {description ? <p id={descriptionId} className="ui-body-md">{description}</p> : null}
-          </div>
-          <button ref={closeRef} className="ui-icon-button" type="button" aria-label={closeLabel} onClick={onClose}>
-            <MaterialIcon name="close" size={18} />
-          </button>
-        </header>
-        <div className={`centered-dialog-body ${bodyClassName}`}>{children}</div>
-        {footer ? <footer className="centered-dialog-footer">{footer}</footer> : null}
-      </section>
-    </div>,
+    <dialog
+      ref={dialogRef}
+      className={`native-modal centered-dialog ${className}`}
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
+      closedby="any"
+      onCancel={(event) => {
+        if (event.target !== event.currentTarget) return
+        event.preventDefault()
+        onClose()
+      }}
+      onPointerDown={handleBackdropPress}
+      onPointerUp={(event) => { if (handleBackdropRelease(event)) onClose() }}
+    >
+      <header className="centered-dialog-header">
+        <div>
+          <h2 id={titleId} className="ui-title-md">{title}</h2>
+          {description ? <p id={descriptionId} className="ui-body-md">{description}</p> : null}
+        </div>
+        <button className="ui-icon-button" type="button" aria-label={closeLabel} onClick={onClose}>
+          <MaterialIcon name="close" size={18} />
+        </button>
+      </header>
+      <div className={`centered-dialog-body ${bodyClassName}`}>{open ? children : null}</div>
+      {open && footer ? <footer className="centered-dialog-footer">{footer}</footer> : null}
+    </dialog>,
     document.body
   )
 }

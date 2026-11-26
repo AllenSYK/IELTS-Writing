@@ -171,7 +171,7 @@
 }
 
 .result-comment-toggle:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--primary) 64%, transparent);
+  outline: 2px solid var(--focus-color);
   outline-offset: 2px;
 }
 
@@ -384,7 +384,7 @@
 }
 
 .auth-form .agreement-consent input[type="checkbox"]:focus-visible {
-  outline: 3px solid rgba(10, 102, 255, 0.22);
+  outline: 2px solid var(--focus-color);
   outline-offset: 2px;
 }
 
@@ -539,7 +539,7 @@
 }
 
 .criterion-card:focus-visible {
-  outline: 3px solid rgba(10, 102, 255, 0.3);
+  outline: 2px solid var(--focus-color);
   outline-offset: 2px;
 }
 

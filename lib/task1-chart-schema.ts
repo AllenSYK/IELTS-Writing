@@ -137,7 +137,8 @@ export const MapFeatureTypeSchema = z.enum([
   'building_row',
   'church',
   'footpath',
-  'ferry'
+  'ferry',
+  'site'
 ])
 
 /**

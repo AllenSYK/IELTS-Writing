@@ -7,17 +7,14 @@ import { adminApiError, requireAdminService } from '@/lib/web-license/admin-api'
 import { extractAuditInfo, logAdminAudit } from '@/lib/admin/audit-log'
 
 const PatchSchema = z.object({
-  action: z.enum(['role', 'disable', 'enable', 'bind', 'reset-password']),
+  action: z.enum(['role', 'disable', 'enable', 'reset-password']),
   role: z.enum(['user', 'admin']).optional(),
-  licenseCode: z.string().min(8).max(80).optional(),
   confirmation: z.string().min(1).max(200).optional()
 }).superRefine((value, context) => {
   if (value.action === 'role' && !value.role) {
     context.addIssue({ code: 'custom', path: ['role'], message: '角色不能为空' })
   }
-  if (value.action === 'bind' && !value.licenseCode) {
-    context.addIssue({ code: 'custom', path: ['licenseCode'], message: '激活码不能为空' })
-  }
+
 })
 
 const DeleteSchema = z.object({
@@ -61,7 +58,7 @@ function userBusinessError(error: unknown) {
     LAST_ADMIN_PROTECTED: '系统必须至少保留一位可用管理员。',
     ACTOR_NOT_ADMIN: '当前账号已不再是管理员，请重新登录。',
     ADMIN_ROLE_PROTECTED: '请先取消管理员角色，再禁用或删除该账号。',
-    ADMIN_LICENSE_NOT_ALLOWED: '管理员账号不使用普通激活码。'
+    ADMIN_MEMBERSHIP_NOT_ALLOWED: '管理员账号无需普通会员权益。'
   }
   const code = Object.keys(messages).find((item) => error.message.includes(item))
   if (!code) return null
@@ -75,18 +72,10 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   try {
     const { service } = await requireAdminService()
     const { id } = await context.params
-    const [{ authUser, profile }, { data: activations, error: activationError }] = await Promise.all([
-      loadTargetUser(service, id),
-      service
-        .from('license_activations')
-        .select('id, email, activated_at, expires_at, status, last_used_at, license_codes(id, code_prefix, plan, status)')
-        .eq('user_id', id)
-        .order('activated_at', { ascending: false })
-    ])
-    if (activationError) throw activationError
+    const { authUser, profile } = await loadTargetUser(service, id)
     const [snapshot, billing] = await Promise.all([loadWebLicenseAccessSnapshot(service, id), loadAdminBilling(service, [id])])
     const membership = resolveAdminMembership(snapshot, billing.subscriptions, billing.payments, billing.trials[0])
-    return json({ success: true, user: authUser, profile, membership, activations: activations || [] })
+    return json({ success: true, user: authUser, profile, membership })
   } catch (error) {
     const businessError = userBusinessError(error)
     if (businessError) return businessError
@@ -141,8 +130,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         }).catch(() => undefined)
         throw accessError
       }
-    } else if (body.action === 'bind') {
-      return json({ success: false, code: 'ACTIVATION_RETIRED', message: '激活码绑定功能已停用，请通过会员订阅开通。' }, { status: 410 })
+
     }
 
     await logAdminAudit(service, {

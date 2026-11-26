@@ -8,6 +8,7 @@ import { ArrowRight, Check, CheckCircle2, CreditCard, Crown, Loader2, RefreshCw,
 import { useUserProfile } from '@/stores/user-profile-store'
 import type { BillingInterval, TrialOffer } from '@/lib/billing/config'
 import type { MembershipSummary } from '@/lib/billing/membership'
+import { essayReviewOffer, essayReviewPrice } from '@/lib/billing/essay-review-offer'
 import { BillingRecords, type BillingSubscription } from './BillingRecords'
 import { TrialChoices, type TrialStatus } from './TrialChoices'
 import { MembershipAccessPrompt } from './MembershipAccessPrompt'
@@ -219,6 +220,16 @@ export function BillingClient({ userId, accountLabel, initialMembership, checkou
         <p className="membership-purchase-security"><ShieldCheck size={14} aria-hidden="true" />由 Stripe 安全处理付款<span aria-hidden="true">·</span>可用付款方式以收银台显示为准</p>
       </section>
       {data && !data.available && !active ? <p className="membership-opening-note" role="status">在线订阅暂未开放，开放后可在此开通。需要帮助时，欢迎<Link href="/support">联系支持</Link>。</p> : null}
+
+      <section className="membership-purchase" aria-labelledby="membership-essay-review">
+        <header className="membership-purchase-header">
+          <div>
+            <h2 id="membership-essay-review">{essayReviewOffer.name}</h2>
+            <p>{essayReviewPrice} / 篇，单次支付。</p>
+          </div>
+          <Link href={essayReviewOffer.path}>查看并付款<ArrowRight size={15} aria-hidden="true" /></Link>
+        </header>
+      </section>
 
       <BillingRecords userId={userId} membership={membership} subscription={subscription} canManage={Boolean(data?.canManage)} busy={busy === 'portal'} onManage={() => void run('portal', '/api/billing/portal')} />
       <div className="membership-details-grid"><AccountSettings /><WritingActivityHeatmap userId={userId} /></div>

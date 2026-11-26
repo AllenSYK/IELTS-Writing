@@ -24,7 +24,7 @@ test('administrator mutations reject cross-site requests', () => {
   )
 })
 
-test('administrator APIs keep activation secrets behind an audited POST reveal', async () => {
+test('retired administrator activation APIs cannot query or reveal old codes', async () => {
   const [listRoute, detailRoute, bindingListRoute, bindingDetailRoute, userListRoute, userDetailRoute, revealRoute] = await Promise.all([
     readFile(new URL('../app/api/admin/licenses/route.ts', import.meta.url), 'utf8'),
     readFile(new URL('../app/api/admin/licenses/[id]/route.ts', import.meta.url), 'utf8'),
@@ -35,13 +35,13 @@ test('administrator APIs keep activation secrets behind an audited POST reveal',
     readFile(new URL('../app/api/admin/licenses/[id]/reveal/route.ts', import.meta.url), 'utf8')
   ])
 
-  assert.match(listRoute, /Reflect\.deleteProperty\(redacted,\s*'code_value'\)/)
-  for (const source of [detailRoute, bindingListRoute, bindingDetailRoute, userListRoute, userDetailRoute]) {
+  for (const source of [listRoute, detailRoute, bindingListRoute, bindingDetailRoute, revealRoute]) {
+    assert.match(source, /retiredAdminActivation/)
+    assert.doesNotMatch(source, /\.from\(|\.rpc\(/)
+  }
+  for (const source of [listRoute, detailRoute, bindingListRoute, bindingDetailRoute, userListRoute, userDetailRoute, revealRoute]) {
     assert.doesNotMatch(source, /\bcode_value\b/)
   }
-  assert.match(revealRoute, /export async function POST/)
-  assert.doesNotMatch(revealRoute, /export async function GET/)
-  assert.match(revealRoute, /if \(!auditId\)/)
 })
 
 test('destructive admin operations are recoverable or explicitly irreversible', async () => {
@@ -52,7 +52,7 @@ test('destructive admin operations are recoverable or explicitly irreversible', 
     readFile(new URL('../supabase/migrations/20260725153201_harden_admin_mutations.sql', import.meta.url), 'utf8')
   ])
 
-  assert.match(licenseRoute, /HARD_DELETE_DISABLED/)
+  assert.match(licenseRoute, /retiredAdminActivation as DELETE/)
   assert.doesNotMatch(pastPaperRoute, /\.from\('past_paper_questions'\)\.delete\(\)/)
   assert.match(pastPaperRoute, /status:\s*'archived'/)
   assert.match(userRoute, /deleteUser\(id,\s*true\)/)

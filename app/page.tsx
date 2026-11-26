@@ -131,7 +131,7 @@ export default function HomePage() {
             <p>试用开放时，符合资格的账号可体验一次。可选 1 天免绑卡试用，到期自动结束；也可选择 3 天绑卡试用，需先同意后续自动续费。</p>
             <p>会员可使用 AI 批改、写作模考、历史记录、错题本和学习规划。登录后可查看试用资格、当前方案和开通方式。</p>
           </div>
-          <Link className="ui-secondary-button" href="/pricing">查看会员方案 <ArrowRight size={17} aria-hidden="true" /></Link>
+          <Link className="ui-secondary-button" href="/pricing#free-trial">查看试用资格 <ArrowRight size={17} aria-hidden="true" /></Link>
         </section>
 
         <section className={styles.section} aria-labelledby="home-faq">
@@ -152,6 +152,7 @@ export default function HomePage() {
         <nav aria-label="页脚导航">
           <Link href="/terms">服务条款</Link>
           <Link href="/privacy">隐私政策</Link>
+          <Link href="/resources">写作范文与学习资料</Link>
         </nav>
       </footer>
     </div>

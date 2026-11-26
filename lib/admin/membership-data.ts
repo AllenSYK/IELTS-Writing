@@ -31,7 +31,9 @@ export async function loadAdminBilling(service: SupabaseClient, userIds: string[
 
 export async function loadAdminBillingCounts(service: SupabaseClient) {
   const scope = billingScope()
-  const empty = { subscriptions: 0, payments: 0, trials: 0, attention: 0 }
+  const { count: entitlements, error } = await service.from('membership_entitlements').select('id', { count: 'exact', head: true })
+  if (error) throw error
+  const empty = { subscriptions: 0, payments: 0, trials: 0, attention: 0, entitlements: entitlements || 0 }
   if (!scope) return { ...empty, configured: false, livemode: null }
   const count = (table: string) => service.from(table).select('user_id', { count: 'exact', head: true })
     .eq('stripe_account_id', scope.account).eq('livemode', scope.livemode)
@@ -40,6 +42,6 @@ export async function loadAdminBillingCounts(service: SupabaseClient) {
     count('stripe_billing_subscriptions').or('status.in.(past_due,unpaid,incomplete),risk_hold.eq.true')
   ])
   for (const result of results) if (result.error) throw result.error
-  return { subscriptions: results[0].count || 0, payments: results[1].count || 0, trials: results[2].count || 0,
+  return { subscriptions: results[0].count || 0, payments: results[1].count || 0, trials: results[2].count || 0, entitlements: entitlements || 0,
     attention: results[3].count || 0, configured: true, livemode: scope.livemode }
 }

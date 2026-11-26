@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { after } from 'next/server'
 import {
   AiConfigurationError,
   AiProviderError,
@@ -6,9 +7,11 @@ import {
   getEffectivePromptAiConfig
 } from '@/lib/ai-provider'
 import { generateWritingPromptWithAi } from '@/lib/writing-prompt-generation'
+import { getAiWritingQuestion } from '@/lib/ai-writing-question-bank'
 import { recordAiUsage } from '@/lib/ai-usage'
 import { apiError, json } from '@/lib/http'
 import { requireActiveWebLicense } from '@/lib/web-license/auth'
+import { createSupabaseServiceRoleClient } from '@/lib/supabase/service'
 import {
   DefaultPromptSelection,
   normalizeTask1ChartType,
@@ -17,14 +20,16 @@ import {
   normalizeTask2Topic
 } from '@/lib/writing-options'
 
+export const maxDuration = 300
+
 const ExcludePromptSchema = z.object({
   taskType: z.string().optional(),
   chartType: z.string().optional(),
   essayType: z.string().optional(),
   topic: z.string().optional(),
   questionHash: z.string().optional(),
-  keywords: z.array(z.string()).optional(),
-  questionText: z.string().optional()
+  keywords: z.array(z.string().max(120)).max(40).optional(),
+  questionText: z.string().max(2500).optional()
 })
 
 const GeneratePromptSchema = z.object({
@@ -35,7 +40,7 @@ const GeneratePromptSchema = z.object({
     task2EssayType: z.string().optional(),
     task2Topic: z.string().optional()
   }).optional().default({}),
-  excludePromptSummaries: z.array(ExcludePromptSchema).optional().default([])
+  excludePromptSummaries: z.array(ExcludePromptSchema).max(20).optional().default([])
 })
 
 export async function POST(request: Request) {
@@ -60,8 +65,6 @@ export async function POST(request: Request) {
   }
 
   try {
-    const config = await getEffectivePromptAiConfig()
-    promptModel = config.model
     const selection = {
       ...DefaultPromptSelection,
       task1ChartType: normalizeTask1ChartType(body.selection.task1ChartType),
@@ -69,30 +72,43 @@ export async function POST(request: Request) {
       task2EssayType: normalizeTask2EssayType(body.selection.task2EssayType),
       task2Topic: normalizeTask2Topic(body.selection.task2Topic)
     }
-    const question = await generateWritingPromptWithAi({
+    const input = {
       taskType: body.taskType,
       selection,
       excludePromptSummaries: body.excludePromptSummaries
-    }, { config })
-    await recordAiUsage({
-      check,
-      action: 'generate_prompt',
-      inputCharacters: JSON.stringify(body).length,
-      result: question,
-      model: config.model
+    }
+    const service = createSupabaseServiceRoleClient()
+    const { question, reused } = await getAiWritingQuestion({
+      service,
+      userId: check.user.id,
+      input,
+      generate: async (promptInput) => {
+        const config = await getEffectivePromptAiConfig()
+        promptModel = config.model
+        return generateWritingPromptWithAi(promptInput, { config })
+      }
     })
+    if (!reused) {
+      after(() => recordAiUsage({
+        check,
+        action: 'generate_prompt',
+        inputCharacters: JSON.stringify(body).length,
+        result: question,
+        model: promptModel
+      }))
+    }
     return json({ ok: true, question })
   } catch (error) {
-    await recordAiUsage({
+    after(() => recordAiUsage({
       check,
       action: 'generate_prompt',
       inputCharacters: JSON.stringify(body).length,
       result: null,
       error,
       model: promptModel
-    })
+    }))
     if (error instanceof AiConfigurationError) {
-      return json({ error: 'ai_not_configured', missing: error.missing }, { status: 503 })
+      return json({ error: 'ai_not_configured', message: 'AI 出题暂时不可用，请稍后重试。' }, { status: 503 })
     }
     if (error instanceof AiProviderError) {
       return json(
@@ -100,6 +116,7 @@ export async function POST(request: Request) {
         { status: apiStatusForAiError(error) }
       )
     }
-    return apiError(error, 'AI prompt generation failed.')
+    console.error('[ai-writing-question]', error)
+    return json({ error: 'ai_prompt_unavailable', message: '暂时无法获取 AI 题目，请稍后重试。' }, { status: 503 })
   }
 }

@@ -178,6 +178,8 @@ export function CarParkBlock({
         textAnchor="middle"
         dominantBaseline="middle"
         fontSize="9"
+        textLength={label.length * 5 > width - 6 ? Math.max(1, width - 6) : undefined}
+        lengthAdjust="spacingAndGlyphs"
         fill="var(--on-surface, #1f2937)"
         fontWeight="500"
       >
@@ -396,6 +398,24 @@ function DynamicFeature({ feature }: { feature: MapFeatureV2 }) {
   const { type, x, y } = feature
 
   switch (type) {
+    case 'site': {
+      const width = feature.width ?? 90
+      const height = feature.height ?? 60
+      const label = feature.label ?? ''
+      return (
+        <g>
+          <rect x={x} y={y} width={width} height={height} rx="4"
+            fill="var(--map-house-wall, #e5e7eb)" stroke="var(--map-road, #4b5563)"
+            strokeDasharray={feature.planned || feature.style === 'future' ? '5 3' : undefined} />
+          <text x={x + width / 2} y={y + height / 2} textAnchor="middle" dominantBaseline="central"
+            fontSize="12" fill="var(--map-road, #4b5563)"
+            textLength={label.length * 7 > width - 8 ? width - 8 : undefined} lengthAdjust="spacingAndGlyphs">
+            {label}
+          </text>
+        </g>
+      )
+    }
+
     case 'river':
       return feature.path ? (
         <RiverShape path={feature.path} />

@@ -48,15 +48,10 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
 export const ADMIN_CACHE_KEYS = {
   // 总览统计
   OVERVIEW: '/api/admin/overview',
-  // 激活码列表
-  LICENSES: '/api/admin/licenses',
-  LICENSES_LIST: '/api/admin/licenses/list',
   MEMBERSHIPS: '/api/admin/memberships',
   // 用户列表
   USERS: '/api/admin/users',
   USERS_LIST: '/api/admin/users/list',
-  // 邮箱绑定
-  BINDINGS: '/api/admin/bindings',
   // 真题列表
   PAST_PAPERS: '/api/admin/past-papers',
   // 管理设置
@@ -73,21 +68,15 @@ export const ADMIN_CACHE_KEYS = {
  * 每个写操作后应调用对应的失效函数
  */
 export const CACHE_INVALIDATION = {
-  // 激活码相关操作后
-  afterLicenseChange: [
-    ADMIN_CACHE_KEYS.LICENSES,
-    ADMIN_CACHE_KEYS.LICENSES_LIST,
+  afterMembershipChange: [
+    ADMIN_CACHE_KEYS.MEMBERSHIPS,
+    ADMIN_CACHE_KEYS.USERS,
     ADMIN_CACHE_KEYS.OVERVIEW,
   ],
   // 用户相关操作后
   afterUserChange: [
     ADMIN_CACHE_KEYS.USERS,
     ADMIN_CACHE_KEYS.USERS_LIST,
-    ADMIN_CACHE_KEYS.OVERVIEW,
-  ],
-  // 绑定相关操作后
-  afterBindingChange: [
-    ADMIN_CACHE_KEYS.BINDINGS,
     ADMIN_CACHE_KEYS.OVERVIEW,
   ],
   // 真题相关操作后

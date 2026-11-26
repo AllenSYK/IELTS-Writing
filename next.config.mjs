@@ -9,10 +9,7 @@ const nextConfig = {
     optimizePackageImports: ['lucide-react', 'recharts']
   },
   async headers() {
-    return [
-      {
-        source: '/billing/:path*',
-        headers: [
+    const checkoutHeaders = [
           {
             key: 'Content-Security-Policy',
             value: [
@@ -31,7 +28,9 @@ const nextConfig = {
           },
           { key: 'X-Frame-Options', value: 'DENY' }
         ]
-      },
+    return [
+      { source: '/billing/:path*', headers: checkoutHeaders },
+      { source: '/pricing/:path*', headers: checkoutHeaders },
       {
         source: '/:path*',
         headers: [

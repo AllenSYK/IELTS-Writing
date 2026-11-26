@@ -1,9 +1,10 @@
 import type Stripe from 'stripe'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { billingScope, trialBillingEnabled, TRIAL_OFFERS, type TrialOffer } from './config'
-import { BillingError, getStripe } from './stripe'
+import { BillingError, getStripe, objectId } from './stripe'
 import { ensureBillingCustomer, getBillingPortalConfigurationId, getBillingPrices, syncSubscription } from './service'
 import { releaseCheckoutForTrial } from './checkout'
+import { checkoutPresentation } from './presentation'
 
 export type TrialReservation = {
   request_id: string
@@ -22,6 +23,56 @@ export async function findTrial(service: SupabaseClient, userId: string) {
     .eq('user_id', userId).eq('stripe_account_id', scope.account).eq('livemode', scope.livemode).maybeSingle()
   if (error) throw error
   return data as TrialReservation | null
+}
+
+// Opening the card form reserves an offer; it does not consume the trial.
+// Only an expired, unsubmitted form can release that reservation for a new choice.
+async function releaseUnsubmittedCardTrial(service: SupabaseClient, userId: string, customerId: string, previous: TrialReservation) {
+  if (previous.stripe_subscription_id) throw new BillingError('此账号已领取过试用，不能再次领取。', 409)
+  if (!previous.checkout_session_id) throw new BillingError('绑卡页面仍在准备，请稍后重试。', 409)
+  const stripe = getStripe()
+  const scope = billingScope()!
+  let session = await stripe.checkout.sessions.retrieve(previous.checkout_session_id)
+  const verify = () => {
+    if (objectId(session.customer) !== customerId || session.livemode !== scope.livemode
+      || session.client_reference_id !== userId || session.mode !== 'subscription') {
+      throw new BillingError('试用记录暂时无法核实，请联系支持。', 409)
+    }
+    if (session.status === 'complete' || session.subscription || session.payment_status === 'paid') {
+      throw new BillingError('绑卡已提交，请刷新会员状态，不能重复领取试用。', 409)
+    }
+  }
+  verify()
+  if (session.status === 'open') {
+    try { session = await stripe.checkout.sessions.expire(session.id) }
+    catch (error) {
+      session = await stripe.checkout.sessions.retrieve(previous.checkout_session_id)
+      verify()
+      if (session.status !== 'expired') throw error
+    }
+  }
+  verify()
+  if (session.status !== 'expired') throw new BillingError('绑卡状态正在更新，请稍后重试。', 409)
+  const { data: released, error } = await service.from('stripe_billing_trials').delete()
+    .eq('user_id', userId).eq('stripe_customer_id', customerId).eq('stripe_account_id', scope.account).eq('livemode', scope.livemode)
+    .eq('request_id', previous.request_id).eq('checkout_session_id', previous.checkout_session_id).is('stripe_subscription_id', null)
+    .select('request_id').maybeSingle()
+  if (error) throw error
+  if (!released) throw new BillingError('试用状态已更新，请刷新后重试。', 409)
+  const { error: unlockError } = await service.from('stripe_billing_customers').update({ checkout_expires_at: new Date(0).toISOString() })
+    .eq('stripe_customer_id', customerId).eq('stripe_account_id', scope.account).eq('livemode', scope.livemode)
+    .eq('checkout_request_id', previous.request_id).eq('checkout_session_id', previous.checkout_session_id)
+  if (unlockError) throw unlockError
+}
+
+async function releaseActivatedNoCardLock(service: SupabaseClient, customerId: string, requestId: string) {
+  const scope = billingScope()!
+  // Once synchronized, the active subscription protects against duplicate purchase.
+  // The temporary creation lock must not outlive the one-day trial itself.
+  const { error } = await service.from('stripe_billing_customers').update({ checkout_expires_at: new Date(0).toISOString() })
+    .eq('stripe_customer_id', customerId).eq('stripe_account_id', scope.account).eq('livemode', scope.livemode)
+    .eq('checkout_request_id', requestId).is('checkout_session_id', null)
+  if (error) throw error
 }
 
 export async function startTrial(service: SupabaseClient, user: { id: string; email?: string | null }, offer: TrialOffer, origin: string) {
@@ -43,7 +94,11 @@ export async function startTrial(service: SupabaseClient, user: { id: string; em
   if (recovering) {
     if (previous?.offer !== offer) throw new BillingError('此账号已领取过另一种试用，不能再次领取。', 409)
     await syncSubscription(service, recovering.id)
+    if (offer === 'no_card') await releaseActivatedNoCardLock(service, customer.stripe_customer_id, previous.request_id)
     return { active: true }
+  }
+  if (previous?.offer === 'card' && offer === 'no_card') {
+    await releaseUnsubmittedCardTrial(service, user.id, customer.stripe_customer_id, previous)
   }
   let reservation: TrialReservation | null = null
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -75,6 +130,7 @@ export async function startTrial(service: SupabaseClient, user: { id: string; em
       metadata: { application: 'ielts-writing', trial_request_id: reservation.request_id }
     }, { idempotencyKey: `ielts-trial:${reservation.request_id}` })
     await syncSubscription(service, subscription.id)
+    await releaseActivatedNoCardLock(service, customer.stripe_customer_id, reservation.request_id)
     return { active: true }
   }
   if (reservation.checkout_session_id) {
@@ -84,6 +140,7 @@ export async function startTrial(service: SupabaseClient, user: { id: string; em
     throw new BillingError('试用确认页面已过期，请联系支持处理。', 409)
   }
   const session = await stripe.checkout.sessions.create({
+    ...checkoutPresentation(origin),
     mode: 'subscription', customer: customer.stripe_customer_id, client_reference_id: user.id,
     line_items: [{ price: reservation.price_id, quantity: 1 }],
     payment_method_collection: 'always',

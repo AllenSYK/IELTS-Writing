@@ -156,6 +156,11 @@
 .pricing-motion .pricing-secure svg { color: #60836c; }
 .pricing-motion .pricing-coming-soon { background: #eaf0f9; color: #526780; }
 
+.pricing-motion .pricing-essay-review { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-top: 28px; }
+.pricing-essay-review h2 { margin: 0 0 6px; font-size: 1.25rem; }
+.pricing-essay-review p { margin: 0; color: var(--pricing-muted); }
+.pricing-essay-review .pricing-cta { width: auto; gap: 10px; margin: 0; }
+
 .pricing-motion .pricing-faq { margin-top: 84px; }
 .pricing-motion .pricing-faq > h2 { color: var(--pricing-ink); font-weight: 600; font-size: 24px; }
 .pricing-motion .pricing-faq details { padding: 20px 4px; border-color: var(--pricing-line); }
@@ -170,7 +175,7 @@
 .pricing-motion .pricing-footer a { color: var(--pricing-muted); }
 .pricing-motion .pricing-footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .pricing-motion a:focus-visible,
-.pricing-motion summary:focus-visible { outline: 2px solid var(--pricing-blue); outline-offset: 5px; border-radius: 5px; }
+.pricing-motion summary:focus-visible { outline: 2px solid var(--focus-color); outline-offset: 3px; border-radius: 5px; }
 
 .pricing-motion [data-pricing-reveal='pending'] { opacity: 0; transform: translateY(20px); filter: blur(6px); }
 .pricing-motion [data-pricing-reveal='visible'] { animation: pricing-reveal 760ms cubic-bezier(.2, .7, .25, 1) both; }

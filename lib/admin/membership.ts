@@ -36,7 +36,7 @@ export type AdminTrial = {
 
 export type AdminMembership = {
   status: 'active' | 'inactive' | 'expired' | 'suspended' | 'admin'
-  source: 'subscription' | 'prepaid' | 'trial' | 'existing' | 'none'
+  source: 'subscription' | 'prepaid' | 'trial' | 'existing' | 'admin' | 'migration' | 'none'
   expiresAt: string | null
   plan: string | null
   autoRenew: boolean
@@ -45,7 +45,7 @@ export type AdminMembership = {
 }
 
 export const MEMBERSHIP_SOURCE_LABELS = {
-  subscription: '自动续费订阅', prepaid: '单次付款会员', trial: '免费试用', existing: '历史授权', none: '未开通'
+  subscription: 'Stripe 订阅', prepaid: 'Stripe 单次付款', trial: '免费试用', existing: '会员权益', admin: '管理员赋予', migration: '已转换会员', none: '未开通'
 } as const
 
 // Keep the same precedence and entitlement checks as the user-facing access loader.
@@ -67,7 +67,9 @@ export function resolveAdminMembership(
   if (isActiveWebLicenseSnapshot(snapshot, now) && !snapshot.activation?.source?.startsWith('stripe')) {
     const dates = [snapshot.profile.license_expires_at, snapshot.activation?.expires_at, snapshot.license?.expires_at]
       .filter((date): date is string => Boolean(date)).map(Date.parse)
-    return { ...result, status: 'active', source: 'existing', plan: snapshot.license!.plan,
+    return { ...result, status: 'active', source: snapshot.activation?.source === 'admin_grant' ? 'admin' : snapshot.activation?.source === 'membership_migration' ? 'migration' : 'existing', plan: snapshot.license!.plan,
+      autoRenew: subscriptions.some((row) => !row.cancel_at_period_end && (hasPaidSubscriptionAccess(row, now)
+        || hasTrialSubscriptionAccess(row, now) && row.trial_offer !== 'no_card')),
       expiresAt: new Date(Math.min(...dates)).toISOString() }
   }
   const candidates = subscriptions.filter((row) => !row.risk_hold && ['active', 'past_due', 'trialing'].includes(row.status)

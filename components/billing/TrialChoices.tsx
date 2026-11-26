@@ -21,7 +21,7 @@ export function TrialChoices({ status, loading, busy, consent, onConsent, onStar
         <span className="membership-trial-icon"><Gift size={21} strokeWidth={1.5} aria-hidden="true" /></span>
         <h3>轻松体验</h3><p className="membership-trial-duration"><strong>{TRIAL_OFFERS.no_card.days}</strong> 天免费试用</p>
         <p>无需绑卡，即刻开始。<br />到期自动结束，不扣费。</p>
-        <button type="button" className="ui-secondary-button" disabled={loading || !status?.available || Boolean(busy) || status.selectedOffer === 'card'} onClick={() => onStart('no_card')}>{busy === 'trial-no_card' ? <Loader2 size={16} className="admin-spin" aria-hidden="true" /> : <Gift size={16} aria-hidden="true" />}免费试用 1 天</button>
+        <button type="button" className="ui-secondary-button" disabled={loading || !status?.available || Boolean(busy)} onClick={() => onStart('no_card')}>{busy === 'trial-no_card' ? <Loader2 size={16} className="admin-spin" aria-hidden="true" /> : <Gift size={16} aria-hidden="true" />}免费试用 1 天</button>
       </article>
       <article className="membership-trial-choice is-extended">
         <span className="membership-trial-icon"><CreditCard size={21} strokeWidth={1.5} aria-hidden="true" /></span>
@@ -32,6 +32,7 @@ export function TrialChoices({ status, loading, busy, consent, onConsent, onStar
       </article>
     </div>
     <p className="membership-trial-rules">每个账号仅有一次机会，以上两种试用只能选择一种。绑卡试用由 Stripe 安全处理支付信息，网站不保存卡号。</p>
+    {status?.selectedOffer === 'card' ? <p className="membership-trial-message" role="status">你尚未完成绑卡，可继续完成3天试用，也可改选1天免绑卡试用。</p> : null}
     {loading ? <p className="membership-trial-message" role="status">正在核对试用资格…</p> : !status?.available ? <p className="membership-trial-message" role="status">免费试用暂未开放，请稍后再试。</p> : null}
   </>
 }

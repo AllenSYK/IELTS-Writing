@@ -46,26 +46,27 @@ export function normalizeAnnotationBlockResponse(raw: unknown): unknown {
   if (typeof raw === 'object' && raw !== null) {
     const obj = raw as Record<string, unknown>
     if (Array.isArray(obj.annotations)) {
+      const blockId = obj.blockId ?? obj.block_id ?? ''
       return {
-        blockId: obj.blockId ?? obj.block_id ?? '',
+        blockId,
         annotations: obj.annotations.map((a: unknown) => {
           if (typeof a !== 'object' || a === null) return a
           const ann = a as Record<string, unknown>
           return {
-            blockId: ann.blockId ?? ann.block_id ?? obj.blockId ?? '',
+            blockId: ann.blockId ?? ann.block_id ?? blockId,
             originalText: ann.originalText ?? ann.original ?? ann.text ?? '',
             occurrence: ann.occurrence ?? 1,
-            replacement: ann.replacement ?? ann.correction ?? ann.suggestion,
+            replacement: ann.replacement || ann.correction || undefined,
             category: ann.category ?? 'grammar',
             severity: ann.severity ?? 'medium',
             scoreCriterion: ann.scoreCriterion ?? ann.score_criterion ?? 'Grammatical Range and Accuracy',
             explanationZh: ann.explanationZh ?? ann.explanation_zh ?? ann.explanation ?? '',
-            explanationEn: ann.explanationEn ?? ann.explanation_en ?? '',
+            explanationEn: ann.explanationEn || ann.explanation_en || undefined,
             impactOnScore: ann.impactOnScore ?? ann.impact_on_score ?? '',
             suggestion: ann.suggestion ?? ann.replacement ?? ''
           }
         }),
-        checkedWholeBlock: obj.checkedWholeBlock ?? true
+        checkedWholeBlock: obj.checkedWholeBlock ?? obj.checked_whole_block ?? true
       }
     }
   }

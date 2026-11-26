@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import { AppHeader } from './AppHeader'
 import { Sidebar } from './Sidebar'
+import { StandaloneNavigation } from './StandaloneNavigation'
 
 const routeMeta: Array<{ match: (pathname: string) => boolean; title: string }> = [
   { match: (pathname) => ['/dashboard', '/billing', '/settings'].includes(pathname), title: '会员中心' },
@@ -15,6 +16,7 @@ const routeMeta: Array<{ match: (pathname: string) => boolean; title: string }> 
   { match: (pathname) => pathname.startsWith('/analytics'), title: '学习分析' },
   { match: (pathname) => pathname.startsWith('/result'), title: '批改结果' },
   { match: (pathname) => pathname.startsWith('/support'), title: '帮助与反馈' },
+  { match: (pathname) => pathname.startsWith('/resources'), title: '写作学习资料' },
   { match: (pathname) => pathname.startsWith('/terms'), title: '服务条款' },
   { match: (pathname) => pathname.startsWith('/privacy'), title: '隐私政策' }
 ]
@@ -26,6 +28,7 @@ function pageMeta(pathname: string) {
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const contentRef = useRef<HTMLDivElement>(null)
+  const standaloneDocument = ['/terms', '/privacy', '/support', '/resources'].includes(pathname)
   const fullScreenRoute =
     pathname === '/' ||
     pathname.startsWith('/write') ||
@@ -35,7 +38,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     pathname.startsWith('/forgot-password') ||
     pathname.startsWith('/reset-password') ||
     pathname.startsWith('/activate')
-    || pathname.startsWith('/pricing')
+    || pathname.startsWith('/pricing') || standaloneDocument
   const meta = pageMeta(pathname)
 
   useLayoutEffect(() => {
@@ -47,7 +50,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (fullScreenRoute) {
     return (
-      <div className="app-route-root is-full-screen">
+      <div className={`app-route-root is-full-screen${standaloneDocument ? ' standalone-document' : ''}`}>
+        {standaloneDocument ? <StandaloneNavigation /> : null}
         {children}
       </div>
     )

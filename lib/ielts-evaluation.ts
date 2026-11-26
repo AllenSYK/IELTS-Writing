@@ -109,23 +109,29 @@ const BandScoreSchema = z.union([z.string(), z.number()]).transform((value, cont
   return String(numeric)
 })
 
-const NewCriterionSchema = z.object({
+const NewCriterionSchema = z.preprocess((value) => {
+  if (!isRecord(value)) return value
+  return {
+    ...value,
+    justification: value.justification ?? value.justify
+  }
+}, z.object({
   band: BandScoreSchema,
-  justification: z.string().min(1),
-  why_not_higher: z.string().optional()
-})
+  justification: z.string().trim().min(1),
+  why_not_higher: z.string().nullish().transform((value) => value ?? undefined)
+}))
 
 const NewStrengthItemSchema = z.object({
   criterion: z.string().min(1),
   point: z.string().min(1),
-  evidence: z.string().default('')
+  evidence: z.string().nullish()
 })
 
 const NewWeaknessItemSchema = z.object({
   criterion: z.string().min(1),
   point: z.string().min(1),
-  evidence: z.string().default(''),
-  correction: z.string().optional()
+  evidence: z.string().nullish(),
+  correction: z.string().nullish()
 })
 
 const NewScoresSchema = z.object({
@@ -404,6 +410,7 @@ STRICT OUTPUT RULES:
 19. Use double quotation marks for all JSON keys and string values.
 20. Do not use trailing commas.
 21. Ensure the returned JSON is syntactically valid and parseable.
+22. Copy JSON keys exactly from the response shape. In every score object, use "justification" for the explanation, and use "band" for the score.
 
 MANDATORY SILENT ASSESSMENT PROCEDURE:
 
@@ -616,11 +623,11 @@ function normalizeNewCriterionToLegacy(criterion: { band: string; justification:
   }
 }
 
-function normalizeNewStrengthToLegacy(item: { criterion: string; point: string; evidence?: string }) {
+function normalizeNewStrengthToLegacy(item: { point: string }) {
   return item.point
 }
 
-function normalizeNewWeaknessToLegacy(item: { criterion: string; point: string; evidence?: string; correction?: string }) {
+function normalizeNewWeaknessToLegacy(item: { point: string; correction?: string | null }) {
   return item.correction ? `${item.point}（修正：${item.correction}）` : item.point
 }
 
@@ -637,6 +644,7 @@ function normalizeProviderEvaluation(value: unknown, taskType?: Exclude<WritingT
   if (!isRecord(value)) return value
 
   const newParsed = NewScoringResponseSchema.safeParse(value)
+  if (!newParsed.success && isRecord(value.scores)) throw scoringSchemaError(newParsed.error)
   if (newParsed.success) {
     const data = newParsed.data
     const scores = data.scores
@@ -714,18 +722,15 @@ function normalizeProviderEvaluation(value: unknown, taskType?: Exclude<WritingT
   }
 }
 
-function schemaDetails(error: z.ZodError) {
-  return error.issues.map((issue) => ({
-    path: issue.path.join('.'),
-    code: issue.code
-  }))
+function scoringSchemaError(error: z.ZodError) {
+  const details = error.issues.map((issue) => `${issue.path.join('.')}: ${issue.code}`).join(', ')
+  return new AiResponseError('AI 返回的正式评分格式不正确。', 'ai_scoring_schema_error', details)
 }
 
 function validateScoringResult(value: unknown, taskType: Exclude<WritingTaskType, 'mock'>) {
   const parsed = AiScoringSchema.safeParse(normalizeProviderEvaluation(value, taskType))
   if (!parsed.success) {
-    console.error('[ai-scoring-schema]', schemaDetails(parsed.error))
-    throw new AiResponseError('AI 返回的正式评分格式不正确。', 'ai_scoring_schema_error')
+    throw scoringSchemaError(parsed.error)
   }
   if (taskType === 'task1' && !parsed.data.taskAchievement) {
     throw new AiResponseError('AI 返回缺少 Task Achievement 评分。', 'ai_scoring_incomplete')
@@ -1033,8 +1038,8 @@ async function requestAnnotations(config: AiConfig, input: EssayEvaluationInput,
     failedBlocks.push({ block: blocks[index], error: result.reason })
   })
 
-  if (failedBlocks.length > 0) {
-    let remainingFailedBlocks = [...failedBlocks]
+  let remainingFailedBlocks = failedBlocks
+  if (remainingFailedBlocks.length > 0) {
 
     for (let attempt = 2; attempt <= MAX_RETRY_ATTEMPTS && remainingFailedBlocks.length > 0; attempt++) {
       const retryResults = await Promise.allSettled(
@@ -1063,7 +1068,7 @@ async function requestAnnotations(config: AiConfig, input: EssayEvaluationInput,
 
   return {
     annotations: dedupeAndSortAnnotations(annotations),
-    failedBlockCount: failedBlocks.length
+    failedBlockIds: remainingFailedBlocks.map(({ block }) => block.id)
   }
 }
 
@@ -1108,7 +1113,7 @@ export async function evaluateEssayWithAi(
       return result
     }
 
-    const [scoring, { annotations }] = await Promise.all([
+    const [scoring, { annotations, failedBlockIds }] = await Promise.all([
       requestScoring(config, input, requestId),
       requestAnnotations(config, input, requestId)
     ])
@@ -1121,6 +1126,12 @@ export async function evaluateEssayWithAi(
       essay: input.essay,
       requestId
     })
+    if (failedBlockIds.length > 0) {
+      return {
+        ...result,
+        annotationWarnings: failedBlockIds.map((blockId) => `该段落的批注暂未生成（blockId: ${blockId}）`)
+      }
+    }
     cacheEvaluation(cacheKey, result)
     return result
   } catch (error) {
@@ -1130,7 +1141,8 @@ export async function evaluateEssayWithAi(
       phase,
       provider: config.provider,
       model: config.model,
-      code: error instanceof AiResponseError ? error.code : 'ai_evaluation_failed'
+      code: error instanceof AiResponseError ? error.code : 'ai_evaluation_failed',
+      ...(error instanceof AiResponseError && error.code === 'ai_scoring_schema_error' ? { details: error.details } : {})
     })
     throw error
   }

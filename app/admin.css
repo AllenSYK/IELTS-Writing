@@ -1029,6 +1029,14 @@ button.admin-user-card {
   min-width: 960px;
 }
 
+.admin-membership-table .admin-membership-account {
+  display: block;
+  max-width: 28ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .admin-membership-table :is(th, td):is(:first-child, :last-child) {
   position: static;
   box-shadow: none;

@@ -3,7 +3,7 @@ import { resolveAdminMembership } from '@/lib/admin/membership'
 import type { WebLicenseAccessSnapshot } from '@/lib/web-license/access'
 import { json } from '@/lib/http'
 import { adminApiError, requireAdminService } from '@/lib/web-license/admin-api'
-import { UNBOUND_BINDING_REASON } from '@/lib/web-license/admin-license-data'
+import { loadMembershipEntitlements, withMembershipEntitlements } from '@/lib/billing/entitlements'
 import { toQueryParamNumber } from '@/lib/admin/number-utils'
 import { summarizeUsageRecords, type UserUsageSummary } from '@/lib/admin/user-usage-summary'
 import type { User } from '@supabase/supabase-js'
@@ -70,40 +70,18 @@ export async function GET(request: Request) {
     }
 
     const userIds = listedUsers.map((user) => user.id)
-    const [{ data: profiles, error: profilesError }, { data: activations, error: activationsError }, usage, billing] = await Promise.all([
+    const [{ data: profiles, error: profilesError }, entitlements, usage, billing] = await Promise.all([
       userIds.length
         ? service.from('profiles').select('id, email, phone, role, license_status, license_expires_at, created_at').in('id', userIds)
         : Promise.resolve({ data: [], error: null }),
-      userIds.length
-        ? service
-            .from('license_activations')
-            .select('id, user_id, email, activated_at, expires_at, status, last_used_at, revoked_reason, license_codes(id, code_prefix, plan, status, expires_at)')
-            .in('user_id', userIds)
-            .order('expires_at', { ascending: false })
-        : Promise.resolve({ data: [], error: null }),
+      loadMembershipEntitlements(service, userIds),
       loadUsageSummary(service, userIds),
       loadAdminBilling(service, userIds)
     ])
 
     if (profilesError) throw profilesError
-    if (activationsError) throw activationsError
 
     const profileMap = new Map((profiles || []).map((profile) => [profile.id, profile]))
-    const activationMap = new Map<string, (typeof activations)[number]>()
-    for (const activation of activations || []) {
-      if ([UNBOUND_BINDING_REASON, 'ACCOUNT_DELETED'].includes(activation.revoked_reason || '')) continue
-      const license = Array.isArray(activation.license_codes)
-        ? activation.license_codes[0]
-        : activation.license_codes
-      const isCurrentlyActive =
-        activation.status === 'active'
-        && new Date(activation.expires_at).getTime() > Date.now()
-        && Boolean(license)
-        && !['disabled', 'expired', 'revoked'].includes(license?.status || '')
-      if (isCurrentlyActive && !activationMap.has(activation.user_id)) {
-        activationMap.set(activation.user_id, activation)
-      }
-    }
     const usageMap = new Map<string, { count: number; lastUsedAt: string | null }>()
     for (const item of usage) {
       usageMap.set(item.user_id, {
@@ -115,15 +93,9 @@ export async function GET(request: Request) {
     const users = listedUsers
       .map((user) => {
         const profile = profileMap.get(user.id)
-        const activation = activationMap.get(user.id)
-        const license = Array.isArray(activation?.license_codes)
-          ? activation?.license_codes[0]
-          : activation?.license_codes
-        const membership = resolveAdminMembership({
-          profile: profile || null,
-          activation: activation || null,
-          license: license || null
-        } as WebLicenseAccessSnapshot, billing.subscriptions.filter((row) => row.user_id === user.id),
+        const snapshot = withMembershipEntitlements({ profile: profile || null, activation: null, license: null } as WebLicenseAccessSnapshot,
+          entitlements.filter((row) => row.user_id === user.id))
+        const membership = resolveAdminMembership(snapshot, billing.subscriptions.filter((row) => row.user_id === user.id),
           billing.payments.filter((row) => row.user_id === user.id), billing.trials.find((row) => row.user_id === user.id))
         const usageInfo = usageMap.get(user.id) || { count: 0, lastUsedAt: null }
         return {
@@ -140,10 +112,6 @@ export async function GET(request: Request) {
           membership,
           licenseExpiresAt: membership.expiresAt,
           plan: membership.plan,
-          activation,
-          isBound: Boolean(activation),
-          licenseId: license?.id || null,
-          licensePrefix: license?.code_prefix || null,
           lastUsedAt: usageInfo.lastUsedAt,
           evaluationCount: usageInfo.count
         }
@@ -159,7 +127,8 @@ export async function GET(request: Request) {
         if (filter === 'trial') return user.membership.source === 'trial' && !banned
         if (filter === 'subscription') return user.membership.source === 'subscription' && !banned
         if (filter === 'prepaid') return user.membership.source === 'prepaid' && !banned
-        if (filter === 'unbound') return !user.isBound
+        if (filter === 'admin_grant') return user.membership.source === 'admin' && !banned
+        if (filter === 'migration') return user.membership.source === 'migration' && !banned
         return true
       })
 

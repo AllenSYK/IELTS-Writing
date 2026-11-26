@@ -36,11 +36,13 @@ export type EvaluationErrorKind =
 
 export class WritingEvaluationError extends Error {
   readonly kind: EvaluationErrorKind
+  readonly reference?: string
 
-  constructor(kind: EvaluationErrorKind, message: string) {
+  constructor(kind: EvaluationErrorKind, message: string, reference?: string) {
     super(message)
     this.name = 'WritingEvaluationError'
     this.kind = kind
+    this.reference = reference
   }
 }
 
@@ -99,7 +101,8 @@ export function evaluationErrorMessage(error: unknown) {
     })
   }
   
-  return messages[error.kind]
+  const { title, message } = messages[error.kind]
+  return { title, message: error.reference ? `${message} 反馈编号 ${error.reference}` : message }
 }
 
 export async function requestEssayEvaluation(
@@ -113,9 +116,10 @@ export async function requestEssayEvaluation(
   }
 ) {
   const controller = new AbortController()
-  const abortFromCaller = () => controller.abort('cancelled')
+  const abortFromCaller = () => controller.abort()
+  if (signal?.aborted) abortFromCaller()
   signal?.addEventListener('abort', abortFromCaller, { once: true })
-  const timeoutId = globalThis.setTimeout(() => controller.abort('timeout'), timeoutMs)
+  const timeoutId = globalThis.setTimeout(() => controller.abort(), timeoutMs)
 
   try {
     const response = await fetch('/api/ai/evaluate', {
@@ -131,12 +135,14 @@ export async function requestEssayEvaluation(
       const message = isRecord(raw) && typeof raw.message === 'string'
         ? raw.message
         : '批改失败，请稍后重试。'
-      throw new WritingEvaluationError(providerErrorKind(response.status, code), message)
+      const requestId = isRecord(raw) && typeof raw.requestId === 'string' ? raw.requestId : undefined
+      throw new WritingEvaluationError(providerErrorKind(response.status, code), message, requestId)
     }
 
     const evaluation = normalizeEvaluation(raw)
     if (!evaluation) {
-      throw new WritingEvaluationError('invalid-response', '批改结果缺少必要字段。')
+      const requestId = isRecord(raw) && typeof raw.requestId === 'string' ? raw.requestId : undefined
+      throw new WritingEvaluationError('invalid-response', '批改结果缺少必要字段。', requestId)
     }
     return evaluation
   } catch (error) {

@@ -15,7 +15,7 @@ export const AdminPreviewCookieName = 'admin_user_preview'
 const authEntryRoutes = ['/login', '/register', '/forgot-password', '/reset-password']
 
 // 公开路由：任何人可访问，不要求登录
-const publicRoutes = ['/terms', '/privacy', '/pricing']
+const publicRoutes = ['/terms', '/privacy', '/pricing', '/resources']
 
 // 需要登录但不需要许可证的路由
 const loginRequiredRoutes = ['/activate', '/billing', '/dashboard', '/settings', '/support']
@@ -71,6 +71,25 @@ export function sanitizeAuthNext(raw: string | null | undefined): string | null 
   if (authEntryPaths.has(pathname)) return null
 
   return `${pathname}${parsed.search}${parsed.hash}`
+}
+
+// Keep a learning destination and payment outcome when entering the full-screen gate.
+// Neither a return URL nor a success query parameter grants membership.
+export function membershipGateHref(pathname: string, search = '') {
+  const incoming = new URLSearchParams(search)
+  const params = new URLSearchParams()
+  const next = sanitizeAuthNext(pathname === '/billing' ? incoming.get('next') : `${pathname}${search}`)
+  if (next && getAuthRouteInfo(new URL(next, 'https://local.invalid').pathname).isActiveLicenseRoute) params.set('next', next)
+  if (pathname === '/billing' && ['success', 'canceled'].includes(incoming.get('checkout') || '')) params.set('checkout', incoming.get('checkout')!)
+  const query = params.toString()
+  return `/pricing${query ? `?${query}` : ''}`
+}
+
+export function loginDestination(redirectTo: string | undefined, rawNext: string | null) {
+  const next = sanitizeAuthNext(rawNext)
+  if (redirectTo === '/admin') return '/admin'
+  if (redirectTo === '/pricing') return next ? membershipGateHref(new URL(next, 'https://local.invalid').pathname, new URL(next, 'https://local.invalid').search) : '/pricing'
+  return next || redirectTo || '/practice'
 }
 
 export function getAuthRouteInfo(pathname: string) {
@@ -135,7 +154,7 @@ export function resolveAuthRedirect({
     if (role === 'admin') {
       return '/admin'
     }
-    return licenseActive ? '/practice' : '/billing'
+    return licenseActive ? '/practice' : '/pricing'
   }
 
   // 以下路由需要登录
@@ -152,14 +171,15 @@ export function resolveAuthRedirect({
     return route.isLoginProtectedRoute ? '/admin' : null
   }
 
-  // Historical account and activation URLs now converge on the member center.
-  if (['/activate', '/dashboard', '/settings'].includes(pathname)) {
-    return '/billing'
+  // Ordinary app pages require real membership. Support and public legal pages
+  // stay available so customers can resolve payment or account problems.
+  if (!licenseActive && pathname !== '/support' && route.isLoginProtectedRoute) {
+    return membershipGateHref(pathname, search)
   }
 
-  // 需要许可证的路由：没有有效权益则跳转到会员中心
-  if (route.isActiveLicenseRoute && !licenseActive) {
-    return `/billing?next=${encodeURIComponent(`${pathname}${search}`)}`
+  // Historical account and activation URLs converge on the member center for members.
+  if (['/activate', '/dashboard', '/settings'].includes(pathname)) {
+    return '/billing'
   }
 
   return null

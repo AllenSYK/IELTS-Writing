@@ -8,37 +8,20 @@ import {
   Ban,
   CheckCircle2,
   Eye,
-  KeyRound,
+  Gift,
   RefreshCw,
   Search,
   Trash2,
   UserCog,
   LockKeyhole,
 } from 'lucide-react'
+import { AdminMembershipGrantDialog } from '@/components/admin/AdminMembershipGrantDialog'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { AdminBadge, AdminEmpty, AdminError, AdminTableSkeleton, formatAdminDate } from '@/components/admin/AdminUI'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
 import { ConfirmDialog, useDebouncedValue, useToast } from '@/components/interaction-system'
 import { adminJsonFetcher } from '@/lib/admin/fetch-json'
 import { useAdminSettings } from '@/lib/admin/admin-settings'
-
-type LicenseRef = {
-  id: string
-  code_prefix: string
-  plan: string
-  status: string
-}
-
-type ActivationRef = {
-  id: string
-  user_id: string
-  email: string
-  activated_at: string
-  expires_at: string
-  status: string
-  last_used_at: string | null
-  license_codes?: LicenseRef | LicenseRef[] | null
-}
 
 type UserRow = {
   id: string
@@ -54,10 +37,6 @@ type UserRow = {
   licenseStatus: string
   licenseExpiresAt: string | null
   plan: string | null
-  activation?: ActivationRef | null
-  isBound: boolean
-  licenseId: string | null
-  licensePrefix: string | null
   lastUsedAt: string | null
   evaluationCount: number
 }
@@ -82,7 +61,6 @@ type UserDetail = {
     license_expires_at: string | null
     created_at: string
   }
-  activations: ActivationRef[]
 }
 
 type UsersResponse = {
@@ -120,6 +98,7 @@ export function AdminUsersClient() {
   const [submitting, setSubmitting] = useState(false)
   const [selected, setSelected] = useState<UserRow | null>(null)
   const [detail, setDetail] = useState<UserDetail | null>(null)
+  const [grantTarget, setGrantTarget] = useState<UserRow | null>(null)
   const [confirm, setConfirm] = useState<ConfirmState>(null)
   const focusedDetailRef = useRef('')
 
@@ -231,7 +210,7 @@ export function AdminUsersClient() {
           <div className="admin-filter-tabs" role="tablist" aria-label="用户筛选">
             {[
               ['all', '全部用户'], ['admin', '管理员'], ['active', '有效会员'], ['inactive', '未开通'],
-              ['expired', '已过期'], ['disabled', '已禁用'], ['trial', '试用中'], ['subscription', '订阅会员'], ['prepaid', '单次付款'], ['unbound', '无历史绑定']
+              ['expired', '已过期'], ['disabled', '已禁用'], ['trial', '试用中'], ['subscription', '订阅会员'], ['prepaid', '单次付款'], ['admin_grant', '管理员赋予'], ['migration', '已转换会员']
             ].map(([value, label]) => (
               <button key={value} className={filter === value ? 'is-active' : ''} type="button" onClick={() => { setFilter(value); setPage(1) }}>{label}</button>
             ))}
@@ -274,6 +253,7 @@ export function AdminUsersClient() {
                       <td data-label="操作">
                         <div className="admin-row-actions">
                           <button className="admin-icon-button" type="button" onClick={() => void openDetail(user)} aria-label="查看详情"><Eye size={15} /></button>
+                          <button className="admin-icon-button" type="button" disabled={submitting || banned || user.role === 'admin' || user.licenseStatus === 'suspended'} onClick={() => setGrantTarget(user)} aria-label="赋予会员权益" title="赋予会员权益"><Gift size={15} /></button>
                           {banned ? (
                             <button className="admin-icon-button success" type="button" onClick={() => void updateUser(user.id, { action: 'enable' }, '用户账号已启用')} aria-label="启用"><CheckCircle2 size={15} /></button>
                           ) : (
@@ -295,8 +275,8 @@ export function AdminUsersClient() {
           </div>
         ) : (
           <AdminEmpty
-            title={filter === 'unbound' ? '没有未绑定激活码的用户' : '没有符合条件的用户'}
-            message={filter === 'unbound' ? '当前所有用户都已有绑定记录。' : '尝试调整搜索词或状态筛选。'}
+            title="没有符合条件的用户"
+            message="尝试调整搜索词或状态筛选。"
           />
         )}
 
@@ -328,24 +308,12 @@ export function AdminUsersClient() {
                   <div><dt>账号到期时间</dt><dd>{formatAdminDate(detail.membership.expiresAt)}<small>{MEMBERSHIP_SOURCE_LABELS[detail.membership.source]}</small></dd></div>
                 </dl>
                 <section className="admin-binding-summary">
-                  <div><span className="admin-list-icon"><KeyRound size={18} /></span><div><strong>会员、付款与试用</strong><p>试用机会：{detail.membership.trialState === 'used' ? '已使用' : detail.membership.trialState === 'reserved' ? '已预留，尚未开通' : '未领取'}；{detail.membership.autoRenew ? '自动续费中' : '不自动续费'}。</p></div></div>
+                  <div><span className="admin-list-icon"><Gift size={18} /></span><div><strong>会员、付款与试用</strong><p>试用机会：{detail.membership.trialState === 'used' ? '已使用' : detail.membership.trialState === 'reserved' ? '已预留，尚未开通' : '未领取'}；{detail.membership.autoRenew ? '自动续费中' : '不自动续费'}。</p></div></div>
                   <a className="admin-primary-button" href={`/admin/memberships?userId=${selected.id}`}>查看会员记录</a>
                 </section>
-                <section>
-                  <div className="admin-panel-heading">
-                    <div><p className="admin-eyebrow">EMAIL BINDINGS</p><h3>邮箱绑定记录</h3></div>
-                    <a className="admin-text-button" href={`/admin/bindings?userId=${selected.id}`}>查看此邮箱的绑定记录</a>
-                  </div>
-                  <section className="admin-binding-summary">
-                    <div>
-                      <span className="admin-list-icon"><KeyRound size={18} /></span>
-                      <div>
-                        <strong>{selected.isBound ? '已绑定激活码' : '未绑定激活码'}</strong>
-                        <p>{selected.isBound ? '套餐、账号到期时间和绑定状态请进入邮箱绑定页面查看。' : '当前账号尚无绑定关系。'}</p>
-                      </div>
-                    </div>
-                    <a className="admin-primary-button" href={`/admin/bindings?userId=${selected.id}`}>查看绑定历史</a>
-                  </section>
+                <section className="admin-binding-summary">
+                  <div><span className="admin-list-icon"><Gift size={18} /></span><div><strong>赋予会员权益</strong><p>直接增加会员天数，保留现有有效期。</p></div></div>
+                  <a className="admin-primary-button" href={`/admin/memberships?userId=${selected.id}&type=entitlements`}>前往赋予会员权益</a>
                 </section>
                 <section>
                   <div className="admin-panel-heading"><div><p className="admin-eyebrow">ACCOUNT CONTROL</p><h3>账号控制</h3></div></div>
@@ -397,6 +365,8 @@ export function AdminUsersClient() {
           </div>
         ) : null}
       </CenteredDialog>
+
+      {grantTarget ? <AdminMembershipGrantDialog initialUser={grantTarget} onClose={() => setGrantTarget(null)} onGranted={() => { void mutate() }} /> : null}
 
       <ConfirmDialog
         open={Boolean(confirm)}

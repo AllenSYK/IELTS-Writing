@@ -7,6 +7,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -14,6 +15,7 @@ import {
   type ReactNode
 } from 'react'
 import { MaterialIcon } from '@/components/app-ui'
+import { useNativeModal } from '@/components/ui/useNativeModal'
 
 type ToastKind = 'success' | 'error' | 'warning' | 'info' | 'loading'
 
@@ -286,6 +288,7 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
               setSelected(0)
             }}
             onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
               if (event.key === 'Escape') onOpenChange(false)
               if (event.key === 'ArrowDown') {
                 event.preventDefault()
@@ -345,6 +348,7 @@ function GlobalShortcuts({ onCommand }: { onCommand: () => void }) {
 
   useEffect(() => {
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || document.querySelector('dialog.native-modal[open]')) return
       const modifier = event.metaKey || event.ctrlKey
       if (modifier && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -465,55 +469,43 @@ export function AppInteractionProvider({ children }: { children: ReactNode }) {
   )
 }
 
-export function ConfirmDialog({
-  open,
-  title,
-  message,
-  confirmLabel = '确认',
-  cancelLabel = '取消',
-  tone = 'default',
-  verificationText,
-  verificationLabel = '请输入上方账号以确认',
-  onConfirm,
-  onCancel
-}: {
+type ConfirmDialogProps = {
   open: boolean
   title: string
   message: string
   confirmLabel?: string
+  busy?: boolean
+  error?: boolean
   cancelLabel?: string
   tone?: 'default' | 'danger' | 'warning' | 'primary'
   verificationText?: string
   verificationLabel?: string
   onConfirm: () => void
   onCancel: () => void
-}) {
-  const confirmRef = useRef<HTMLButtonElement>(null)
-  const verificationRef = useRef<HTMLInputElement>(null)
+}
+
+export function ConfirmDialog({ open, ...props }: ConfirmDialogProps) {
+  return open ? <OpenConfirmDialog key={props.verificationText} {...props} /> : null
+}
+
+function OpenConfirmDialog({
+  title,
+  message,
+  confirmLabel = '确认',
+  busy = false,
+  error = false,
+  cancelLabel = '取消',
+  tone = 'default',
+  verificationText,
+  verificationLabel = '请输入上方账号以确认',
+  onConfirm,
+  onCancel
+}: Omit<ConfirmDialogProps, 'open'>) {
+  const titleId = useId()
+  const messageId = useId()
+  const dismissOnBackdrop = tone !== 'danger' && !busy
+  const { dialogRef, handleBackdropPress, handleBackdropRelease } = useNativeModal(true, dismissOnBackdrop)
   const [verificationValue, setVerificationValue] = useState('')
-
-  useEffect(() => {
-    if (!open) return
-    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const focusFrame = window.requestAnimationFrame(() => {
-      setVerificationValue('')
-      if (verificationText) verificationRef.current?.focus()
-      else confirmRef.current?.focus()
-    })
-    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') onCancel()
-    }
-    document.body.classList.add('modal-open')
-    window.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.body.classList.remove('modal-open')
-      window.cancelAnimationFrame(focusFrame)
-      window.removeEventListener('keydown', handleKeyDown)
-      previouslyFocused?.focus({ preventScroll: true })
-    }
-  }, [onCancel, open, verificationText])
-
-  if (!open) return null
 
   // 根据 tone 确定图标和按钮样式
   const iconConfig = {
@@ -526,56 +518,58 @@ export function ConfirmDialog({
   const config = iconConfig[tone] || iconConfig.default
 
   return (
-    <div className="dialog-layer" role="presentation" onMouseDown={tone === 'danger' ? undefined : onCancel}>
-      <section
-        className="confirm-dialog"
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="confirm-title"
-        aria-describedby="confirm-message"
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <span className={`confirm-icon ${tone}`}>
-          <MaterialIcon name={config.icon} size={22} />
-        </span>
-        <div>
-          <h2 id="confirm-title" className="ui-title-md">
-            {title}
-          </h2>
-          <p id="confirm-message" className="ui-body-md">
-            {message}
-          </p>
-        </div>
-        {verificationText ? (
-          <label className="confirm-verification">
-            <span>{verificationLabel}</span>
-            <strong>{verificationText}</strong>
-            <input
-              ref={verificationRef}
-              value={verificationValue}
-              onChange={(event) => setVerificationValue(event.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-              aria-label={verificationLabel}
-            />
-          </label>
-        ) : null}
-        <div className="confirm-actions">
-          <button className="ui-secondary-button" type="button" onClick={onCancel}>
-            {cancelLabel}
-          </button>
-          <button
-            ref={confirmRef}
-            className={config.buttonClass}
-            type="button"
-            onClick={onConfirm}
-            disabled={Boolean(verificationText) && verificationValue !== verificationText}
-          >
-            {confirmLabel}
-          </button>
-        </div>
-      </section>
-    </div>
+    <dialog
+      ref={dialogRef}
+      className="native-modal confirm-dialog"
+      aria-labelledby={titleId}
+      aria-describedby={messageId}
+      closedby={busy ? 'none' : dismissOnBackdrop ? 'any' : 'closerequest'}
+      onCancel={(event) => {
+        if (event.target !== event.currentTarget) return
+        event.preventDefault()
+        if (!busy) onCancel()
+      }}
+      onPointerDown={handleBackdropPress}
+      onPointerUp={(event) => { if (handleBackdropRelease(event)) onCancel() }}
+    >
+      <span className={`confirm-icon ${tone}`}>
+        <MaterialIcon name={config.icon} size={22} />
+      </span>
+      <div>
+        <h2 id={titleId} className="ui-title-md">
+          {title}
+        </h2>
+        <p id={messageId} className="ui-body-md" role={error ? 'alert' : undefined}>
+          {message}
+        </p>
+      </div>
+      {verificationText ? (
+        <label className="confirm-verification">
+          <span>{verificationLabel}</span>
+          <strong>{verificationText}</strong>
+          <input
+            value={verificationValue}
+            onChange={(event) => setVerificationValue(event.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+            aria-label={verificationLabel}
+          />
+        </label>
+      ) : null}
+      <div className="confirm-actions">
+        <button className="ui-secondary-button" type="button" onClick={onCancel} disabled={busy}>
+          {cancelLabel}
+        </button>
+        <button
+          className={config.buttonClass}
+          type="button"
+          onClick={onConfirm}
+          disabled={busy || (Boolean(verificationText) && verificationValue !== verificationText)}
+        >
+          {confirmLabel}
+        </button>
+      </div>
+    </dialog>
   )
 }
 

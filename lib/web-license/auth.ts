@@ -21,7 +21,7 @@ export type WebLicenseCheck =
       user: MinimalUser
       profile: WebProfile
       activation: {
-        source?: 'license' | 'stripe' | 'stripe_payment' | 'stripe_trial'
+        source?: 'license' | 'stripe' | 'stripe_payment' | 'stripe_trial' | 'admin_grant' | 'membership_migration'
         id: string
         license_id: string
         user_id: string

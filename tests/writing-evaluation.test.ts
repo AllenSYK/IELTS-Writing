@@ -103,3 +103,22 @@ test('successful HTTP responses with incomplete evaluation data are rejected', a
     globalThis.fetch = originalFetch
   }
 })
+
+test('evaluation failures surface the server request ID for support', async () => {
+  const originalFetch = globalThis.fetch
+  globalThis.fetch = (async () => Response.json(
+    { error: 'ai_scoring_schema_error', requestId: 'eval-regression-1' },
+    { status: 502 }
+  )) as typeof fetch
+
+  try {
+    await assert.rejects(
+      requestEssayEvaluation(request, { timeoutMs: 1_000 }),
+      (error) => error instanceof WritingEvaluationError &&
+        error.kind === 'invalid-response' &&
+        evaluationErrorMessage(error).message.includes('eval-regression-1')
+    )
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})

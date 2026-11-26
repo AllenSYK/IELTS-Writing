@@ -124,7 +124,7 @@ test('past-paper detail query uses only deployed columns and distinguishes datab
   assert.match(route, /if \(!data\)[\s\S]*status: 404/)
 })
 
-test('account average override is persisted and learning analytics applies half-band rounding', async () => {
+test('account reference score is persisted and learning analytics uses graded records', async () => {
   const [profileRoute, accountSettings, analyticsPage, scoring] = await Promise.all([
     readFile(new URL('../app/api/profile/route.ts', import.meta.url), 'utf8'),
     readFile(new URL('../components/dashboard/AccountSettings.tsx', import.meta.url), 'utf8'),
@@ -134,9 +134,10 @@ test('account average override is persisted and learning analytics applies half-
 
   assert.match(profileRoute, /manual_average_score/)
   assert.match(profileRoute, /manualAverageScore/)
-  assert.match(accountSettings, /调整平均分/)
+  assert.match(accountSettings, /编辑参考分/)
   assert.match(accountSettings, /保存并同步/)
-  assert.match(analyticsPage, /manualAverageScore \?\?/)
+  assert.match(analyticsPage, /自报参考分/)
+  assert.doesNotMatch(analyticsPage, /currentAverageOverride=|manualAverageScore \?\?/)
   assert.match(analyticsPage, /roundToHalfBand\(calculatedAverage\)/)
   assert.match(scoring, /fraction < 0\.25[\s\S]*?fraction < 0\.75/)
 })
@@ -236,7 +237,7 @@ test('Admin and ordinary login redirects remain separate', () => {
   assert.equal(resolveAuthRedirect({ pathname: '/dashboard', isAuthenticated: true, role: 'admin' }), '/admin')
   assert.equal(
     resolveAuthRedirect({ pathname: '/login', isAuthenticated: true, role: 'user', licenseActive: false }),
-    '/billing'
+    '/pricing'
   )
   assert.equal(
     resolveAuthRedirect({ pathname: '/login', isAuthenticated: true, role: 'user', licenseActive: true }),
