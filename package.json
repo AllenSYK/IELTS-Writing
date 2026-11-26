@@ -18,7 +18,8 @@
     "migration:check": "node scripts/check-admin-schema-migration.mjs",
     "check:legacy-map": "node scripts/check-no-legacy-map.mjs",
     "ci": "npm run check:legacy-map && npm run typecheck && npm run lint && npm test",
-    "supabase:migrate": "supabase db push"
+    "supabase:migrate": "supabase db push",
+    "test:e2e:notebook": "node tests/e2e/error-notebook.mjs"
   },
   "dependencies": {
     "@react-email/components": "^1.0.12",
@@ -43,6 +44,7 @@
     "@types/react-dom": "^19.2.3",
     "eslint": "^9.39.1",
     "eslint-config-next": "^16.1.6",
+    "playwright": "1.65.1",
     "typescript": "^5.9.3"
   },
   "overrides": {

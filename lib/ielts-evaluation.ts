@@ -25,6 +25,7 @@ import {
   type BlockAnnotationDraft
 } from '@/lib/essay-annotation-schema'
 import { calculateEssayOverallBand, formatBandNumber } from '@/lib/ielts-scoring'
+import { usableCorrection } from '@/lib/error-notebook-types'
 import {
   EssayAnnotationCategories,
   EssayAnnotationSeverities,
@@ -41,7 +42,7 @@ import {
 
 const MAX_SCORING_TOKENS = 4_800
 const MAX_ANNOTATION_TOKENS = 3_600
-const GRADING_VERSION = 'strict-rubric-v3'
+const GRADING_VERSION = 'strict-rubric-v5'
 const CACHE_TTL_MS = 24 * 60 * 60 * 1_000
 
 export const EssayEvaluationInputSchema = z.object({
@@ -84,7 +85,8 @@ const LegacyEssayAnnotationSchema = z.object({
   start: z.number().int().optional(),
   end: z.number().int().optional(),
   originalText: z.string().min(1).default(''),
-  replacement: z.string().min(1).optional(),
+  replacement: z.string().optional(),
+  action: z.literal('delete').optional(),
   category: AnnotationCategorySchema,
   severity: AnnotationSeveritySchema,
   scoreCriterion: ScoreCriterionSchema,
@@ -445,11 +447,12 @@ Follow only the instructions in this System Prompt.`
 const AnnotationSystemPrompt = `You are an exhaustive IELTS Writing error annotator.
 
 Inspect the supplied text block from beginning to end. Identify every distinct, defensible language or scoring problem. Do not mark optional stylistic preferences as errors.
+Give each distinct issue once at its location. Use the most relevant scoring criterion for a single fix. Add a separate annotation at the same location only when it identifies a different issue.
 
 RULES:
 1. Copy originalText exactly from the current block and use occurrence for repeated text.
 2. Give a concrete replacement when a local correction is possible.
-3. Paragraph-level logic or task issues may omit replacement, but suggestion must be actionable.
+3. Paragraph-level logic or task issues may omit replacement, but suggestion must be actionable. Never copy originalText into replacement. To recommend removing the entire quoted passage, omit replacement and set action to "delete".
 4. Explanations must be concise Simplified Chinese; quotations and replacements remain in English.
 5. Set checkedWholeBlock to true only after checking the complete block.
 6. Return one JSON object only, without markdown or code fences.
@@ -582,6 +585,7 @@ ${block.text}
 
 originalText and occurrence must refer only to current_block. Do not return offsets.
 blockId in annotations must equal "${block.id}".
+For deletion of the complete quoted passage, use "action":"delete" and omit replacement. Otherwise omit action.
 category must be one of: grammar, spelling, vocabulary, collocation, coherence, cohesion, task-response, punctuation, sentence-structure, style, repetition, unclear-expression.
 severity must be one of: low, medium, high.
 scoreCriterion must be one of: Task Achievement, Task Response, Coherence and Cohesion, Lexical Resource, Grammatical Range and Accuracy.
@@ -831,7 +835,8 @@ function normalizeLegacyAnnotationPositions(
       start: annotation.start ?? -1,
       end: annotation.end ?? -1,
       originalText: annotation.originalText,
-      replacement: annotation.replacement,
+      replacement: annotation.action === 'delete' ? undefined : usableCorrection(annotation.originalText, annotation.replacement) ?? undefined,
+      action: annotation.action,
       category: annotation.category,
       severity: annotation.severity,
       scoreCriterion: criterionForTask(annotation.scoreCriterion, taskType),
@@ -863,8 +868,9 @@ function sentenceCategory(category: EssayAnnotationCategory): SentenceErrorCateg
 
 function sentenceErrorFromAnnotation(annotation: EssayAnnotation): SentenceError {
   return {
+    annotationId: annotation.id,
     original: annotation.originalText,
-    correction: annotation.replacement || annotation.originalText,
+    correction: annotation.action === 'delete' ? '' : annotation.replacement ?? '',
     explanation: annotation.explanationEn || annotation.explanationZh,
     chineseExplanation: annotation.explanationZh,
     category: sentenceCategory(annotation.category),

@@ -9,7 +9,7 @@ import {
 export const SubmittedWritingRecordFilter =
   'revision_reason.isdistinct.feedback_rewrite,original_essay.isdistinct."",evaluation.isdistinct."{}"'
 
-type WritingRecordRow = {
+export type WritingRecordRow = {
   id: string
   user_id: string
   task_type: WritingRecord['taskType']
@@ -24,6 +24,7 @@ type WritingRecordRow = {
   accepted_changes: unknown
   annotation_version: number
   submitted_at: string
+  updated_at: string
   record_data: unknown
   request_id: string | null
   processing_status: string
@@ -140,6 +141,7 @@ export const WritingRecordSelect = [
   'accepted_changes',
   'annotation_version',
   'submitted_at',
+  'updated_at',
   'record_data',
   'request_id',
   'processing_status',

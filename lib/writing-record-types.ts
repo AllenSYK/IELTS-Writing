@@ -70,6 +70,7 @@ export type EssayAnnotation = {
   end: number
   originalText: string
   replacement?: string
+  action?: 'delete'
   category: EssayAnnotationCategory
   severity: EssayAnnotationSeverity
   scoreCriterion: EssayScoreCriterion
@@ -92,6 +93,7 @@ export type AcceptedAnnotationChange = {
 }
 
 export type SentenceError = {
+  annotationId?: string
   original: string
   correction: string
   explanation: string

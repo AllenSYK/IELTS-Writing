@@ -1,15 +1,18 @@
 import { z } from 'zod'
+import { after } from 'next/server'
 import { json } from '@/lib/http'
-import { createSupabaseServerClient } from '@/lib/supabase/server'
+import { createSupabaseServerClient, createSupabaseServiceRoleClient } from '@/lib/supabase/server'
 import { getCurrentSupabaseUser } from '@/lib/web-license/auth'
 import {
   prepareWritingRecordForServer,
   WritingRecordSelect,
+  type WritingRecordRow,
   writingRecordFromRow
 } from '@/lib/writing-record-persistence'
 import { parseStoredWritingRecord } from '@/lib/writing-records'
 import { validateMapSchemaStrict, MapSchemaValidationError } from '@/lib/validators/mapSchema'
 import { measureGradingStage } from '@/lib/grading-performance'
+import { storeWritingErrors } from '@/lib/error-notebook-persistence'
 
 /**
  * Validate any mapSpec fields within a writing record at the API write boundary.
@@ -117,6 +120,8 @@ export async function POST(request: Request) {
   }
 
   const { record: normalized, row } = prepared
+  const fullyScored = row.processing_status !== 'failed' && (normalized.taskType !== 'mock'
+    || Boolean(normalized.components?.task1?.evaluation && normalized.components?.task2?.evaluation))
   const { data, error } = await measureGradingStage({
     requestId: normalized.requestId || normalized.id,
     model: normalized.evaluation.model || 'unknown',
@@ -127,6 +132,7 @@ export async function POST(request: Request) {
         .upsert(row, { onConflict: 'id' })
         .select(WritingRecordSelect)
         .single()
+        .overrideTypes<WritingRecordRow, { merge: false }>()
     }
   })
 
@@ -134,13 +140,16 @@ export async function POST(request: Request) {
     return json({ success: false, message: '写作记录保存失败' }, { status: 500 })
   }
 
-  const savedRecord = writingRecordFromRow(data as never) || normalized
-
-  fetch(`${new URL(request.url).origin}/api/study-plan/errors/extract`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ writingRecordId: savedRecord.id })
-  }).catch(() => {})
+  const savedRecord = writingRecordFromRow(data) || normalized
+  if (fullyScored && savedRecord.evaluation.overallBand) {
+    after(async () => {
+      try {
+        await storeWritingErrors(createSupabaseServiceRoleClient(), user.id, savedRecord, data.updated_at)
+      } catch (error) {
+        console.error('[error-notebook-auto-collect]', { recordId: savedRecord.id, error })
+      }
+    })
+  }
 
   return json({
     success: true,

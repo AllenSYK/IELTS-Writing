@@ -14,6 +14,7 @@ type CenteredDialogProps = {
   className?: string
   bodyClassName?: string
   closeLabel?: string
+  closeDisabled?: boolean
   onClose: () => void
 }
 
@@ -30,6 +31,7 @@ export function CenteredDialog({
   className = '',
   bodyClassName = '',
   closeLabel = '关闭',
+  closeDisabled = false,
   onClose
 }: CenteredDialogProps) {
   const titleId = useId()
@@ -45,21 +47,21 @@ export function CenteredDialog({
       className={`native-modal centered-dialog ${className}`}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
-      closedby="any"
+      closedby={closeDisabled ? 'none' : 'any'}
       onCancel={(event) => {
         if (event.target !== event.currentTarget) return
         event.preventDefault()
-        onClose()
+        if (!closeDisabled) onClose()
       }}
       onPointerDown={handleBackdropPress}
-      onPointerUp={(event) => { if (handleBackdropRelease(event)) onClose() }}
+      onPointerUp={(event) => { if (handleBackdropRelease(event) && !closeDisabled) onClose() }}
     >
       <header className="centered-dialog-header">
         <div>
           <h2 id={titleId} className="ui-title-md">{title}</h2>
           {description ? <p id={descriptionId} className="ui-body-md">{description}</p> : null}
         </div>
-        <button className="ui-icon-button" type="button" aria-label={closeLabel} onClick={onClose}>
+        <button className="ui-icon-button" type="button" aria-label={closeLabel} disabled={closeDisabled} onClick={onClose}>
           <MaterialIcon name="close" size={18} />
         </button>
       </header>

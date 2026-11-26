@@ -164,6 +164,7 @@ function normalizeEssayAnnotation(value: unknown, index: number): EssayAnnotatio
     end,
     originalText,
     replacement,
+    action: value.action === 'delete' ? 'delete' : undefined,
     category,
     severity: normalizeSeverity(value.severity),
     scoreCriterion: normalizeScoreCriterion(value.scoreCriterion, category),
@@ -260,11 +261,14 @@ export function normalizeEvaluation(value: unknown): EssayEvaluation | null {
       : ''
   if (!bandEstimate) return null
 
-  const sentenceAnnotations = Array.isArray(value.sentenceAnnotations)
-    ? value.sentenceAnnotations.filter(isSentenceError).map(normalizeSentenceError)
-    : Array.isArray(value.sentenceErrors)
-      ? value.sentenceErrors.filter(isSentenceError).map(normalizeSentenceError)
-      : []
+  const legacyErrors = [
+    ...(Array.isArray(value.sentenceAnnotations) ? value.sentenceAnnotations : []),
+    ...(Array.isArray(value.sentenceErrors) ? value.sentenceErrors : [])
+  ].filter(isSentenceError).map(normalizeSentenceError)
+  const sentenceAnnotations = [...new Map(legacyErrors.map((error) => [
+    JSON.stringify([error.annotationId, error.original, error.correction, error.category, error.errorType,
+      error.sentence, error.chineseExplanation, error.explanation]), error
+  ])).values()]
   const annotations = Array.isArray(value.annotations)
     ? value.annotations
       .map(normalizeEssayAnnotation)

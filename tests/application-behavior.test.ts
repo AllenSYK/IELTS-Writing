@@ -611,7 +611,11 @@ test('result detail keeps scores and content intact while using responsive align
 
   assert.match(resultPage, /href=\{`\/write\/\$\{record\.taskType\}\?record=\$\{record\.id\}`\}[^>]*>[\s\S]*?根据反馈重写\s*<\/a>/)
   assert.doesNotMatch(resultPage, /\/api\/writing-records\/[^\n]+\/rewrite/)
-  for (const action of ['重新练习', '保存到错题本', '复制高分范文']) {
+  assert.match(resultPage, /<ReportErrorCollection[^>]+recordId=\{record\.id\}/)
+  const collection = await readFile(new URL('../components/evaluation/ReportErrorCollection.tsx', import.meta.url), 'utf8')
+  assert.match(collection, /收录到错题本/)
+  assert.match(collection, /查看本篇错题/)
+  for (const action of ['重新练习', '复制高分范文']) {
     assert.match(resultPage, new RegExp(action))
   }
 

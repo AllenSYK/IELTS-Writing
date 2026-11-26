@@ -9,6 +9,7 @@ import { ScoreSummary } from '@/components/evaluation/ScoreSummary'
 import { ConfirmDialog, useToast } from '@/components/interaction-system'
 import { PageSkeleton } from '@/components/loading/PageSkeleton'
 import { GlassPanel, MaterialIcon } from '@/components/app-ui'
+import { ReportErrorCollection } from '@/components/evaluation/ReportErrorCollection'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
 import { Task1Visual } from '@/components/task1/Task1Visual'
 import {
@@ -144,8 +145,6 @@ export default function ResultPage() {
   const [showAcceptAllConfirm, setShowAcceptAllConfirm] = useState(false)
   const [generatingDerivative, setGeneratingDerivative] = useState<'revised' | 'model' | null>(null)
   const [revisedSubTab, setRevisedSubTab] = useState<RevisedSubTab>('annotation')
-  const [mistakeSaved, setMistakeSaved] = useState(false)
-  const [mistakeSaving, setMistakeSaving] = useState(false)
   const [mockAnnotationTask, setMockAnnotationTask] = useState<'task1' | 'task2'>('task2')
 
   useEffect(() => {
@@ -160,7 +159,6 @@ export default function ResultPage() {
       if (nextRecord) {
         setAcceptedChanges(nextRecord.acceptedChanges ?? [])
         setIgnoredIds(new Set())
-        setMistakeSaved(false)
         const storedTab = window.localStorage.getItem(userScopedStorageKey(`ielts-writing-result-tab-${nextRecord.id}`, userId)) as ResultTab | null
         if (storedTab === 'original' || storedTab === 'corrected' || storedTab === 'revised' || storedTab === 'model') {
           setTab(storedTab)
@@ -231,64 +229,6 @@ export default function ResultPage() {
     } catch {
       pushToast({ kind: 'error', title: '复制失败', message: '请手动选中文本复制。' })
     }
-  }
-
-  function saveToMistakes() {
-    if (!record || !userId || mistakeSaved || mistakeSaving) return
-    setMistakeSaving(true)
-    void (async () => {
-      try {
-        const res = await fetch('/api/study-plan/errors/extract', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ writingRecordId: record.id })
-        })
-        const data = await res.json() as {
-          success?: boolean
-          message?: string
-          extracted?: number
-          total?: number
-          alreadyExtracted?: boolean
-        }
-        if (!res.ok || !data.success) {
-          pushToast({
-            kind: 'error',
-            title: '保存到错题本失败',
-            message: data.message || '请稍后重试。'
-          })
-          return
-        }
-        setMistakeSaved(true)
-        const navigateToNotebook = () => {
-          window.location.href = `/study-plan/errors?record=${encodeURIComponent(record.id)}`
-        }
-        if (data.total && data.total > 0) {
-          pushToast({
-            kind: 'success',
-            title: data.alreadyExtracted ? '该作文已收录' : '已保存到错题本',
-            message: data.alreadyExtracted
-              ? `已收录 ${data.total} 条错误记录，无需重复添加。`
-              : `已提取 ${data.total} 条错误模式，可定位到本次作文的错误。`,
-            actionLabel: '查看错题本',
-            onAction: navigateToNotebook,
-            durationMs: 8000
-          })
-        } else {
-          pushToast({
-            kind: 'info',
-            title: '已记录该作文',
-            message: '本次批改未发现可提取的错误模式，作文已记录，可随时在错题本中查看。',
-            actionLabel: '查看错题本',
-            onAction: navigateToNotebook,
-            durationMs: 8000
-          })
-        }
-      } catch {
-        pushToast({ kind: 'error', title: '保存到错题本失败', message: '网络异常，请稍后重试。' })
-      } finally {
-        setMistakeSaving(false)
-      }
-    })()
   }
 
   function persistAcceptedChanges(nextChanges: AcceptedAnnotationChange[]) {
@@ -461,10 +401,7 @@ export default function ResultPage() {
             <MaterialIcon name="replay" size={18} />
             重新练习
           </a>
-          <button className="ui-secondary-button" type="button" onClick={saveToMistakes} disabled={mistakeSaved || mistakeSaving}>
-            <MaterialIcon name={mistakeSaved ? 'bookmark' : 'bookmark_add'} size={18} />
-            {mistakeSaving ? '保存中…' : mistakeSaved ? '已保存到错题本' : '保存到错题本'}
-          </button>
+          {userId && <ReportErrorCollection key={record.id} recordId={record.id} userId={userId} />}
           <button
             className="ui-secondary-button"
             type="button"
