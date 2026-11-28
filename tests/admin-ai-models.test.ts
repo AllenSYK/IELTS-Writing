@@ -64,7 +64,7 @@ async function fixture(t: TestContext, initial: Row | null = null) {
       } else res.end(JSON.stringify({ choices: [{ message: { content } }] }))
       return
     }
-    res.statusCode = 404; res.end('{}')
+    res.statusCode = 404; res.end(JSON.stringify({ code: 'PGRST202' }))
   })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const address = server.address()
@@ -74,6 +74,7 @@ async function fixture(t: TestContext, initial: Row | null = null) {
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'server-side-test-service-role'
   delete process.env.AI_SETTINGS_ENCRYPTION_KEY
   delete process.env.AI_API_KEY
+  process.env.AI_BASE_URL = `${origin}/v1`
   const service = createClient(origin, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
   let authStatus = 200
   const handlers = createAdminModelsHandlers({

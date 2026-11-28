@@ -1,3 +1,4 @@
+import { withAiOperation } from '@/lib/ai-gateway'
 import { z } from 'zod'
 import { json } from '@/lib/http'
 import { requireWebAdmin } from '@/lib/web-license/auth'
@@ -45,7 +46,6 @@ type ClassificationResult = {
 
 const MAX_QUESTIONS = 20
 const BATCH_SIZE = 5
-const BATCH_TIMEOUT_MS = 60_000
 const TOTAL_TIME_GUARD_MS = 250_000
 
 export async function POST(request: Request) {
@@ -105,7 +105,7 @@ export async function POST(request: Request) {
 
   let config
   try {
-    config = await getEffectiveStudyPlanAiConfig()
+    config = await getEffectiveStudyPlanAiConfig('past_paper_classification')
   } catch {
     return json({ success: false, message: 'AI not configured' }, { status: 503 })
   }
@@ -113,23 +113,25 @@ export async function POST(request: Request) {
   const startTime = Date.now()
   const results: ClassificationResult[] = []
 
-  for (let i = 0; i < questionsToClassify.length; i += BATCH_SIZE) {
-    if (Date.now() - startTime > TOTAL_TIME_GUARD_MS) {
-      for (let j = i; j < questionsToClassify.length; j++) {
-        results.push({
-          questionId: questionsToClassify[j].id as string,
-          current: extractCurrent(questionsToClassify[j]),
-          suggestion: fallbackSuggestion(questionsToClassify[j]),
-          changed: false
-        })
+  await withAiOperation({ userId: user.id, request, operations: true }, async () => {
+    for (let i = 0; i < questionsToClassify.length; i += BATCH_SIZE) {
+      if (Date.now() - startTime > TOTAL_TIME_GUARD_MS) {
+        for (let j = i; j < questionsToClassify.length; j++) {
+          results.push({
+            questionId: questionsToClassify[j].id as string,
+            current: extractCurrent(questionsToClassify[j]),
+            suggestion: fallbackSuggestion(questionsToClassify[j]),
+            changed: false
+          })
+        }
+        break
       }
-      break
-    }
 
-    const batch = questionsToClassify.slice(i, i + BATCH_SIZE)
-    const batchResults = await classifyBatch(config, batch)
-    results.push(...batchResults)
-  }
+      const batch = questionsToClassify.slice(i, i + BATCH_SIZE)
+      const batchResults = await classifyBatch(config, batch)
+      results.push(...batchResults)
+    }
+  })
 
   return json({ success: true, results, total: results.length })
 }

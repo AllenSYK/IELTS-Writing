@@ -1,3 +1,4 @@
+import { nextAiStep } from '@/lib/ai-gateway'
 import { z } from 'zod'
 import {
   AiProviderError,
@@ -710,7 +711,7 @@ export async function generateWritingPromptWithAi(
   input: PromptGenerationInput,
   options: { config?: AiConfig } = {}
 ): Promise<WritingQuestion> {
-  const config = options.config ?? await getEffectivePromptAiConfig()
+  const config = options.config ?? await getEffectivePromptAiConfig(input.taskType === 'task1' ? 'task1_prompt' : 'task2_prompt')
   const requestId = createAiRequestId('gen')
   const messages: AiMessage[] = [
     {
@@ -727,7 +728,9 @@ export async function generateWritingPromptWithAi(
   let promptData: z.infer<typeof GeneratedPromptSchema> | null = null
   let lastValidationError: unknown
 
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  const step = nextAiStep('writing-prompt')
+  const attempts = Math.min(2, (config.gateway?.settings.maxRetries ?? 1) + 1)
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
     const attemptMessages = attempt === 0
       ? messages
       : [
@@ -742,6 +745,8 @@ export async function generateWritingPromptWithAi(
     previousText = await fetchAiCompletion(config, attemptMessages, {
       maxTokens: MAX_PROMPT_COMPLETION_TOKENS,
       requestId,
+      stage: 'writing-prompt',
+      outerAttempt: { step, retry: attempt },
       responseFormat: { type: 'json_object' }
     })
 

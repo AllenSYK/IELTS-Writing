@@ -23,3 +23,16 @@ Task 1 新题库通过适配器产出现有 `Task1Visual` 接收的 `chartType`�
 ## 2026-11-28 · 模块 01 浏览器协议
 
 应用和管理员共用可取消、带期限的请求传输层，沿用各自接口的业务响应封装。用户 SWR 键包含账号标识，切换账号时使前一账号的缓存失效。管理员缓存按登录账号创建。新增 `sessionStorage` 范围键 `ielts-writing-route-state-v1:<route>:<field>:user:<id>`，存小型界面状态及滚动位置。用户明确退出时清理该账号临时缓存，失效会话期间的本地写作内容按原草稿标识写入。学习规划作业恢复使用账号键。已保存的旧无作用域标志只作为向当前登录账号的接口查证是否有作业的提示。API 路径、JSON 数据协议、数据库字段、表、策略和迁移无改动。 [缓存](../../components/performance/UserPerformanceProvider.tsx) [界面状态](../../lib/use-route-state.ts) [浏览器清理](../../lib/user-storage.ts)
+
+## 2026-11-28 · 模块 02 模型、调用和对账
+
+| 协议 | 写入和读取 |
+| --- | --- |
+| `model_configs` 与 `model_price_versions` | 同一模型标识下创建不可变版本。发布设置 UTC 生效时刻，回滚复制历史定义及价格成新版本。每个版本的价格写入独立价格行。加密密钥仅由服务端读取。 |
+| `feature_model_bindings` | 每项业务按生效时间引用模型标识，模型自身按时刻解析有效版本。未绑定的既有业务继续使用原后台或环境配置。 |
+| `ai_requests` 与 `ai_provider_calls` | 请求唯一键为账号、业务和幂等键。供应商尝试按请求、步骤、序号去重，保留输入指纹、供应商关联编号、耗时、实际 Token、原始用量和对账状态。请求及响应正文只用于执行，短期同进程回放按调用记录 ID 保存至多五分钟。 |
+| `ai_usage_ledger` | 每次真实供应商调用最多一行。保留版本化价格、输入和输出成本、核实的附加费用及供应商实际账单。未核实金额为空。金额以十进制字符串返回到后台。 |
+| `admin_audit_logs` 与后台 API | 沿用管理员审计。版本变更、绑定和对账 RPC 在同一事务中写审计。 `GET/POST /api/admin/models/gateway` 使用既有管理员身份及可信来源校验，快照只返回密钥状态。 |
+| 能力证据与付款凭证 | `POST /api/ai/ability-evidence` 读取本人作文及跨境传输许可，返回原文引文和 UTF-16 偏移。 `POST /api/admin/models/receipt-ocr` 接收管理员上传的图片并返回有限的凭证字段。两者均要求已发布业务绑定。 |
+
+数据库对象仅授权给 `service_role`，同时打开 RLS。调用结算由 RPC 原子处理。账号删除使账本账号引用置空。旧 `usage_records` 的估计字段继续供既有运营页面读取，真实 AI 成本从新账本读取。 [迁移](../../supabase/migrations/20261128093718_ai_gateway_usage_ledger.sql) [配置数据协议](../../lib/ai-gateway-settings.ts)

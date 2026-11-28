@@ -1,8 +1,6 @@
 import { json } from '@/lib/http'
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/server'
 import { requireActiveWebLicense } from '@/lib/web-license/auth'
-import { getEffectiveStudyPlanAiConfig, AiProviderError } from '@/lib/ai-provider'
-import { recordAiUsage } from '@/lib/ai-usage'
 import { buildStudyPlanDiagnosis } from '@/lib/study-plan-diagnosis'
 import { loadFullWritingRecordsForUser } from '@/lib/server-writing-records'
 import { getDateKeyInTimeZone, addDaysToDateKey } from '@/lib/date-utils'
@@ -17,7 +15,7 @@ export async function POST() {
 
   const { data: activePlan } = await service
     .from('study_plans')
-    .select('id, preferences_snapshot, goals_snapshot')
+    .select('id, preferences_snapshot')
     .eq('user_id', userId)
     .eq('status', 'active')
     .maybeSingle()
@@ -44,61 +42,7 @@ export async function POST() {
   const diagnosis = buildStudyPlanDiagnosis(records)
 
   const preferences = (activePlan.preferences_snapshot ?? {}) as Record<string, unknown>
-  const goals = (activePlan.goals_snapshot ?? {}) as Record<string, unknown>
-
-  let tasks: Array<Record<string, unknown>> = []
-  let studyPlanModel: string | null = null
-  let studyPlanError: unknown
-  let usedAi = false
-
-  try {
-    const aiConfig = await getEffectiveStudyPlanAiConfig()
-    studyPlanModel = aiConfig.model
-    const response = await fetch(`${aiConfig.baseUrl}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${aiConfig.apiKey}`
-      },
-      body: JSON.stringify({
-        model: aiConfig.model,
-        messages: [
-          {
-            role: 'system',
-            content: 'You are an IELTS study plan generator. Return a JSON object with a "tasks" array of 5-7 study tasks for one week. Each task: scheduledDate (YYYY-MM-DD), taskType (task1|task2|full_test|grammar_drill|vocabulary_drill|review), source (built_in|weakness_drill|review), title (Chinese, max 30), description (Chinese, max 100), focusCriteria (string[]), focusErrorTags (string[]), estimatedMinutes (10-90), difficulty (easy|medium|hard), priority (1-3), generatedReason (Chinese, max 50), writingMode (task1|task2|null). Return ONLY valid JSON.'
-          },
-          {
-            role: 'user',
-            content: JSON.stringify({ today: nextWeekStart, diagnosis, preferences, goals })
-          }
-        ],
-        temperature: 0.3,
-        max_tokens: 3000,
-        response_format: { type: 'json_object' }
-      }),
-      signal: AbortSignal.timeout(30000)
-    })
-
-    if (!response.ok) throw new AiProviderError('AI request failed', response.status)
-    const data = await response.json() as { choices: Array<{ message: { content: string } }> }
-    const content = data.choices?.[0]?.message?.content ?? '{"tasks":[]}'
-    const parsed = JSON.parse(content)
-    const taskArray = Array.isArray(parsed) ? parsed : parsed.tasks ?? []
-    tasks = Array.isArray(taskArray) ? taskArray.slice(0, 14) : []
-    usedAi = true
-  } catch (error) {
-    studyPlanError = error
-    tasks = buildFallbackNextWeekTasks(nextWeekStart, preferences, diagnosis)
-  }
-
-  await recordAiUsage({
-    check,
-    action: 'generate_study_plan',
-    inputCharacters: JSON.stringify({ diagnosis, preferences, goals }).length,
-    result: usedAi ? tasks : null,
-    error: studyPlanError,
-    model: studyPlanModel
-  })
+  const tasks = buildFallbackNextWeekTasks(nextWeekStart, preferences, diagnosis)
 
   for (const task of tasks) {
     await service.from('study_plan_tasks').insert({

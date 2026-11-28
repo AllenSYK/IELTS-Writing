@@ -1,3 +1,4 @@
+import { withAiOperation } from '@/lib/ai-gateway'
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/server'
 import { generateWritingPromptWithAi } from '@/lib/writing-prompt-generation'
 import type { WritingQuestion } from '@/lib/ielts-questions'
@@ -306,7 +307,7 @@ export async function selectQuestionsForPlan(
   const aiTask2Questions: QuestionPick[] = []
 
   for (let i = 0; i < t1AiCount; i++) {
-    const aiQ = await generateAiQuestionSafe('task1_academic', weaknesses)
+    const aiQ = await generateAiQuestionSafe(userId, 'task1_academic', weaknesses)
     if (aiQ) {
       aiTask1Questions.push(aiQ)
     } else if (bankTask1Questions.length > 0) {
@@ -316,7 +317,7 @@ export async function selectQuestionsForPlan(
   }
 
   for (let i = 0; i < t2AiCount; i++) {
-    const aiQ = await generateAiQuestionSafe('task2', weaknesses)
+    const aiQ = await generateAiQuestionSafe(userId, 'task2', weaknesses)
     if (aiQ) {
       aiTask2Questions.push(aiQ)
     } else if (bankTask2Questions.length > 0) {
@@ -411,8 +412,8 @@ export async function selectQuestionsForPlan(
     } else {
       // AI mock - generate both questions
       const [aiT1, aiT2] = await Promise.all([
-        generateAiQuestionSafe('task1_academic', weaknesses),
-        generateAiQuestionSafe('task2', weaknesses)
+        generateAiQuestionSafe(userId, 'task1_academic', weaknesses),
+        generateAiQuestionSafe(userId, 'task2', weaknesses)
       ])
       const t1IsAi = aiT1 && (aiT1.id.startsWith('ai_') || aiT1.sourceName === 'ai_generated')
       const t2IsAi = aiT2 && (aiT2.id.startsWith('ai_') || aiT2.sourceName === 'ai_generated')
@@ -445,6 +446,7 @@ export async function selectQuestionsForPlan(
  * Try to generate an AI question. Returns null on failure.
  */
 async function generateAiQuestionSafe(
+  userId: string,
   taskType: string,
   weaknesses: string[]
 ): Promise<QuestionPick | null> {
@@ -460,11 +462,11 @@ async function generateAiQuestionSafe(
       task2Topic: 'random'
     }
 
-    const question: WritingQuestion = await generateWritingPromptWithAi({
+    const question: WritingQuestion = await withAiOperation({ userId }, () => generateWritingPromptWithAi({
       taskType: isTask1 ? 'task1' : 'task2',
       excludePromptSummaries: [],
       selection
-    })
+    }))
 
     if (!question) return null
 

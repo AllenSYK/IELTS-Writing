@@ -1,3 +1,4 @@
+import { withAiOperation } from '@/lib/ai-gateway'
 import {
   AiConfigurationError,
   AiProviderError,
@@ -40,11 +41,11 @@ export async function POST(request: Request) {
   try {
     const config = await getEffectiveGradingAiConfig()
     gradingModel = config.model
-    const evaluation = await evaluateEssayWithAi(body, {
+    const evaluation = await withAiOperation({ userId: check.user.id, request, operationId: requestId }, () => evaluateEssayWithAi(body, {
       requestId,
       cacheScope: check.user.id,
       config
-    })
+    }))
     await measureGradingStage({
       requestId,
       model: evaluation.model || 'unknown',

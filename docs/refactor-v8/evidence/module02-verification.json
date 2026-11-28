@@ -1,0 +1,62 @@
+{
+  "date": "2026-11-28",
+  "startCommit": "75514662664938928feeb67290289b9f54e2f715",
+  "workspaceStatusEntriesAtStart": 240,
+  "ci": {
+    "passed": 329,
+    "failed": 0,
+    "eslintErrors": 0,
+    "eslintWarnings": 3
+  },
+  "build": {
+    "isolatedEnvironment": true,
+    "passed": true
+  },
+  "sql": {
+    "engine": "PGlite 0.6.1",
+    "passed": true,
+    "script": "supabase/tests/ai_gateway_ledger.sql"
+  },
+  "task1": {
+    "browser": "159.0.8154.6",
+    "platform": "darwin/arm64",
+    "screenshots": 30,
+    "byteDifferences": [],
+    "filesComparedToStart": 34,
+    "filesChangedByModule": [
+      "lib/writing-prompt-generation.ts"
+    ],
+    "lifecycle": {
+      "editMs": 36,
+      "freezeMs": 4000,
+      "resumeMs": 22,
+      "textPreserved": true,
+      "timerBefore": "20:00",
+      "timerAfter": "19:55",
+      "draftWritesBefore": 0,
+      "draftWritesAfter": 1
+    }
+  },
+  "adminBrowser": {
+    "browser": "159.0.8154.6",
+    "report": [
+      "authenticated admin saved a draft by keyboard, published, bound, rolled back; 390px without body overflow",
+      "anonymous and ordinary member denied; stored key never returned"
+    ]
+  },
+  "publicBrowserExitCode": 0,
+  "network": {
+    "realProvidersCalled": false,
+    "productionMigrationApplied": false,
+    "productionDeployPerformed": false
+  },
+  "stagedCandidate": {
+    "typecheck": true,
+    "focusedTestsPassed": 63
+  },
+  "businessE2e": {
+    "learningFlows": true,
+    "errorNotebook": true
+  },
+  "clientBundleContainsServerSecretIdentifiers": false
+}

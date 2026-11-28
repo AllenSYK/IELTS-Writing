@@ -1,3 +1,4 @@
+import { setAiTestTransport } from '@/lib/ai-endpoint'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
@@ -708,7 +709,6 @@ test('uploaded-task prompt ignores black, white, colored borders and surrounding
 })
 
 test('uploaded-task recognition sends the signed image in OpenAI multimodal format with stream false', async () => {
-  const originalFetch = globalThis.fetch
   const originalWarn = console.warn
   const previousKey = process.env.AI_API_KEY
   const previousBaseUrl = process.env.AI_BASE_URL
@@ -719,7 +719,7 @@ test('uploaded-task recognition sends the signed image in OpenAI multimodal form
   const requestBodies: Array<Record<string, unknown>> = []
   const warnings: unknown[][] = []
   console.warn = (...args: unknown[]) => warnings.push(args)
-  globalThis.fetch = (async (_input, init) => {
+  const restoreAiTransport = setAiTestTransport((async (_input, init) => {
     requestBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>)
     return new Response(JSON.stringify({
       choices: [{
@@ -738,7 +738,7 @@ test('uploaded-task recognition sends the signed image in OpenAI multimodal form
         finish_reason: 'stop'
       }]
     }), { status: 200, headers: { 'Content-Type': 'application/json' } })
-  }) as typeof fetch
+  }) as typeof fetch)
 
   try {
     const parsed = await parseUploadedWritingTask({
@@ -758,7 +758,7 @@ test('uploaded-task recognition sends the signed image in OpenAI multimodal form
     })
     assert.equal(warnings.some((args) => args[0] === '[ai-stream-invalid]'), false)
   } finally {
-    globalThis.fetch = originalFetch
+    restoreAiTransport()
     console.warn = originalWarn
     if (previousKey === undefined) delete process.env.AI_API_KEY
     else process.env.AI_API_KEY = previousKey
@@ -770,7 +770,6 @@ test('uploaded-task recognition sends the signed image in OpenAI multimodal form
 })
 
 test('uploaded-task recognition falls back to qwen3.5-flash only when the primary quota is exhausted', async () => {
-  const originalFetch = globalThis.fetch
   const originalWarn = console.warn
   const previousKey = process.env.AI_API_KEY
   const previousBaseUrl = process.env.AI_BASE_URL
@@ -783,7 +782,7 @@ test('uploaded-task recognition falls back to qwen3.5-flash only when the primar
   const requestedModels: string[] = []
   const warnings: unknown[][] = []
   console.warn = (...args: unknown[]) => warnings.push(args)
-  globalThis.fetch = (async (_input, init) => {
+  const restoreAiTransport = setAiTestTransport((async (_input, init) => {
     const body = JSON.parse(String(init?.body)) as Record<string, unknown>
     requestedModels.push(String(body.model))
     if (requestedModels.length === 1) {
@@ -811,7 +810,7 @@ test('uploaded-task recognition falls back to qwen3.5-flash only when the primar
         finish_reason: 'stop'
       }]
     }), { status: 200, headers: { 'Content-Type': 'application/json' } })
-  }) as typeof fetch
+  }) as typeof fetch)
 
   try {
     const parsed = await parseUploadedWritingTask({
@@ -822,7 +821,7 @@ test('uploaded-task recognition falls back to qwen3.5-flash only when the primar
     assert.equal(parsed.model, 'qwen3.5-flash')
     assert.equal(warnings.some((args) => args[0] === '[uploaded-task-vision-fallback]'), true)
   } finally {
-    globalThis.fetch = originalFetch
+    restoreAiTransport()
     console.warn = originalWarn
     if (previousKey === undefined) delete process.env.AI_API_KEY
     else process.env.AI_API_KEY = previousKey
@@ -836,10 +835,9 @@ test('uploaded-task recognition falls back to qwen3.5-flash only when the primar
 })
 
 test('explicit image-input rejection is surfaced without model fallback', async () => {
-  const originalFetch = globalThis.fetch
-  globalThis.fetch = (async () => new Response(JSON.stringify({
+  const restoreAiTransport = setAiTestTransport((async () => new Response(JSON.stringify({
     error: { code: 'InvalidParameter', message: 'This model does not support image input.' }
-  }), { status: 400, headers: { 'Content-Type': 'application/json' } })) as typeof fetch
+  }), { status: 400, headers: { 'Content-Type': 'application/json' } })) as typeof fetch)
 
   try {
     await assert.rejects(
@@ -858,7 +856,7 @@ test('explicit image-input rejection is surfaced without model fallback', async 
       (error) => error instanceof AiProviderError && error.code === 'vision_model_image_input_unsupported'
     )
   } finally {
-    globalThis.fetch = originalFetch
+    restoreAiTransport()
   }
 })
 
@@ -1052,7 +1050,6 @@ function restoreAiEnv(original: { key?: string; baseUrl?: string; model?: string
 }
 
 test('Mixed Chart 数据不完整时重试一次', async () => {
-  const originalFetch = globalThis.fetch
   const originalEnv = {
     key: process.env.AI_API_KEY,
     baseUrl: process.env.AI_BASE_URL,
@@ -1088,7 +1085,7 @@ test('Mixed Chart 数据不完整时重试一次', async () => {
     })
   ]
   let calls = 0
-  globalThis.fetch = (async () => aiStreamResponse(responses[calls++] || responses[responses.length - 1])) as typeof fetch
+  const restoreAiTransport = setAiTestTransport((async () => aiStreamResponse(responses[calls++] || responses[responses.length - 1])) as typeof fetch)
 
   try {
     const question = await generateWritingPromptWithAi({
@@ -1104,13 +1101,12 @@ test('Mixed Chart 数据不完整时重试一次', async () => {
     assert.equal(question.generatedSource, 'ai')
     assert.deepEqual(question.chartSpec?.charts?.map((chart) => chart.chartType), ['bar', 'pie'])
   } finally {
-    globalThis.fetch = originalFetch
+    restoreAiTransport()
     restoreAiEnv(originalEnv)
   }
 })
 
 test('Mixed Chart 连续两次无效响应后使用备用题目', async () => {
-  const originalFetch = globalThis.fetch
   const originalEnv = {
     key: process.env.AI_API_KEY,
     baseUrl: process.env.AI_BASE_URL,
@@ -1126,10 +1122,10 @@ test('Mixed Chart 连续两次无效响应后使用备用题目', async () => {
     charts: [{ chartType: 'line', title: 'Only chart', labels: ['2024'], data: [10] }]
   })
   let calls = 0
-  globalThis.fetch = (async () => {
+  const restoreAiTransport = setAiTestTransport((async () => {
     calls += 1
     return aiStreamResponse(incomplete)
-  }) as typeof fetch
+  }) as typeof fetch)
 
   try {
     const question = await generateWritingPromptWithAi({
@@ -1146,13 +1142,12 @@ test('Mixed Chart 连续两次无效响应后使用备用题目', async () => {
     assert.equal(prepareTask1ChartSpec(question.chartSpec, 'mixed').success, true)
     assert.deepEqual(question.chartSpec?.charts?.map((chart) => chart.chartType), ['line', 'table'])
   } finally {
-    globalThis.fetch = originalFetch
+    restoreAiTransport()
     restoreAiEnv(originalEnv)
   }
 })
 
 test('Task 1 chart responses without series fall back to a matching built-in question', async () => {
-  const originalFetch = globalThis.fetch
   const originalEnv = {
     key: process.env.AI_API_KEY,
     baseUrl: process.env.AI_BASE_URL,
@@ -1174,10 +1169,10 @@ test('Task 1 chart responses without series fall back to a matching built-in que
     }
   })
   let calls = 0
-  globalThis.fetch = (async () => {
+  const restoreAiTransport = setAiTestTransport((async () => {
     calls += 1
     return aiStreamResponse(incomplete)
-  }) as typeof fetch
+  }) as typeof fetch)
 
   try {
     const question = await generateWritingPromptWithAi({
@@ -1194,7 +1189,7 @@ test('Task 1 chart responses without series fall back to a matching built-in que
     assert.equal(question.questionType, 'line_chart')
     assert.equal(prepareTask1ChartSpec(question.chartSpec, 'line').success, true)
   } finally {
-    globalThis.fetch = originalFetch
+    restoreAiTransport()
     restoreAiEnv(originalEnv)
   }
 })

@@ -762,6 +762,8 @@ export function getEvaluationCacheKey({
   model,
   phase = 'full',
   gradingVersion = GRADING_VERSION,
+  modelConfigVersion,
+  baseUrl,
   cacheScope = 'server'
 }: {
   essay: string
@@ -773,6 +775,8 @@ export function getEvaluationCacheKey({
   model?: string
   phase?: string
   gradingVersion?: string
+  modelConfigVersion?: string
+  baseUrl?: string
   cacheScope?: string
 }) {
   return [
@@ -783,6 +787,8 @@ export function getEvaluationCacheKey({
     promptVersion ? stableHash(promptVersion) : 'v1',
     questionType ? stableHash(questionType) : 'no-question-type',
     provider ? stableHash(provider) : 'default-provider',
+    baseUrl ? stableHash(baseUrl) : 'default-endpoint',
+    modelConfigVersion ?? 'legacy-config',
     model ? stableHash(model) : 'default-model',
     phase,
     gradingVersion
@@ -983,7 +989,7 @@ async function requestScoring(config: AiConfig, input: EssayEvaluationInput, req
 
 async function requestAnnotations(config: AiConfig, input: EssayEvaluationInput, requestId: string) {
   const blocks = splitEssayIntoBlocks(input.essay).filter((block) => block.text.trim())
-  const MAX_RETRY_ATTEMPTS = 3
+  const MAX_RETRY_ATTEMPTS = config.gateway ? 1 : 3
 
   async function requestBlockAnnotations(block: EssayTextBlock, attempt: number): Promise<EssayAnnotation[]> {
     const response = await requestValidatedJson({
@@ -1093,6 +1099,8 @@ export async function evaluateEssayWithAi(
     promptVersion: input.promptVersion,
     questionType: input.questionType,
     provider: config.provider,
+    baseUrl: config.baseUrl,
+    modelConfigVersion: config.gateway?.versionId,
     model: config.model,
     phase,
     cacheScope: options.cacheScope

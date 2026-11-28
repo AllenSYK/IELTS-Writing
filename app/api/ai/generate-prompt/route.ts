@@ -1,3 +1,4 @@
+import { withAiOperation } from '@/lib/ai-gateway'
 import { z } from 'zod'
 import {
   AiConfigurationError,
@@ -60,7 +61,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const config = await getEffectivePromptAiConfig()
+    const config = await getEffectivePromptAiConfig(body.taskType === 'task1' ? 'task1_prompt' : 'task2_prompt')
     promptModel = config.model
     const selection = {
       ...DefaultPromptSelection,
@@ -69,11 +70,11 @@ export async function POST(request: Request) {
       task2EssayType: normalizeTask2EssayType(body.selection.task2EssayType),
       task2Topic: normalizeTask2Topic(body.selection.task2Topic)
     }
-    const question = await generateWritingPromptWithAi({
+    const question = await withAiOperation({ userId: check.user.id, request }, () => generateWritingPromptWithAi({
       taskType: body.taskType,
       selection,
       excludePromptSummaries: body.excludePromptSummaries
-    }, { config })
+    }, { config }))
     await recordAiUsage({
       check,
       action: 'generate_prompt',

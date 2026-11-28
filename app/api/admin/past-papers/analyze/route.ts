@@ -1,8 +1,9 @@
+import { withAiOperation } from '@/lib/ai-gateway'
 import { z } from 'zod'
 import { json } from '@/lib/http'
 import { requireWebAdmin } from '@/lib/web-license/auth'
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/server'
-import { getEffectiveVisionAiConfig, getEffectiveStudyPlanAiConfig, AiProviderError, AiConfigurationError } from '@/lib/ai-provider'
+import { getEffectiveVisionAiConfig, getEffectiveStudyPlanAiConfig, AiProviderError, AiConfigurationError, executeAI, createAiRequestId, AiResponseError, type AiConfig } from '@/lib/ai-provider'
 
 const AnalyzeSchema = z.object({
   questionId: z.string().uuid(),
@@ -11,8 +12,9 @@ const AnalyzeSchema = z.object({
 })
 
 export async function POST(request: Request) {
+  let admin
   try {
-    await requireWebAdmin(request)
+    admin = await requireWebAdmin(request)
   } catch {
     return json({ success: false, message: 'Unauthorized' }, { status: 401 })
   }
@@ -36,12 +38,16 @@ export async function POST(request: Request) {
     let analysisModel: string
 
     if (body.imageUrl) {
-      const visionConfig = await getEffectiveVisionAiConfig()
-      analysisResult = await analyzeWithVision(visionConfig, body.imageUrl)
+      const visionConfig = await getEffectiveVisionAiConfig('past_paper_image')
+      const imageUrl = body.imageUrl
+      analysisResult = await withAiOperation({ userId: admin.user.id, request, operations: true },
+        () => analyzeWithVision(visionConfig, imageUrl))
       analysisModel = visionConfig.model
     } else if (body.rawText) {
-      const textConfig = await getEffectiveStudyPlanAiConfig()
-      analysisResult = await analyzeWithText(textConfig, body.rawText)
+      const textConfig = await getEffectiveStudyPlanAiConfig('past_paper_text')
+      const rawText = body.rawText
+      analysisResult = await withAiOperation({ userId: admin.user.id, request, operations: true },
+        () => analyzeWithText(textConfig, rawText))
       analysisModel = textConfig.model
     } else {
       return json({ success: false, message: 'Either imageUrl or rawText required' }, { status: 400 })
@@ -93,7 +99,7 @@ export async function POST(request: Request) {
   }
 }
 
-async function analyzeWithVision(config: { apiKey: string; baseUrl: string; model: string }, imageUrl: string): Promise<Record<string, unknown>> {
+async function analyzeWithVision(config: AiConfig, imageUrl: string): Promise<Record<string, unknown>> {
   const systemPrompt = `You are an IELTS question analyzer. Analyze the image and return JSON with these fields:
 - detectedTask: "task1_academic" | "task1_general" | "task2" | "unknown"
 - questionText: full question text extracted
@@ -110,34 +116,24 @@ async function analyzeWithVision(config: { apiKey: string; baseUrl: string; mode
 - possibleDuplicateIds: always empty array
 Do NOT fabricate source or year if not clearly visible. Return ONLY valid JSON.`
 
-  const response = await fetch(`${config.baseUrl}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${config.apiKey}`
-    },
-    body: JSON.stringify({
-      model: config.model,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: [
-          { type: 'text', text: 'Analyze this IELTS question image.' },
-          { type: 'image_url', image_url: { url: imageUrl } }
-        ] }
-      ],
-      temperature: 0.2,
-      max_tokens: 2000,
-      response_format: { type: 'json_object' }
-    }),
-    signal: AbortSignal.timeout(60000)
+  return await executeAI(config, [
+    { role: 'system', content: systemPrompt },
+    { role: 'user', content: [
+      { type: 'text', text: 'Analyze this IELTS question image.' },
+      { type: 'image_url', image_url: { url: imageUrl } }
+    ] }
+  ], {
+    maxTokens: 2000, timeoutMs: 60000, requestId: createAiRequestId('parse'),
+    stage: 'past-paper-image', stream: false, responseFormat: { type: 'json_object' },
+    validate(value) {
+      const parsed = z.record(z.unknown()).safeParse(value)
+      if (!parsed.success) throw new AiResponseError('真题分析输出格式无效。', 'ai_response_validation_failed')
+      return parsed.data
+    }
   })
-
-  if (!response.ok) throw new AiProviderError('Vision analysis failed', response.status)
-  const data = await response.json() as { choices: Array<{ message: { content: string } }> }
-  return JSON.parse(data.choices?.[0]?.message?.content ?? '{}')
 }
 
-async function analyzeWithText(config: { apiKey: string; baseUrl: string; model: string }, rawText: string): Promise<Record<string, unknown>> {
+async function analyzeWithText(config: AiConfig, rawText: string): Promise<Record<string, unknown>> {
   const systemPrompt = `You are an IELTS question analyzer. Analyze the question text and return JSON with these fields:
 - detectedTask: "task1_academic" | "task1_general" | "task2" | "unknown"
 - questionText: the cleaned question text
@@ -153,26 +149,16 @@ async function analyzeWithText(config: { apiKey: string; baseUrl: string; model:
 - possibleDuplicateIds: always empty array
 Return ONLY valid JSON.`
 
-  const response = await fetch(`${config.baseUrl}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${config.apiKey}`
-    },
-    body: JSON.stringify({
-      model: config.model,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: rawText }
-      ],
-      temperature: 0.2,
-      max_tokens: 2000,
-      response_format: { type: 'json_object' }
-    }),
-    signal: AbortSignal.timeout(30000)
+  return await executeAI(config, [
+    { role: 'system', content: systemPrompt },
+    { role: 'user', content: rawText }
+  ], {
+    maxTokens: 2000, timeoutMs: 30000, requestId: createAiRequestId('parse'),
+    stage: 'past-paper-text', stream: false, responseFormat: { type: 'json_object' },
+    validate(value) {
+      const parsed = z.record(z.unknown()).safeParse(value)
+      if (!parsed.success) throw new AiResponseError('真题分析输出格式无效。', 'ai_response_validation_failed')
+      return parsed.data
+    }
   })
-
-  if (!response.ok) throw new AiProviderError('Text analysis failed', response.status)
-  const data = await response.json() as { choices: Array<{ message: { content: string } }> }
-  return JSON.parse(data.choices?.[0]?.message?.content ?? '{}')
 }

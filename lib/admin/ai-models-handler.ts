@@ -12,6 +12,8 @@ import {
   AiConfigurationError, AiProviderError, apiStatusForAiError, createAiRequestId,
   fetchAiCompletion, fetchAiNonStreamingCompletion, getAiModelEnvironmentDefaults, parseAiJsonObject
 } from '@/lib/ai-provider'
+import { AiEndpointError, checkAiEndpoint } from '@/lib/ai-endpoint'
+import { withAiOperation } from '@/lib/ai-gateway'
 import { extractAuditInfo, logAdminAudit } from '@/lib/admin/audit-log'
 
 const credentialFields = { apiKey: AiApiKeyInputSchema.optional(), clearApiKey: z.boolean().optional() }
@@ -56,8 +58,19 @@ function conflict(requestId: string) {
   return json({ success: false, code: 'CONFLICT', message: '模型配置已被其他管理员更新，请刷新后重试。', requestId }, { status: 409 })
 }
 
+function assertCredentialOrigin(
+  endpoint: string, saved: Record<string, unknown> | null | undefined,
+  update: { apiKey?: string; clearApiKey?: boolean }, enabled = true
+) {
+  if (update.apiKey || !enabled) return
+  const usesStoredKey = !update.clearApiKey && Boolean(storedAiApiKey(saved))
+  const savedEndpoint = usesStoredKey && typeof saved?.baseUrl === 'string'
+    ? saved.baseUrl : getAiModelEnvironmentDefaults().baseUrl
+  if (new URL(endpoint).origin !== new URL(savedEndpoint).origin) throw new AiEndpointError()
+}
+
 // A 64×64 red PNG. Vision tests send a real image and check its colour.
-const TEST_IMAGE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAb0lEQVR4nO3PAQkAAAyEwO9feoshgnABdLep8QUNyPEFDcjxBQ3I8QUNyPEFDcjxBQ3I8QUNyPEFDcjxBQ3I8QUNyPEFDcjxBQ3I8QUNyPEFDcjxBQ3I8QUNyPEFDcjxBQ3I8QUNyPEFDcjxBQ3I8QUNyPEFDcjxBQ3I8QUNyPEFDcjxBQ3IPanc8OLDQitxAAAAAElFTkSuQmCC'
+export const MODEL_TEST_IMAGE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAb0lEQVR4nO3PAQkAAAyEwO9feoshgnABdLep8QUNyPEFDcjxBQ3I8QUNyPEFDcjxBQ3I8QUNyPEFDcjxBQ3I8QUNyPEFDcjxBQ3I8QUNyPEFDcjxBQ3I8QUNyPEFDcjxBQ3I8QUNyPEFDcjxBQ3I8QUNyPEFDcjxBQ3I8QUNyPEFDcjxBQ3IPanc8OLDQitxAAAAAElFTkSuQmCC'
 
 export function createAdminModelsHandlers(dependencies: Dependencies) {
   function handleError(error: unknown, fallback: string, requestId: string) {
@@ -66,6 +79,9 @@ export function createAdminModelsHandlers(dependencies: Dependencies) {
         success: false, code: 'INVALID_INPUT',
         message: error instanceof z.ZodError ? error.issues[0]?.message || '模型配置参数无效' : '请求内容不是有效的 JSON', requestId
       }, { status: 400 })
+    }
+    if (error instanceof AiEndpointError) {
+      return json({ success: false, code: 'ai_endpoint_forbidden', message: error.message, requestId }, { status: 400 })
     }
     if (error instanceof AiModelSecretError) {
       return json({ success: false, code: 'AI_KEY_UNREADABLE', message: error.message, requestId }, { status: 400 })
@@ -76,7 +92,7 @@ export function createAdminModelsHandlers(dependencies: Dependencies) {
     if (error instanceof AiProviderError) {
       return json({ success: false, code: error.code, message: error.message, requestId }, { status: apiStatusForAiError(error) })
     }
-    return dependencies.errorResponse(error, fallback)
+    return dependencies.errorResponse(error instanceof Response ? error : new Error(fallback), fallback)
   }
 
   return {
@@ -98,6 +114,8 @@ export function createAdminModelsHandlers(dependencies: Dependencies) {
         const current = await readSettings(service)
         if (current ? expectedUpdatedAt !== current.updated_at : Boolean(expectedUpdatedAt)) return conflict(requestId)
 
+        checkAiEndpoint(settings.baseUrl)
+        assertCredentialOrigin(settings.baseUrl, current?.setting_value, { apiKey, clearApiKey }, settings.enabled)
         const encrypted = apiKey ? encryptAiApiKey(apiKey) : clearApiKey ? null : storedAiApiKey(current?.setting_value)
         const value = { ...settings, ...(encrypted ? { encryptedApiKey: encrypted } : {}) }
         if (settings.enabled && !resolveAiApiKey(value)) throw new AiConfigurationError(['AI_API_KEY'])
@@ -129,22 +147,25 @@ export function createAdminModelsHandlers(dependencies: Dependencies) {
     async TEST(request: Request) {
       const requestId = request.headers.get('X-Request-Id') || createAiRequestId('gen')
       try {
-        const { service } = await dependencies.authorize(request)
+        const { user, service } = await dependencies.authorize(request)
         const { settings, slot, apiKey, clearApiKey } = TestSchema.parse(await request.json())
-        const key = resolveAiApiKey((await readSettings(service))?.setting_value, { apiKey, clearApiKey })
+        checkAiEndpoint(settings.baseUrl)
+        const saved = (await readSettings(service))?.setting_value
+        assertCredentialOrigin(settings.baseUrl, saved, { apiKey, clearApiKey })
+        const key = resolveAiApiKey(saved, { apiKey, clearApiKey })
         if (!key) throw new AiConfigurationError(['AI_API_KEY'])
         const model = settings[slot]
         const config = { apiKey: key, provider: settings.provider, baseUrl: settings.baseUrl, model }
         const vision = slot === 'visionModel' || slot === 'visionFallbackModel'
         const startedAt = Date.now()
         const completion = vision ? fetchAiNonStreamingCompletion : fetchAiCompletion
-        const response = await completion(config, [{
+        const response = await withAiOperation({ userId: user.id, request, operations: true, feature: 'model_connection_test' }, () => completion(config, [{
           role: 'user',
           content: vision ? [
             { type: 'text', text: 'Identify the dominant colour in the image. Return only a JSON object with the English colour name in the "color" field.' },
-            { type: 'image_url', image_url: { url: TEST_IMAGE } }
+            { type: 'image_url', image_url: { url: MODEL_TEST_IMAGE } }
           ] : 'Connection test. Return only this JSON object: {"ok":true}'
-        }], { maxTokens: 128, requestId, stage: 'admin-ai-connection-test', timeoutMs: 30_000, responseFormat: { type: 'json_object' } })
+        }], { maxTokens: 128, requestId, stage: 'admin-ai-connection-test', timeoutMs: 30_000, responseFormat: { type: 'json_object' } }))
         const result = parseAiJsonObject(response)
         const valid = vision
           ? z.object({ color: z.string().transform((v) => v.trim().toLowerCase()).pipe(z.literal('red')) }).safeParse(result).success

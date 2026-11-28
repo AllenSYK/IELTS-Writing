@@ -29,6 +29,7 @@ import {
   type AiModelSettings,
   type AiModelSlot
 } from '@/lib/ai-model-settings'
+import { GatewayModelsPanel } from './GatewayModelsPanel'
 import { useToast } from '@/components/interaction-system'
 
 type ModelsResponse = {
@@ -91,15 +92,21 @@ export function AdminModelsClient() {
     revalidateOnFocus: false,
     revalidateOnReconnect: false
   })
-  if (error || !data) return (
+  return (
     <main className="admin-section" data-main-content tabIndex={-1}>
-      <AdminPageHeader title="模型配置" description="设置 API 密钥、接口地址和各项功能使用的模型。" />
-      {isLoading ? <AdminTableSkeleton columns={3} rows={5} /> : (
-        <AdminError message={error instanceof AdminApiError ? error.message : '无法加载模型配置。'} onRetry={() => void mutate()} />
-      )}
+      <AdminPageHeader title="模型配置" description="管理模型版本、业务绑定和人民币成本账本。" />
+      <GatewayModelsPanel />
+      <details className="admin-panel">
+        <summary>旧模型配置</summary>
+        <p>未建立版本绑定的业务沿用这里的配置。</p>
+        {error || !data ? (
+          isLoading ? <AdminTableSkeleton columns={3} rows={5} /> : (
+            <AdminError message={error instanceof AdminApiError ? error.message : '无法加载旧模型配置。'} onRetry={() => void mutate()} />
+          )
+        ) : <AdminModelsForm initialData={data} onSaved={(saved) => { void mutate(saved, { revalidate: false }) }} />}
+      </details>
     </main>
   )
-  return <AdminModelsForm initialData={data} onSaved={(saved) => { void mutate(saved, { revalidate: false }) }} />
 }
 
 function AdminModelsForm({ initialData, onSaved }: { initialData: ModelsResponse; onSaved: (data: ModelsResponse) => void }) {
@@ -265,12 +272,7 @@ function AdminModelsForm({ initialData, onSaved }: { initialData: ModelsResponse
   }
 
   return (
-    <main className="admin-section" data-main-content tabIndex={-1}>
-      <AdminPageHeader
-        eyebrow="AI CONTROL CENTER"
-        title="模型配置"
-        description="设置 API 密钥、接口地址和各项功能使用的模型。保存后立即应用于新的 AI 请求。"
-        actions={(
+    <>
           <button
             className="admin-secondary-button"
             type="button"
@@ -278,11 +280,8 @@ function AdminModelsForm({ initialData, onSaved }: { initialData: ModelsResponse
             onClick={() => void testAllModels()}
           >
             {testing || testingAll ? <Loader2 className="admin-spin" size={16} /> : <Activity size={16} />}
-            {testing || testingAll ? '正在测试' : '测试全部模型'}
+            {testing || testingAll ? '正在测试' : '测试全部旧模型'}
           </button>
-        )}
-      />
-
         <form className="admin-models-layout" onSubmit={handleSubmit}>
           <section className="admin-model-status-grid" aria-label="模型配置状态">
             <article className="admin-model-status-card">
@@ -464,6 +463,6 @@ function AdminModelsForm({ initialData, onSaved }: { initialData: ModelsResponse
             </div>
           </section>
         </form>
-    </main>
+    </>
   )
 }

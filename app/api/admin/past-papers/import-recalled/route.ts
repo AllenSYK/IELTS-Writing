@@ -1,7 +1,8 @@
+import { withAiOperation } from '@/lib/ai-gateway'
 import { z } from 'zod'
 import { json } from '@/lib/http'
 import { requireWebAdmin } from '@/lib/web-license/auth'
-import { getEffectiveStudyPlanAiConfig, AiProviderError, AiConfigurationError } from '@/lib/ai-provider'
+import { getEffectiveStudyPlanAiConfig, AiProviderError, AiConfigurationError, executeAI, createAiRequestId, AiResponseError, type AiConfig } from '@/lib/ai-provider'
 import type { RecalledExamImportResult, ExamMode, ExamSession, QuestionCompleteness } from '@/lib/past-paper-types'
 
 const AnalyzeSchema = z.object({
@@ -27,8 +28,9 @@ export async function POST(request: Request) {
   }
 
   try {
-    const config = await getEffectiveStudyPlanAiConfig()
-    const result = await analyzeRecalledExam(config, body.rawText, body.defaultYear, body.defaultRegion, body.defaultMode)
+    const config = await getEffectiveStudyPlanAiConfig('recalled_exam')
+    const result = await withAiOperation({ userId: admin.user.id, request, operations: true },
+      () => analyzeRecalledExam(config, body.rawText, body.defaultYear, body.defaultRegion, body.defaultMode))
 
     const { service } = admin
     const { data: batch, error: batchError } = await service
@@ -65,7 +67,7 @@ export async function POST(request: Request) {
 }
 
 async function analyzeRecalledExam(
-  config: { apiKey: string; baseUrl: string; model: string },
+  config: AiConfig,
   rawText: string,
   defaultYear?: number,
   defaultRegion?: string,
@@ -125,28 +127,18 @@ Return JSON with this structure:
   if (defaultRegion) userPrompt += `\nDefault region if not specified: ${defaultRegion}`
   if (defaultMode !== 'unknown') userPrompt += `\nDefault exam mode if not specified: ${defaultMode}`
 
-  const response = await fetch(`${config.baseUrl}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${config.apiKey}`
-    },
-    body: JSON.stringify({
-      model: config.model,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt }
-      ],
-      temperature: 0.2,
-      max_tokens: 8000,
-      response_format: { type: 'json_object' }
-    }),
-    signal: AbortSignal.timeout(120000)
+  const parsed = await executeAI(config, [
+    { role: 'system', content: systemPrompt },
+    { role: 'user', content: userPrompt }
+  ], {
+    maxTokens: 8000, timeoutMs: 120000, requestId: createAiRequestId('parse'),
+    stage: 'recalled-exam', stream: false, responseFormat: { type: 'json_object' },
+    validate(value) {
+      const parsed = z.object({ examRecords: z.array(z.record(z.unknown())).max(200) }).passthrough().safeParse(value)
+      if (!parsed.success) throw new AiResponseError('回忆真题输出格式无效。', 'ai_response_validation_failed')
+      return parsed.data as unknown as Partial<RecalledExamImportResult>
+    }
   })
-
-  if (!response.ok) throw new AiProviderError('Recalled exam analysis failed', response.status)
-  const data = await response.json() as { choices: Array<{ message: { content: string } }> }
-  const parsed = JSON.parse(data.choices?.[0]?.message?.content ?? '{}') as Partial<RecalledExamImportResult>
 
   if (!Array.isArray(parsed.examRecords)) {
     return { examRecords: [] }

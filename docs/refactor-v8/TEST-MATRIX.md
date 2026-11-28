@@ -51,3 +51,17 @@ AUDIT_PUBLIC_SMOKE=1 node tests/audit/browser-baseline.mjs "$audit_dir/result" "
 | Task 1 | 34 个源文件指纹一致，30 张输出逐字节一致。Chromium 冻结 4 秒后保留写作内容、计时和同步。 |
 
 沿用模块 00 的回环运行命令，设置 `MODULE01_BROWSER=1 AUDIT_PUBLIC_SMOKE=1` 同时运行完整浏览器验收。可用 `MODULE01_ONLY=1` 单独验证模块 01，浏览器依赖为 Chrome 和对应 Playwright 的 WebKit。 [模块证据](MODULE-01.md) [浏览器测试](../../tests/audit/module01-browser.mjs)
+
+## 2026-11-28 · 模块 02
+
+| 检查 | 结果 |
+| --- | --- |
+| `npm run ci` | 工作区类型、旧地图守卫与 329 项测试通过，ESLint 0 错误及 3 条既有警告。 |
+| `npm run build` | 移除环境文件的回环测试副本完成生产构建。 |
+| `supabase/tests/ai_gateway_ledger.sql` | 在隔离 PGlite PostgreSQL 实例执行现有审计迁移、新网关迁移及事务断言通过。 |
+| 模型管理浏览器 | Chromium 通过键盘草稿保存、发布、业务绑定、回滚、匿名及会员权限拒绝，390px 正文无横向溢出。 |
+| 学习和错题 E2E | `npm run test:e2e` 与 `npm run test:e2e:notebook` 均在临时副本用回环数据通过，覆盖完整机考、历史、草稿及错题生成、评分、失败和重试。 |
+| Task 1 浏览器 | 15 案例入参生成 30 张截图，逐字节与原基线一致。标签页冻结恢复保持作文、计时和保存。 |
+| 真实供应商 | 使用回环无收费模型夹具验证协议、校验、取消、重试及用量。外部账单与完整 Supabase 栈待隔离联调。 |
+
+[模块 02 验收与复跑步骤](MODULE-02.md) [机器证据](evidence/module02-verification.json)

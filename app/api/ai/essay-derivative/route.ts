@@ -1,3 +1,4 @@
+import { withAiOperation } from '@/lib/ai-gateway'
 import { z } from 'zod'
 import { json } from '@/lib/http'
 import { generateEssayDerivative } from '@/lib/ielts-derivatives'
@@ -41,7 +42,10 @@ export async function POST(request: Request) {
   }
 
   try {
-    const generated = await generateEssayDerivative(record, parsed.data.kind)
+    const kind = parsed.data.kind
+    const generated = await withAiOperation({
+      userId: check.user.id, request, feature: kind === 'model' ? 'essay_example' : 'essay_rewrite'
+    }, () => generateEssayDerivative(record, kind))
     const evaluation = {
       ...record.evaluation,
       ...(parsed.data.kind === 'revised'

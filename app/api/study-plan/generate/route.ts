@@ -1,8 +1,6 @@
 import { json } from '@/lib/http'
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/server'
 import { requireActiveWebLicense } from '@/lib/web-license/auth'
-import { getEffectiveStudyPlanAiConfig, AiProviderError } from '@/lib/ai-provider'
-import { recordAiUsage } from '@/lib/ai-usage'
 import { buildStudyPlanDiagnosis } from '@/lib/study-plan-diagnosis'
 import { loadFullWritingRecordsForUser } from '@/lib/server-writing-records'
 import { normalizeStudyPlanTaskType } from '@/lib/study-plan-types'
@@ -77,30 +75,7 @@ export async function POST(request: Request) {
     examDate: profile?.exam_date ?? undefined
   }
 
-  let tasks: Array<Record<string, unknown>> = []
-  let studyPlanModel: string | null = null
-  let studyPlanError: unknown
-  let usedAi = false
-
-  try {
-    const aiConfig = await getEffectiveStudyPlanAiConfig()
-    studyPlanModel = aiConfig.model
-    const aiTasks = await generatePlanWithAI(aiConfig, { diagnosis, preferences, goals, records: records.slice(0, 20) })
-    tasks = aiTasks
-    usedAi = true
-  } catch (error) {
-    studyPlanError = error
-    tasks = buildFallbackTasks(preferences, goals, diagnosis) as unknown as Array<Record<string, unknown>>
-  }
-
-  await recordAiUsage({
-    check,
-    action: 'generate_study_plan',
-    inputCharacters: JSON.stringify({ diagnosis, preferences, goals }).length,
-    result: usedAi ? tasks : null,
-    error: studyPlanError,
-    model: studyPlanModel
-  })
+  const tasks = buildFallbackTasks(preferences, goals, diagnosis)
 
   for (const task of tasks) {
     task.taskType = normalizeStudyPlanTaskType(task.taskType)
@@ -116,7 +91,7 @@ export async function POST(request: Request) {
       p_diagnosis: diagnosis,
       p_preferences: preferences,
       p_goals: goals,
-      p_ai_model: usedAi && studyPlanModel ? studyPlanModel : 'fallback',
+      p_ai_model: 'deterministic',
       p_tasks: tasks
     })
     .single()
@@ -170,75 +145,6 @@ function task1RatioForDiagnosis(diagnosis: ReturnType<typeof buildStudyPlanDiagn
   if (diff > 0.5) return 0.45
   if (diff < -0.5) return 0.25
   return 0.35
-}
-
-async function generatePlanWithAI(
-  config: { apiKey: string; baseUrl: string; model: string },
-  input: { diagnosis: ReturnType<typeof buildStudyPlanDiagnosis>; preferences: Record<string, unknown>; goals: Record<string, unknown>; records: unknown[] }
-): Promise<Array<Record<string, unknown>>> {
-  const summary = input.records.slice(0, 10).map((r: unknown) => {
-    const rec = r as Record<string, unknown>
-    const ev = (rec.evaluation ?? {}) as Record<string, unknown>
-    return {
-      taskType: rec.taskType,
-      questionType: rec.questionType,
-      overallBand: ev.overallBand ?? ev.bandEstimate,
-      criteria: ev.criteria,
-      submittedAt: rec.submittedAt
-    }
-  })
-
-  const systemPrompt = `You are an IELTS study plan generator. Return a JSON object with a "tasks" array of 5-7 study tasks for one week.
-Each task object must have:
-- scheduledDate (YYYY-MM-DD)
-- taskType (task1|task2|full_test|grammar_drill|vocabulary_drill|review)
-- source (built_in|weakness_drill|review)
-- title (short Chinese title, max 30 chars)
-- description (Chinese description, max 100 chars)
-- focusCriteria (string array from: Task Achievement, Task Response, Coherence and Cohesion, Lexical Resource, Grammatical Range and Accuracy)
-- focusErrorTags (string array)
-- estimatedMinutes (integer 10-90)
-- difficulty (easy|medium|hard)
-- priority (integer 1-3, 1=highest)
-- generatedReason (Chinese, max 50 chars, why this task helps)
-- writingMode (task1|task2|null, for writing tasks only)
-Dates must be within 7 days from today. Return ONLY valid JSON.`
-
-  const userPrompt = JSON.stringify({
-    today: todayShanghai(),
-    examDays: daysUntilExam(input.goals.examDate as string),
-    phase: determinePhase(daysUntilExam(input.goals.examDate as string)),
-    diagnosis: input.diagnosis,
-    preferences: input.preferences,
-    goals: input.goals,
-    recentSummary: summary
-  })
-
-  const response = await fetch(`${config.baseUrl}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${config.apiKey}`
-    },
-    body: JSON.stringify({
-      model: config.model,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt }
-      ],
-      temperature: 0.3,
-      max_tokens: 3000,
-      response_format: { type: 'json_object' }
-    }),
-    signal: AbortSignal.timeout(30000)
-  })
-
-  if (!response.ok) throw new AiProviderError('AI request failed', response.status)
-  const data = await response.json() as { choices: Array<{ message: { content: string } }> }
-  const content = data.choices?.[0]?.message?.content ?? '{"tasks":[]}'
-  const parsed = JSON.parse(content)
-  const taskArray = Array.isArray(parsed) ? parsed : parsed.tasks ?? parsed.plan ?? []
-  return Array.isArray(taskArray) ? taskArray.slice(0, 14) : []
 }
 
 interface FallbackTask {

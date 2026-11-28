@@ -1,3 +1,4 @@
+import { withAiOperation } from '@/lib/ai-gateway'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import {
@@ -248,11 +249,11 @@ export async function POST(request: Request) {
     const visionConfig = await getEffectiveVisionAiConfig()
     aiUsageModel = visionConfig.model
     aiRequestAttempted = true
-    const parsed = await parseUploadedWritingTask({
+    const parsed = await withAiOperation({ userId: check.user.id, request, operationId: requestId }, () => parseUploadedWritingTask({
       signedImageUrl: signed.signedUrl,
       requestId,
       primaryConfig: visionConfig
-    })
+    }))
     aiUsageModel = parsed.model
     await recordAiUsage({
       check,

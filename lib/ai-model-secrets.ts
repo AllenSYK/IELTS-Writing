@@ -17,7 +17,10 @@ function encryptionKey(source: string) {
   return Buffer.from(hkdfSync('sha256', secret, CONTEXT, 'aes-256-gcm', 32))
 }
 
-export function encryptAiApiKey(apiKey: string) {
+export function encryptAiApiKey(apiKey: string, requireDedicated = false) {
+  if (requireDedicated && !process.env.AI_SETTINGS_ENCRYPTION_KEY?.trim()) {
+    throw new AiModelSecretError()
+  }
   const source = process.env.AI_SETTINGS_ENCRYPTION_KEY?.trim() ? 'dedicated' : 'service-role'
   const iv = randomBytes(12)
   const cipher = createCipheriv('aes-256-gcm', encryptionKey(source), iv)
