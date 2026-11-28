@@ -32,6 +32,7 @@ import {
   combineMockEvaluation,
   evaluationErrorMessage,
   requestEssayEvaluation,
+  requestMockEvaluation,
   type EssayEvaluationRequest
 } from '@/lib/writing-evaluation'
 import {
@@ -41,7 +42,7 @@ import {
   timerKeyFor
 } from '@/lib/writing-session'
 import { markGeneratedPromptCompleted } from '@/lib/generated-prompt-history'
-import { generateQuestionForSelection } from '@/lib/writing-question-generation'
+import { generateQuestionForSelection, prepareMockQuestions } from '@/lib/writing-question-generation'
 import {
   DefaultPromptSelection,
   selectionFromSearchParams,
@@ -459,6 +460,10 @@ export default function WritePage() {
     void flushDraftSave(keepalive ? { keepalive: true } : undefined)
   })
   const generateInitialQuestion = useEffectEvent(generateQuestionFor)
+  const prepareInitialMock = useEffectEvent((selection: PromptSelection) => {
+    if (!userId) throw new Error('用户身份尚未确认。')
+    return prepareMockQuestions(userId, selection, setPromptGenerationNotice)
+  })
   const notifyInitialRestore = useEffectEvent(pushToast)
 
   useEffect(() => {
@@ -566,6 +571,10 @@ export default function WritePage() {
           const fallback = buildMockQuestionSetForSelection(selection)
           const restoredTask1 = sourceRecord?.components?.task1?.essay || fullDraft.task1.essay
           const restoredTask2 = sourceRecord?.components?.task2?.essay || fullDraft.task2.essay
+          const preparation = !sourceRecord && !restoredTask1 && !restoredTask2
+            && !fullDraft.task1.questionId && !fullDraft.task2.questionId
+            ? prepareInitialMock(selection) : null
+
 
           const task1QuestionPromise = (async () => {
             if (sourceRecord) {
@@ -601,7 +610,7 @@ export default function WritePage() {
               return restored
             }
             return questionFromDraftTask(fullDraft.task1, 'task1')
-              || (restoredTask1 ? fallback.task1 : generateInitialQuestion('task1', selection))
+              || (restoredTask1 ? fallback.task1 : preparation ? preparation.then(([first]) => first) : generateInitialQuestion('task1', selection))
           })()
 
           const task2QuestionPromise = (async () => {
@@ -624,7 +633,7 @@ export default function WritePage() {
               })
             }
             return questionFromDraftTask(fullDraft.task2, 'task2')
-              || (restoredTask2 ? fallback.task2 : generateInitialQuestion('task2', selection))
+              || (restoredTask2 ? fallback.task2 : preparation ? preparation.then(([, second]) => second) : generateInitialQuestion('task2', selection))
           })()
 
           const [task1Question, task2Question] = await Promise.all([
@@ -1122,9 +1131,6 @@ export default function WritePage() {
       return
     }
 
-    const dedupeKey1 = `${userId}:mock-task1:${mockEssays.task1.trim().toLowerCase().slice(0, 100)}`
-    const dedupeKey2 = `${userId}:mock-task2:${mockEssays.task2.trim().toLowerCase().slice(0, 100)}`
-
     const abortController = new AbortController()
     abortControllerRef.current = abortController
     let succeeded = false
@@ -1138,62 +1144,23 @@ export default function WritePage() {
       setSubmitStatus('submitting')
       setStageIndex(1)
 
-      let task1Evaluation: EssayEvaluation | null = null
-      let task2Evaluation: EssayEvaluation | null = null
-      let task1Error: string | null = null
-      let task2Error: string | null = null
-
-      try {
-        task1Evaluation = await evaluateEssay({
+      const [task1, task2] = await requestMockEvaluation([
+        {
           essay: mockEssays.task1,
           taskType: 'task1',
           prompt: buildPrompt(mockQuestions.task1),
           questionType: mockQuestions.task1.questionType
-        }, dedupeKey1, abortController.signal)
-      } catch (err) {
-        task1Error = err instanceof Error ? err.message : 'Task 1 批改失败'
-      }
-
-      setStageIndex(2)
-
-      try {
-        task2Evaluation = await evaluateEssay({
+        },
+        {
           essay: mockEssays.task2,
           taskType: 'task2',
           prompt: buildPrompt(mockQuestions.task2),
           questionType: mockQuestions.task2.questionType
-        }, dedupeKey2, abortController.signal)
-      } catch (err) {
-        task2Error = err instanceof Error ? err.message : 'Task 2 批改失败'
-      }
-
-      if (task1Error && !task1Evaluation) {
-        try {
-          task1Evaluation = await evaluateEssay({
-            essay: mockEssays.task1,
-            taskType: 'task1',
-            prompt: buildPrompt(mockQuestions.task1),
-            questionType: mockQuestions.task1.questionType
-          }, `${dedupeKey1}-retry`, abortController.signal)
-          task1Error = null
-        } catch {
-          // retry failed, keep original error
         }
-      }
-
-      if (task2Error && !task2Evaluation) {
-        try {
-          task2Evaluation = await evaluateEssay({
-            essay: mockEssays.task2,
-            taskType: 'task2',
-            prompt: buildPrompt(mockQuestions.task2),
-            questionType: mockQuestions.task2.questionType
-          }, `${dedupeKey2}-retry`, abortController.signal)
-          task2Error = null
-        } catch {
-          // retry failed, keep original error
-        }
-      }
+      ], { signal: abortController.signal, timeoutMs: AI_EVALUATION_TIMEOUT_MS })
+      const { evaluation: task1Evaluation, error: task1Error } = task1
+      const { evaluation: task2Evaluation, error: task2Error } = task2
+      setStageIndex(2)
 
       if (!task1Evaluation && !task2Evaluation) {
         throw new WritingEvaluationError('service', 'Task 1 和 Task 2 批改均失败，请稍后重试。')

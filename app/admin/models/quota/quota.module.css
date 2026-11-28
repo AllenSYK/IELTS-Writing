@@ -1,0 +1,75 @@
+.page {
+  display: grid;
+  gap: var(--space-5);
+  min-inline-size: 0;
+}
+
+.page h2 { font-size: 1.125rem; }
+
+.page section {
+  display: grid;
+  gap: var(--space-3);
+  border-block-start: 1px solid var(--ds-border);
+  padding-block-start: var(--space-4);
+}
+
+.page form {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.page fieldset {
+  border: 1px solid var(--ds-border);
+  padding: var(--space-3);
+  min-inline-size: 0;
+}
+
+.field, .grid {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.field { align-content: start; }
+
+.grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  width: 100%;
+}
+
+.actions, .inline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.rows {
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.rows li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--ds-border);
+  overflow-wrap: anywhere;
+}
+
+.preview {
+  background: var(--ds-hover);
+  padding: var(--space-2) var(--space-3);
+}
+
+.error { color: var(--ds-danger); }
+.scroll { overflow-x: auto; }
+
+.scroll th, .scroll td {
+  padding: var(--space-2);
+  text-align: start;
+  border-block-end: 1px solid var(--ds-border);
+}

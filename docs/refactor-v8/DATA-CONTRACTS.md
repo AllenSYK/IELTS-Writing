@@ -36,3 +36,10 @@ Task 1 新题库通过适配器产出现有 `Task1Visual` 接收的 `chartType`�
 | 能力证据与付款凭证 | `POST /api/ai/ability-evidence` 读取本人作文及跨境传输许可，返回原文引文和 UTF-16 偏移。 `POST /api/admin/models/receipt-ocr` 接收管理员上传的图片并返回有限的凭证字段。两者均要求已发布业务绑定。 |
 
 数据库对象仅授权给 `service_role`，同时打开 RLS。调用结算由 RPC 原子处理。账号删除使账本账号引用置空。旧 `usage_records` 的估计字段继续供既有运营页面读取，真实 AI 成本从新账本读取。 [迁移](../../supabase/migrations/20261128093718_ai_gateway_usage_ledger.sql) [配置数据协议](../../lib/ai-gateway-settings.ts)
+
+## 2026-11-28 · 模块 03 会员额度
+
+- ai_quota_policies 保存不可变发布版本。ai_quota_billing_periods 固定实际起止、订单时间、渠道、版本和已核验金额。Stripe 履约与额度事实可在同一事务写入。
+- ai_quota_open、ai_quota_claim_call 和 ai_quota_close 共用账号事务锁。网关账本保存 operation、分调用上限、结算与对账标记。ai_quota_award_referral、ai_quota_revoke_referral 提供模块 08 所需预算事务。
+- GET /api/user/ai-quota 只返回认证用户本人的比例和时间。后台 GET/POST /api/admin/ai-quota 经管理员授权及可信来源校验。新数据库表启用 RLS，表和 RPC 仅授予服务角色。
+- 两项既有 POST 可同时接收 Task 1/2 的 tasks 数组并返回对应 results。每项可分别成功或失败，单任务契约继续有效。 [入口](MODULE-03.md)

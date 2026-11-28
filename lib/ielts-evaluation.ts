@@ -1,5 +1,8 @@
+import { setAiQuotaPlan } from '@/lib/ai-gateway'
+import { gradingQuotaPlan } from '@/lib/ai-quota-plans'
 import { z } from 'zod'
 import {
+  AiProviderError,
   AiResponseError,
   createAiRequestId,
   getEffectiveGradingAiConfig,
@@ -971,6 +974,21 @@ function quickEvaluation(
   return scoring.annotations.length > 0 ? result : { ...result, correctedEssay: '' }
 }
 
+export function gradingStageCount(input: EssayEvaluationInput) {
+  if (input.phase === 'quick') return 1
+  const blocks = splitEssayIntoBlocks(input.essay).filter((block) => block.text.trim()).length
+  if (blocks > 30) throw new AiProviderError('作文段落过多。请整理为 30 个以内的批注段落后重新提交。', undefined, 'ai_input_limit')
+  return 1 + blocks
+}
+
+export function planEssayGrading(config: AiConfig, inputs: EssayEvaluationInput[]) {
+  const stages = inputs.reduce((sum, input) => sum + gradingStageCount(input), 0)
+  setAiQuotaPlan(async () => {
+    const entry = gradingQuotaPlan(config, stages)
+    return entry ? [entry] : []
+  })
+}
+
 async function requestScoring(config: AiConfig, input: EssayEvaluationInput, requestId: string) {
   const messages: AiMessage[] = [
     { role: 'system', content: ScoringSystemPrompt },
@@ -1108,6 +1126,7 @@ export async function evaluateEssayWithAi(
   const cached = getCachedEvaluation(cacheKey)
   if (cached) return { ...cached, _cacheHit: true }
 
+  planEssayGrading(config, [input])
   try {
     if (phase === 'quick') {
       const scoring = await requestScoring(config, input, requestId)
@@ -1116,13 +1135,15 @@ export async function evaluateEssayWithAi(
       return result
     }
 
-    const [scoring, { annotations }] = await Promise.all([
+    const [scoringResult, annotationsResult] = await Promise.allSettled([
       requestScoring(config, input, requestId),
       requestAnnotations(config, input, requestId)
     ])
-
+    if (scoringResult.status === 'rejected') throw scoringResult.reason
+    if (annotationsResult.status === 'rejected') throw annotationsResult.reason
+    const { annotations } = annotationsResult.value
     const result = createEvaluationResult({
-      scoring,
+      scoring: scoringResult.value,
       annotations,
       config,
       taskType: input.taskType,

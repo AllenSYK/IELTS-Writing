@@ -44,7 +44,7 @@ export async function POST(request: Request) {
   try {
     const kind = parsed.data.kind
     const generated = await withAiOperation({
-      userId: check.user.id, request, feature: kind === 'model' ? 'essay_example' : 'essay_rewrite'
+      userId: check.user.id, request, eligible: true, eligibleUntil: check.activation.expires_at, feature: kind === 'model' ? 'essay_example' : 'essay_rewrite'
     }, () => generateEssayDerivative(record, kind))
     const evaluation = {
       ...record.evaluation,

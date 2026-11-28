@@ -1,3 +1,4 @@
+import { stripeChargeFacts, syncStripeQuotaReceipt } from './ai-quota-receipts'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { billingScope, PAYPAL_PREPAID_PLAN, PREPAID_PLAN, prepaidBillingEnabled } from './config'
 import { BillingError, getStripe, objectId } from './stripe'
@@ -44,7 +45,7 @@ export async function startPrepaidCheckout(service: SupabaseClient, user: { id: 
 export async function syncPrepaidSession(service: SupabaseClient, sessionId: string, event?: { id: string; type: string }, riskHold = false) {
   const stripe = getStripe()
   const scope = billingScope()!
-  const session = await stripe.checkout.sessions.retrieve(sessionId)
+  const session = await stripe.checkout.sessions.retrieve(sessionId, { expand: ['payment_intent.latest_charge.balance_transaction'] })
   const plan = [PREPAID_PLAN, PAYPAL_PREPAID_PLAN].find((item) => item.key === session.metadata?.plan)
   if (session.mode !== 'payment' || session.status !== 'complete' || session.payment_status !== 'paid'
     || session.livemode !== scope.livemode || session.metadata?.application !== 'ielts-writing'
@@ -64,12 +65,16 @@ export async function syncPrepaidSession(service: SupabaseClient, sessionId: str
     || session.amount_subtotal !== plan.amount || session.total_details?.amount_discount || session.total_details?.amount_tax) {
     throw new BillingError('单次付款金额或商品不匹配，请联系支持。', 400)
   }
-  const { error: syncError } = await service.rpc('sync_stripe_payment', { p_snapshot: {
+  const charge = stripeChargeFacts(session.payment_intent)
+  const { error: syncError } = await syncStripeQuotaReceipt(service, 'stripe_payment', {
     checkout_session_id: session.id, payment_intent_id: paymentIntentId, stripe_customer_id: customerId,
     stripe_account_id: scope.account, livemode: scope.livemode, user_id: customer.user_id,
     amount: plan.amount, currency: plan.currency,
     risk_hold: riskHold, event_id: event?.id || null, event_type: event?.type || 'reconcile'
-  } })
+  }, charge ? {
+    ...charge, userId: customer.user_id, sourceId: session.id, tier: 'pro',
+    orderedAt: new Date(session.created * 1000).toISOString(), evidence: paymentIntentId
+  } : null)
   if (syncError) throw syncError
 }
 

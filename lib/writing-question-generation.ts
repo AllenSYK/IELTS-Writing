@@ -66,12 +66,14 @@ export async function generateQuestionForSelection({
   taskType,
   selection,
   userId,
-  onNotice
+  onNotice,
+  preparedQuestion
 }: {
   taskType: TaskType
   selection: PromptSelection
   userId: string
   onNotice: (message: string) => void
+  preparedQuestion?: Promise<WritingQuestion>
 }) {
   const cachedQuestion = readCachedQuestion(userId, taskType, selection)
   if (cachedQuestion) return cachedQuestion
@@ -88,11 +90,11 @@ export async function generateQuestionForSelection({
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
-      const question = await requestGeneratedQuestion(userId, {
+      const question = await (preparedQuestion ?? requestGeneratedQuestion(userId, {
         taskType,
         selection,
         excludePromptSummaries: buildExcludePromptSummaries(taskType, userId, userProfileId, 20)
-      })
+      }))
       if (!findDuplicatePrompt(buildPrompt(question), duplicateContext).duplicate) {
         recordGeneratedPrompt(
           question,
@@ -148,4 +150,32 @@ export async function generateQuestionForSelection({
   }
   recordGeneratedPrompt(fallback, selection, 'static-bank', userId, userProfileId)
   return rememberQuestion(userId, taskType, selection, fallback)
+}
+
+
+export async function prepareMockQuestions(
+  userId: string, selection: PromptSelection, onNotice: (message: string) => void
+) {
+  const taskTypes = ['task1', 'task2'] as const
+  const profile = currentPromptProfileId(userId)
+  const result = (async () => {
+    const response = await fetch('/api/ai/generate-prompt', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tasks: taskTypes.map((taskType) => ({
+        taskType, selection, excludePromptSummaries: buildExcludePromptSummaries(taskType, userId, profile, 20)
+      })) })
+    })
+    const data = await response.json()
+    if (!response.ok || !Array.isArray(data?.results)) throw new Error(data?.message || '暂时无法生成模考题目。')
+    return data.results as Array<{ question?: unknown; message?: string }>
+  })()
+  return Promise.all(taskTypes.map((taskType, index) => generateQuestionForSelection({
+    taskType, userId, selection, onNotice,
+    preparedQuestion: result.then((questions) => {
+      const entry = questions[index]
+      if (!entry?.question) throw new Error(entry?.message || '暂时无法生成模考题目。')
+      return normalizeGeneratedQuestion(entry.question)
+    })
+  })))
 }

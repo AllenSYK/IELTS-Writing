@@ -29,6 +29,7 @@ export type EvaluationErrorKind =
   | 'api-key'
   | 'model'
   | 'quota'
+  | 'membership-quota'
   | 'rate-limit'
   | 'service'
   | 'invalid-response'
@@ -49,6 +50,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function providerErrorKind(status: number, code: string | undefined): EvaluationErrorKind {
+  if (code?.startsWith('ai_member_') && code !== 'ai_member_inactive' || code === 'ai_operation_busy') return 'membership-quota'
   if (status === 401) return 'authentication'
   if (code === 'AI_KEY_MISSING') return 'configuration'
   if (code === 'ai_api_key_invalid') return 'api-key'
@@ -83,6 +85,7 @@ export function evaluationErrorMessage(error: unknown) {
     configuration: { title: '服务未配置', message: '请联系管理员在管理端配置 API 密钥。' },
     'api-key': { title: '密钥无效', message: 'API 密钥无效，请联系管理员检查或更换密钥。' },
     model: { title: '模型配置错误', message: '模型名称或 API Base URL 不正确。' },
+    'membership-quota': { title: '会员额度', message: error.message },
     quota: { title: '模型额度已耗尽', message: '模型服务额度已耗尽，请充值或更换有额度的 API Key。' },
     'rate-limit': { title: '请求限制', message: '请求过于频繁，请等待一分钟后重试。' },
     service: { title: '服务繁忙', message: '批改服务繁忙，请稍后重试。' },
@@ -102,8 +105,8 @@ export function evaluationErrorMessage(error: unknown) {
   return messages[error.kind]
 }
 
-export async function requestEssayEvaluation(
-  payload: EssayEvaluationRequest,
+async function requestEvaluationResponse(
+  payload: EssayEvaluationRequest | { tasks: [EssayEvaluationRequest, EssayEvaluationRequest] },
   {
     signal,
     timeoutMs
@@ -134,11 +137,7 @@ export async function requestEssayEvaluation(
       throw new WritingEvaluationError(providerErrorKind(response.status, code), message)
     }
 
-    const evaluation = normalizeEvaluation(raw)
-    if (!evaluation) {
-      throw new WritingEvaluationError('invalid-response', '批改结果缺少必要字段。')
-    }
-    return evaluation
+    return raw
   } catch (error) {
     if (error instanceof WritingEvaluationError) throw error
     if (error instanceof Error && error.name === 'AbortError') {
@@ -153,6 +152,32 @@ export async function requestEssayEvaluation(
     globalThis.clearTimeout(timeoutId)
     signal?.removeEventListener('abort', abortFromCaller)
   }
+}
+
+type EvaluationRequestOptions = { signal?: AbortSignal; timeoutMs: number }
+
+export async function requestEssayEvaluation(payload: EssayEvaluationRequest, options: EvaluationRequestOptions) {
+  const raw = await requestEvaluationResponse(payload, options)
+  const evaluation = normalizeEvaluation(raw)
+  if (!evaluation) {
+    throw new WritingEvaluationError('invalid-response', '批改结果缺少必要字段。')
+  }
+  return evaluation
+}
+
+export async function requestMockEvaluation(
+  tasks: [EssayEvaluationRequest, EssayEvaluationRequest],
+  options: EvaluationRequestOptions
+) {
+  const raw = await requestEvaluationResponse({ tasks }, options)
+  if (!isRecord(raw) || !Array.isArray(raw.results) || raw.results.length !== 2) {
+    throw new WritingEvaluationError('invalid-response', '模考批改结果缺少必要字段。')
+  }
+  return raw.results.map((result: unknown) => {
+    const evaluation = isRecord(result) ? normalizeEvaluation(result.evaluation) : null
+    const error = isRecord(result) && typeof result.message === 'string' ? result.message : '批改暂时失败。'
+    return { evaluation, error: evaluation ? null : error }
+  })
 }
 
 function criterionFrom(evaluation: EssayEvaluation, key: CriterionKey) {

@@ -1,3 +1,5 @@
+import { setAiQuotaPlan } from '@/lib/ai-gateway'
+import { quotaPlanEntry } from '@/lib/ai-quota-plans'
 import {
   AiProviderError,
   AiResponseError,
@@ -132,6 +134,13 @@ export async function parseUploadedWritingTask({
     }
   ]
 
+  let fallback: Awaited<ReturnType<typeof getEffectiveVisionFallbackAiConfig>> | undefined
+  setAiQuotaPlan(async () => {
+    fallback = await getEffectiveVisionFallbackAiConfig()
+    const primaryEntry = quotaPlanEntry(primaryConfig, 1, 10_000)
+    const fallbackEntry = quotaPlanEntry(fallback, 1, 10_000)
+    return primaryEntry && fallbackEntry ? [primaryEntry, fallbackEntry] : []
+  })
   const parseWithConfig = async (config: AiConfig) => requestValidatedJson({
     config,
     requestId,
@@ -160,7 +169,7 @@ export async function parseUploadedWritingTask({
       throw error
     }
 
-    const fallbackConfig = await getEffectiveVisionFallbackAiConfig()
+    const fallbackConfig = fallback ?? await getEffectiveVisionFallbackAiConfig()
     console.warn('[uploaded-task-vision-fallback]', {
       requestId,
       primaryModel: primaryConfig.model,

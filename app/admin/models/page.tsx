@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { requireWebAdmin } from '@/lib/web-license/auth'
@@ -16,5 +17,8 @@ export default async function AdminModelsPage() {
     throw error
   }
 
-  return <AdminModelsClient />
+  return <>
+    <div className="admin-section"><Link href="/admin/models/quota">成本与会员额度</Link></div>
+    <AdminModelsClient />
+  </>
 }

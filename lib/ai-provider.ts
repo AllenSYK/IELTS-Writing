@@ -1,3 +1,4 @@
+import { promptQuotaPlan, quotaPlanEntry } from '@/lib/ai-quota-plans'
 import { z } from 'zod'
 import { measureGradingStage } from '@/lib/grading-performance'
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/service'
@@ -109,6 +110,10 @@ export class AiResponseError extends AiProviderError {
 }
 
 export function apiStatusForAiError(error: AiProviderError) {
+  if (error.code === 'ai_member_inactive') return 403
+  if (error.code === 'ai_operation_busy') return 409
+  if (error.code === 'ai_member_rolling_limit' || error.code === 'ai_member_period_limit') return 429
+  if (error.code === 'ai_operation_unbounded' || error.code === 'ai_member_reconciliation') return 503
   if (error.code === 'ai_idempotency_conflict') return 409
   if (error.code === 'ai_input_limit' || error.code === 'ai_idempotency_invalid') return 400
   if (error.code === 'ai_model_disabled') return 503
@@ -475,6 +480,10 @@ export async function executeAI<T = string>(
   const feature = config.feature ?? currentAiFeature('essay_grading')
   const stage = options.stage ?? 'completion'
   const step = options.outerAttempt?.step ?? nextAiStep(stage)
+  const planModel = { feature, gateway: config.gateway }
+  const planEntry = feature === 'task1_prompt' || feature === 'task2_prompt'
+    ? promptQuotaPlan(planModel)
+    : quotaPlanEntry(planModel, 1, maxTokens)
   const deadline = AbortSignal.timeout(Math.min(options.timeoutMs ?? configuredTimeoutMs(), 240_000))
   const thinking = settings?.thinking ?? (config.provider.toLowerCase() === 'qwen' ? 'disabled' : 'provider_default')
   const callerSignal = currentAiSignal()
@@ -505,7 +514,7 @@ export async function executeAI<T = string>(
         run: () => trackAiCall({
           feature, provider: config.provider, model: config.model, endpoint,
           versionId: config.gateway?.versionId, payload, stage: step, retry: options.outerAttempt?.retry ?? retry,
-          inputReservation: reservedInput, outputLimit: maxTokens
+          inputReservation: reservedInput, outputLimit: maxTokens, quotaPlan: planEntry ? [planEntry] : []
         }, async (usage) => {
           const timeout = AbortSignal.timeout(Math.min(settings?.timeoutMs ?? configuredTimeoutMs(), options.timeoutMs ?? 240_000))
           const signal = AbortSignal.any(callerSignal ? [timeout, deadline, callerSignal] : [timeout, deadline])

@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { withAiOperation } from '@/lib/ai-gateway'
 import {
   AiConfigurationError,
@@ -5,7 +6,7 @@ import {
   apiStatusForAiError,
   getEffectiveGradingAiConfig
 } from '@/lib/ai-provider'
-import { evaluateEssayWithAi } from '@/lib/ielts-evaluation'
+import { evaluateEssayWithAi, planEssayGrading } from '@/lib/ielts-evaluation'
 import { recordAiUsage } from '@/lib/ai-usage'
 import { apiError, json } from '@/lib/http'
 import { EssayEvaluationInputSchema, type EssayEvaluationInput } from '@/lib/ielts-evaluation'
@@ -14,6 +15,13 @@ import { createAiRequestId } from '@/lib/ai-provider'
 import { logGradingStage, measureGradingStage } from '@/lib/grading-performance'
 
 export const maxDuration = 300
+
+const MockEvaluationSchema = z.object({
+  tasks: z.tuple([
+    EssayEvaluationInputSchema.extend({ taskType: z.literal('task1') }),
+    EssayEvaluationInputSchema.extend({ taskType: z.literal('task2') })
+  ])
+})
 
 export async function POST(request: Request) {
   const routeStartedAt = performance.now()
@@ -32,7 +40,12 @@ export async function POST(request: Request) {
 
   let body: EssayEvaluationInput
   try {
-    body = EssayEvaluationInputSchema.parse(await request.json())
+    const input: unknown = await request.json()
+    if (typeof input === 'object' && input !== null && 'tasks' in input) {
+      const { tasks } = MockEvaluationSchema.parse(input)
+      return await evaluateMock(request, check, requestId, tasks)
+    }
+    body = EssayEvaluationInputSchema.parse(input)
   } catch (error) {
     return apiError(error, 'AI evaluation failed.')
   }
@@ -41,7 +54,7 @@ export async function POST(request: Request) {
   try {
     const config = await getEffectiveGradingAiConfig()
     gradingModel = config.model
-    const evaluation = await withAiOperation({ userId: check.user.id, request, operationId: requestId }, () => evaluateEssayWithAi(body, {
+    const evaluation = await withAiOperation({ userId: check.user.id, request, eligible: true, eligibleUntil: check.activation.expires_at, operationId: requestId }, () => evaluateEssayWithAi(body, {
       requestId,
       cacheScope: check.user.id,
       config
@@ -116,5 +129,39 @@ export async function POST(request: Request) {
       )
     }
     return apiError(error, 'AI evaluation failed.')
+  }
+}
+
+
+async function evaluateMock(
+  request: Request,
+  check: Extract<Awaited<ReturnType<typeof requireActiveWebLicense>>, { ok: true }>,
+  requestId: string,
+  tasks: [EssayEvaluationInput, EssayEvaluationInput]
+) {
+  try {
+    const config = await getEffectiveGradingAiConfig()
+    const results = await withAiOperation({
+      userId: check.user.id, request, eligible: true, eligibleUntil: check.activation.expires_at, operationId: requestId, kind: 'mock_grading'
+    }, async () => {
+      planEssayGrading(config, tasks)
+      return Promise.allSettled(tasks.map((task) => evaluateEssayWithAi(task, {
+        config, cacheScope: check.user.id, requestId: `${requestId}-${task.taskType}`
+      })))
+    })
+    const failed = results.find((result) => result.status === 'rejected')
+    if (failed && results.every((result) => result.status === 'rejected') && failed.reason instanceof AiProviderError) {
+      throw failed.reason
+    }
+    return json({
+      results: results.map((result) => result.status === 'fulfilled' ? { evaluation: result.value } : {
+        message: result.reason instanceof AiProviderError ? result.reason.message : '批改暂时失败，请稍后重试。'
+      })
+    })
+  } catch (error) {
+    if (error instanceof AiProviderError) {
+      return json({ error: error.code, message: error.message, requestId }, { status: apiStatusForAiError(error) })
+    }
+    return json({ error: 'ai_evaluation_failed', message: '模考批改暂时无法完成。', requestId }, { status: 503 })
   }
 }

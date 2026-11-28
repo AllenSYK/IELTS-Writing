@@ -1,0 +1,93 @@
+{
+  "date": "2026-11-28",
+  "baseCommit": "201c4d4eea839b4ba2007839e131bd76a234f6b3",
+  "worktreeCi": {
+    "status": "pass",
+    "unitTests": 330,
+    "eslintErrors": 0,
+    "eslintExistingWarnings": 3,
+    "legacyMapGuard": "pass"
+  },
+  "isolatedCandidate": {
+    "typecheck": "pass",
+    "targetedTests": 91
+  },
+  "build": {
+    "status": "pass",
+    "environment": "loopback fixture environment and no local credentials",
+    "next": "16.2.9"
+  },
+  "database": {
+    "engine": "PostgreSQL 17.12",
+    "migrations": [
+      "20260629120000",
+      "20261025160805",
+      "20261103194754",
+      "20261103231708",
+      "20261103233739",
+      "20261128093718",
+      "20261128101137"
+    ],
+    "scripts": [
+      "ai_gateway_ledger.sql",
+      "ai_member_quota.sql"
+    ],
+    "concurrency": "two separate PostgreSQL connections; second metered admission waits on the first transaction and is then refused as busy; closes and reopens",
+    "assertions": [
+      "open-left rolling boundaries for 5h, 24h, and 168h",
+      "at 0.75 deny and at 0.74 admit",
+      "0.10 settled and 0.84 charged with exact recovery time",
+      "hard period boundary",
+      "idempotent settlement",
+      "missing usage held across rolling windows",
+      "separate model prices",
+      "paid-order version pin",
+      "verified QR 5%",
+      "both referral awards covered or neither",
+      "membership expiry snapshot",
+      "refund hold and already-open completion",
+      "overrun booked and new admissions blocked"
+    ]
+  },
+  "browser": {
+    "chromium": "159.0.8154.6",
+    "member": [
+      "desktop hover, accurate UTC conversion, Escape and Enter",
+      "390px tap with visible recovery"
+    ],
+    "administrator": [
+      "admin quota forms posted preview, draft and publish; ordinary member and anonymous denied; 390px without body overflow",
+      "authenticated admin saved a draft by keyboard, published, bound, rolled back; 390px without body overflow",
+      "anonymous and ordinary member denied; stored key never returned"
+    ],
+    "publicSiteSmoke": "pass"
+  },
+  "task1": {
+    "unchangedProtectedFilesChecked": 25,
+    "fixedInputCases": 15,
+    "screenshots": 30,
+    "pixelFilesIdentical": 30
+  },
+  "learning": {
+    "status": "pass",
+    "checks": [
+      "quota rejection retains the editor and synchronized draft",
+      "single mock grading request preserves independent scores, reports and annotations",
+      "history, analytics and privacy flows pass",
+      "notebook extraction, review, failure and retry pass"
+    ]
+  },
+  "pending": [
+    "full Supabase stack replay and advisors",
+    "Stripe Sandbox",
+    "live supplier invoices and add-on charges",
+    "physical touchscreen",
+    "Max/Ultra product mappings",
+    "module 08 invitation event orchestration"
+  ],
+  "externalMutations": {
+    "productionDeployment": false,
+    "productionDatabaseWrite": false,
+    "actualPayment": false
+  }
+}

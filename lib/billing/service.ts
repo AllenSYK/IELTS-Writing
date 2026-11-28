@@ -1,3 +1,4 @@
+import { stripeCnyMinor, syncStripeQuotaReceipt } from './ai-quota-receipts'
 import type Stripe from 'stripe'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { billingScope, configuredPriceIds, TRIAL_OFFERS, type TrialOffer, type BillingInterval } from './config'
@@ -112,15 +113,20 @@ export function invoiceSubscriptionId(invoice: Stripe.Invoice) {
   return invoice.parent?.type === 'subscription_details' ? objectId(invoice.parent.subscription_details?.subscription) : null
 }
 
-export function paidInvoiceEnd(invoice: Stripe.Invoice | null, subscriptionId: string, priceId: string) {
+function paidInvoiceLinePeriod(invoice: Stripe.Invoice | null, subscriptionId: string, priceId: string) {
   if (!invoice || invoice.status !== 'paid' || invoiceSubscriptionId(invoice) !== subscriptionId) return null
-  const ends = invoice.lines.data.filter((line) =>
+  const periods = invoice.lines.data.filter((line) =>
     objectId(line.pricing?.price_details?.price) === priceId
     && line.parent?.type === 'subscription_item_details'
     && line.parent.subscription_item_details?.subscription === subscriptionId
     && !line.parent.subscription_item_details.proration
-  ).map((line) => line.period.end)
-  return ends.length ? new Date(Math.max(...ends) * 1000).toISOString() : null
+  ).map((line) => line.period).sort((a, b) => b.end - a.end)
+  return periods[0] ?? null
+}
+
+export function paidInvoiceEnd(invoice: Stripe.Invoice | null, subscriptionId: string, priceId: string) {
+  const period = paidInvoiceLinePeriod(invoice, subscriptionId, priceId)
+  return period ? new Date(period.end * 1000).toISOString() : null
 }
 
 export async function syncSubscription(service: SupabaseClient, subscriptionId: string, event?: { id: string; type: string }, riskHold = false) {
@@ -146,7 +152,8 @@ export async function syncSubscription(service: SupabaseClient, subscriptionId: 
   if (invoice?.lines.has_more) {
     invoice.lines.data = await stripe.invoices.listLineItems(invoice.id, { limit: 100 }).autoPagingToArray({ limit: 1000 })
   }
-  const paidThrough = recognized ? paidInvoiceEnd(invoice, subscription.id, item.price.id) : null
+  const confirmedPeriod = recognized ? paidInvoiceLinePeriod(invoice, subscription.id, item.price.id) : null
+  const paidThrough = confirmedPeriod ? new Date(confirmedPeriod.end * 1000).toISOString() : null
   const trialRequestId = subscription.metadata?.trial_request_id
   let trialStart: string | null = null
   let trialEnd: string | null = null
@@ -167,8 +174,7 @@ export async function syncSubscription(service: SupabaseClient, subscriptionId: 
       }
     }
   }
-  const { error: syncError } = await service.rpc('sync_stripe_subscription', {
-    p_snapshot: {
+  const { error: syncError } = await syncStripeQuotaReceipt(service, 'stripe', {
       stripe_subscription_id: subscription.id, stripe_customer_id: customerId,
       stripe_account_id: scope.account, livemode: scope.livemode, user_id: customer.user_id,
       price_id: item?.price.id || '', billing_interval: interval === 'year' ? 'year' : 'month',
@@ -180,8 +186,13 @@ export async function syncSubscription(service: SupabaseClient, subscriptionId: 
       created_at: new Date(subscription.created * 1000).toISOString(),
       observed_at: observedAt, risk_hold: riskHold,
       event_id: event?.id || null, event_type: event?.type || 'reconcile'
-    }
-  })
+  }, invoice && confirmedPeriod && paidThrough && Number.isSafeInteger(invoice.created)
+    && Number.isSafeInteger(confirmedPeriod.start) && confirmedPeriod.start < confirmedPeriod.end ? {
+    userId: customer.user_id, sourceId: subscription.id, tier: 'pro', channel: 'stripe',
+    orderedAt: new Date(invoice.created * 1000).toISOString(),
+    startsAt: new Date(confirmedPeriod.start * 1000).toISOString(), endsAt: paidThrough,
+    revenueCny: stripeCnyMinor(invoice.amount_paid, invoice.currency), evidence: invoice.id
+  } : null)
   if (syncError) throw syncError
 }
 

@@ -20,6 +20,9 @@ const identities = Object.entries(ids).map(([role, id]) => {
 })
 const models = []
 const bindings = []
+const quotaPolicies = []
+const quotaWrites = []
+const quotaEnabled = process.env.MODULE03_ADMIN === '1'
 const writes = []
 const db = createServer(async (req, res) => {
   const url = new URL(req.url, dbOrigin)
@@ -42,6 +45,30 @@ const db = createServer(async (req, res) => {
       profile_role: identity.role, profile_license_status: 'active', profile_license_expires_at: new Date(expiration * 1000).toISOString()
     }
     return send(single ? snapshot ?? null : snapshot ? [snapshot] : [])
+  }
+  if (url.pathname === '/rest/v1/rpc/ai_quota_admin_snapshot') return send({
+    policies: quotaPolicies, models: [], wallets: [],
+    totals: { revenue: '0', fees: '0', refunds: '0', risk: '0', issued: '0', configured: '0', reconciled: '0',
+      reserved: '0', contribution: null, outstanding: 0, missingFees: 0, missingRevenue: 0, missingPolicy: 0 },
+    breakdown: [], overruns: []
+  })
+  if (url.pathname === '/rest/v1/rpc/ai_quota_admin_change') {
+    let raw = ''
+    for await (const part of req) raw += part
+    const { p_change: change } = JSON.parse(raw)
+    quotaWrites.push(change.action)
+    if (change.action === 'preview') return send({ preview: { safe: 48, qrSafe: 50, budget: 30, qrBudget: 31.5,
+      five: 0.75, daily: 1.5, weekly: 8.4, mockGrading: 2, mockPreparation: 1, publishable: true } })
+    if (change.action === 'draft') {
+      quotaPolicies.unshift({ id: randomUUID(), tier: change.tier, inputs: change.inputs, effective_at: null, state: 'draft' })
+      return send({ versionId: quotaPolicies[0].id })
+    }
+    if (change.action === 'publish') {
+      const item = quotaPolicies.find((entry) => entry.id === change.versionId)
+      item.effective_at = new Date().toISOString()
+      item.state = 'effective'
+      return send({ versionId: item.id })
+    }
   }
   if (url.pathname === '/rest/v1/rpc/ai_admin_snapshot') return send({ models, bindings, calls: [] })
   if (url.pathname === '/rest/v1/rpc/ai_change_model') {
@@ -107,11 +134,13 @@ try {
   }
   const modelApi = appOrigin + '/api/admin/models/gateway'
   assert.equal((await fetch(modelApi)).status, 401)
+  if (quotaEnabled) assert.equal((await fetch(appOrigin + '/api/admin/ai-quota')).status, 401)
   for (const identity of identities) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
     await context.addCookies([{ name: 'sb-127-auth-token', value: identity.cookie, url: appOrigin }])
     if (identity.role === 'user') {
       assert.equal((await context.request.get(modelApi)).status(), 403)
+      if (quotaEnabled) assert.equal((await context.request.get(appOrigin + '/api/admin/ai-quota')).status(), 403)
       await context.close()
       continue
     }
@@ -146,6 +175,25 @@ try {
     assert.equal(await page.locator('input[name="apiKey"]').inputValue(), '')
     await page.setViewportSize({ width: 390, height: 844 })
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
+    if (quotaEnabled) {
+      await page.getByRole('link', { name: '成本与会员额度' }).click()
+      const form = page.getByRole('form', { name: '额度版本' })
+      for (const [field, value] of [['price', '80'], ['infrastructure', '2'], ['risk', '2'], ['margin', '0.25'],
+        ['tax', '3'], ['days', '30'], ['budget', '30'], ['stripeFeeAmount', '2'], ['qrFeeAmount', '1']]) {
+        await form.locator(`[name="${field}"]`).fill(value)
+      }
+      await form.getByRole('button', { name: '预览' }).press('Enter')
+      await page.getByText('通过发布校验').waitFor()
+      await page.getByText('扫码安全上限 ¥50', { exact: false }).waitFor()
+      await form.getByRole('button', { name: '保存草稿' }).click()
+      await page.getByText('草稿已保存。', { exact: true }).waitFor()
+      await page.getByRole('button', { name: '发布', exact: true }).click()
+      await page.getByText('版本已发布。', { exact: true }).waitFor()
+      await page.getByText('PRO · ¥30 · 已生效', { exact: false }).waitFor()
+      assert.deepEqual(quotaWrites, ['preview', 'draft', 'publish'])
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
+      report.push('admin quota forms posted preview, draft and publish; ordinary member and anonymous denied; 390px without body overflow')
+    }
     assert.deepEqual(errors, [])
     report.push('authenticated admin saved a draft by keyboard, published, bound, rolled back; 390px without body overflow')
     await context.close()

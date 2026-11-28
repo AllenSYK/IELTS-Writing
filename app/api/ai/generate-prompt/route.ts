@@ -1,4 +1,5 @@
-import { withAiOperation } from '@/lib/ai-gateway'
+import { promptQuotaPlan } from '@/lib/ai-quota-plans'
+import { setAiQuotaPlan, withAiOperation } from '@/lib/ai-gateway'
 import { z } from 'zod'
 import {
   AiConfigurationError,
@@ -55,7 +56,15 @@ export async function POST(request: Request) {
   let body: z.infer<typeof GeneratePromptSchema>
   let promptModel: string | null = null
   try {
-    body = GeneratePromptSchema.parse(await request.json())
+    const input: unknown = await request.json()
+    if (typeof input === 'object' && input !== null && 'tasks' in input) {
+      const tasks = z.tuple([
+        GeneratePromptSchema.extend({ taskType: z.literal('task1') }),
+        GeneratePromptSchema.extend({ taskType: z.literal('task2') })
+      ]).parse(input.tasks)
+      return await prepareMock(request, check.user.id, check.activation.expires_at, tasks)
+    }
+    body = GeneratePromptSchema.parse(input)
   } catch (error) {
     return apiError(error, 'AI prompt generation failed.')
   }
@@ -63,24 +72,11 @@ export async function POST(request: Request) {
   try {
     const config = await getEffectivePromptAiConfig(body.taskType === 'task1' ? 'task1_prompt' : 'task2_prompt')
     promptModel = config.model
-    const selection = {
-      ...DefaultPromptSelection,
-      task1ChartType: normalizeTask1ChartType(body.selection.task1ChartType),
-      task1Subtype: normalizeTask1Subtype(body.selection.task1Subtype),
-      task2EssayType: normalizeTask2EssayType(body.selection.task2EssayType),
-      task2Topic: normalizeTask2Topic(body.selection.task2Topic)
-    }
-    const question = await withAiOperation({ userId: check.user.id, request }, () => generateWritingPromptWithAi({
-      taskType: body.taskType,
-      selection,
-      excludePromptSummaries: body.excludePromptSummaries
-    }, { config }))
+    const question = await withAiOperation({
+      userId: check.user.id, request, eligible: true, eligibleUntil: check.activation.expires_at
+    }, () => generateWritingPromptWithAi(promptInput(body), { config }))
     await recordAiUsage({
-      check,
-      action: 'generate_prompt',
-      inputCharacters: JSON.stringify(body).length,
-      result: question,
-      model: config.model
+      check, action: 'generate_prompt', inputCharacters: JSON.stringify(body).length, result: question, model: config.model
     })
     return json({ ok: true, question })
   } catch (error) {
@@ -103,4 +99,45 @@ export async function POST(request: Request) {
     }
     return apiError(error, 'AI prompt generation failed.')
   }
+}
+
+
+function promptInput(body: z.infer<typeof GeneratePromptSchema>) {
+  return {
+    taskType: body.taskType,
+    selection: {
+      ...DefaultPromptSelection,
+      task1ChartType: normalizeTask1ChartType(body.selection.task1ChartType),
+      task1Subtype: normalizeTask1Subtype(body.selection.task1Subtype),
+      task2EssayType: normalizeTask2EssayType(body.selection.task2EssayType),
+      task2Topic: normalizeTask2Topic(body.selection.task2Topic)
+    },
+    excludePromptSummaries: body.excludePromptSummaries
+  }
+}
+
+async function prepareMock(request: Request, userId: string, eligibleUntil: string, tasks: z.infer<typeof GeneratePromptSchema>[]) {
+  const configs = {
+    task1: () => getEffectivePromptAiConfig('task1_prompt'),
+    task2: () => getEffectivePromptAiConfig('task2_prompt')
+  }
+  const pending = new Map<keyof typeof configs, ReturnType<typeof getEffectivePromptAiConfig>>()
+  function configFor(task: keyof typeof configs) {
+    const current = pending.get(task) ?? configs[task]()
+    pending.set(task, current)
+    return current
+  }
+  const results = await withAiOperation({ userId, request, eligible: true, eligibleUntil, kind: 'mock_preparation' }, async () => {
+    setAiQuotaPlan(async () => {
+      const models = await Promise.all([configFor('task1'), configFor('task2')])
+      const [first, second] = models.map(promptQuotaPlan)
+      return first && second ? [first, second] : []
+    })
+    return Promise.allSettled(tasks.map(async (body) => ({
+      question: await generateWritingPromptWithAi(promptInput(body), { config: await configFor(body.taskType) })
+    })))
+  })
+  return json({ results: results.map((result) => result.status === 'fulfilled' ? { question: result.value.question } : {
+    message: result.reason instanceof AiProviderError ? result.reason.message : '题目生成失败，请稍后重试。'
+  }) })
 }

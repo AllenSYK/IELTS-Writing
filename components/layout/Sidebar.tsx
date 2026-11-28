@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { BookOpen, CalendarDays, ChartNoAxesCombined, CircleHelp, ClipboardCheck, Crown, History, PencilLine } from 'lucide-react'
 import { BrandLogo } from '@/components/BrandLogo'
-import { UsageRing } from '@/components/ui/controls'
+import { SidebarQuota } from './SidebarQuota'
 import { handleRovingNavKeyDown } from '@/components/interaction-system'
 import type { RefObject } from 'react'
 
@@ -45,10 +45,7 @@ export function SidebarLinks({ pathname, onNavigate }: { pathname: string; onNav
       <nav className="sidebar-nav" aria-label="主要页面" onKeyDown={handleRovingNavKeyDown}>{links(mainItems)}</nav>
       <div className="sidebar-bottom">
         <nav aria-label="帮助和会员" onKeyDown={handleRovingNavKeyDown}>{links(bottomItems)}</nav>
-        <Link href="/billing" prefetch={false} className="sidebar-link sidebar-usage" onClick={onNavigate}>
-          <UsageRing label="暂无可显示的会员额度" />
-          <span>会员额度 <small>暂无</small></span>
-        </Link>
+        <SidebarQuota />
       </div>
     </>
   )

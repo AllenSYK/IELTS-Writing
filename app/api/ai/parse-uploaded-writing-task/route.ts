@@ -249,7 +249,7 @@ export async function POST(request: Request) {
     const visionConfig = await getEffectiveVisionAiConfig()
     aiUsageModel = visionConfig.model
     aiRequestAttempted = true
-    const parsed = await withAiOperation({ userId: check.user.id, request, operationId: requestId }, () => parseUploadedWritingTask({
+    const parsed = await withAiOperation({ userId: check.user.id, request, eligible: true, eligibleUntil: check.activation.expires_at, operationId: requestId }, () => parseUploadedWritingTask({
       signedImageUrl: signed.signedUrl,
       requestId,
       primaryConfig: visionConfig

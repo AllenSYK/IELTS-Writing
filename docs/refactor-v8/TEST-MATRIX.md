@@ -65,3 +65,15 @@ AUDIT_PUBLIC_SMOKE=1 node tests/audit/browser-baseline.mjs "$audit_dir/result" "
 | 真实供应商 | 使用回环无收费模型夹具验证协议、校验、取消、重试及用量。外部账单与完整 Supabase 栈待隔离联调。 |
 
 [模块 02 验收与复跑步骤](MODULE-02.md) [机器证据](evidence/module02-verification.json)
+
+## 2026-11-28 · 模块 03
+
+| 检查 | 证据 |
+| --- | --- |
+| PostgreSQL 17.12 | 实际应用 Stripe、AI 与额度迁移。通过三窗口端点、¥0.74 临界放行、实际 ¥0.84 结算、硬周期、幂等、待核对预留跨窗、模型价格、退款、旧版本和邀请营销预算。真实双连接验证单用户唯一放行。 |
+| CI 和独立提交 | 工作区 330 项通过，ESLint 0 错误及 3 条已有警告。纯提交版本类型检查、网关、计费和 IELTS 相关 91 项通过。 |
+| 构建和工作区回归 | 隔离生产构建、学习、完整模考及错题 E2E。额度拒绝后保留编辑器与已同步草稿。Task 1 15 样本、30 张截图逐字节一致。 |
+| 浏览器 | Chromium 桌面通过悬停、Esc 和键盘打开，390px 触屏模拟通过轻触。后台走完预览、草稿与发布并核对匿名及普通会员权限。官网浏览器冒烟通过。 |
+| 外部验收 | 完整 Supabase 栈、Stripe Sandbox、真实供应商及物理触屏未执行。 |
+
+[模块交付与复跑](MODULE-03.md) · [机器证据](evidence/module03-verification.json)

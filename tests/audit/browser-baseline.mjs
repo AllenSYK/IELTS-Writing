@@ -6,6 +6,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { basename, join, resolve } from 'node:path'
 import { chromium } from 'playwright'
+import { memberQuotaFixture, verifyQuotaSidebar } from './module03-browser.mjs'
 
 const appOrigin = 'http://127.0.0.1:47331'
 const dbOrigin = 'http://127.0.0.1:47330'
@@ -66,6 +67,7 @@ const fixture = createServer(async (request, response) => {
   if (url.pathname === '/auth/v1/user') {
     return request.headers.authorization === 'Bearer ' + token ? send(actor) : send({}, 401)
   }
+  if (resource === 'rpc/ai_quota_snapshot') return send((process.env.MODULE03_BROWSER === '1' || process.env.MODULE03_ONLY === '1') ? memberQuotaFixture : { state: 'legacy' })
   if (resource === 'rpc/get_membership_access_state') return row({
     profile_id: actor.id, profile_email: actor.email, profile_display_name: 'Audit',
     profile_role: 'user', profile_license_status: 'active', profile_license_expires_at: date,
@@ -155,7 +157,11 @@ try {
     assert.ok(app.exitCode === null && attempt < 49, 'Local production build did not start')
     await new Promise((resolve) => setTimeout(resolve, 200))
   }
-  if (process.env.MODULE01_ONLY === '1') {
+  if (process.env.MODULE03_ONLY === '1') {
+    await mkdir(output, { recursive: true })
+    browser = await chromium.launch()
+    report.module03 = await verifyQuotaSidebar({ browser, appOrigin, cookie, output })
+  } else if (process.env.MODULE01_ONLY === '1') {
     const { verifyModule01 } = await import('./module01-browser.mjs')
     report.module01 = await verifyModule01({ appOrigin, dbOrigin, output, cookie, writer })
   } else {
@@ -301,6 +307,7 @@ try {
     const { verifyModule01 } = await import('./module01-browser.mjs')
     report.module01 = await verifyModule01({ appOrigin, dbOrigin, output, cookie, writer })
   }
+  if (process.env.MODULE03_BROWSER === '1') report.module03 = await verifyQuotaSidebar({ browser, appOrigin, cookie, output })
   }
 } finally {
   await mkdir(output, { recursive: true })

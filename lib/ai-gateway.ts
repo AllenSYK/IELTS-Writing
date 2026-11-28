@@ -1,8 +1,10 @@
+import { billingScope } from '@/lib/billing/config'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { createHash, randomUUID } from 'node:crypto'
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/service'
 import { getSupabaseServiceRoleKey, getSupabaseUrl } from '@/lib/supabase/env'
 import { AiConnectionDefinitionSchema, type AiFeature, type AiConnectionDefinition } from '@/lib/ai-gateway-settings'
+import type { QuotaPlanEntry } from '@/lib/ai-quota-plans'
 import { decryptAiApiKey } from '@/lib/ai-model-secrets'
 
 export type ManagedAiConfig = { versionId: string; settings: AiConnectionDefinition }
@@ -31,23 +33,58 @@ type Operation = {
   operations: boolean
   signal?: AbortSignal
   steps: Map<string, number>
+  models: Map<AiFeature, ReturnType<typeof fetchManagedAiConfig>>
+  eligible?: boolean
+  eligibleUntil?: string
+  kind?: string
+  plan?: () => Promise<QuotaPlanEntry[]>
+  quota?: Promise<{ id: string; metered: boolean } | null>
 }
 const operations = new AsyncLocalStorage<Operation>()
 
-export function withAiOperation<T>(
-  identity: { userId: string; feature?: AiFeature; request?: Request; operationId?: string; operations?: boolean },
-  run: () => T
-): T {
+export async function withAiOperation<T>(
+  identity: { userId: string; feature?: AiFeature; request?: Request; operationId?: string;
+    operations?: boolean; eligible?: boolean; eligibleUntil?: string; kind?: string },
+  run: () => T | Promise<T>
+): Promise<T> {
   const operationId = identity.operationId ?? randomUUID()
   const key = identity.request?.headers.get('Idempotency-Key')?.trim()
   if (key && !/^[A-Za-z0-9._:-]{1,128}$/.test(key)) {
     throw new GatewayError('请求标识格式无效。', 'ai_idempotency_invalid')
   }
-  return operations.run({
-    userId: identity.userId, feature: identity.feature,
-    operationId, idempotencyKey: key || operationId, signal: identity.request?.signal,
-    operations: identity.operations ?? false, steps: new Map()
-  }, run)
+  const operation: Operation = {
+    userId: identity.userId, feature: identity.feature, eligible: identity.eligible, kind: identity.kind,
+    eligibleUntil: identity.eligibleUntil, operationId, idempotencyKey: key || operationId, signal: identity.request?.signal,
+    operations: identity.operations ?? false, steps: new Map(), models: new Map()
+  }
+  try {
+    return await operations.run(operation, run)
+  } finally {
+    const lease = await operation.quota?.catch(() => null)
+    if (lease) {
+      try {
+        const result = await gatewayService()?.rpc('ai_quota_close', { p_user: identity.userId, p_id: lease.id })
+        if (result?.error) console.error('[ai-quota] pending operation close', lease.id)
+      } catch {
+        console.error('[ai-quota] pending operation close', lease.id)
+      }
+    }
+  }
+}
+
+export function setAiQuotaPlan(plan: () => Promise<QuotaPlanEntry[]>) {
+  const operation = operations.getStore()
+  if (operation && !operation.quota && !operation.plan) operation.plan = plan
+}
+
+const quotaErrors: Record<string, readonly [string, string]> = {
+  inactive: ['ai_member_inactive', '当前会员权益已失效，请查看会员中心。'],
+  duplicate: ['ai_idempotency_conflict', '该请求已提交或正在处理中。'],
+  busy: ['ai_operation_busy', '另一个 AI 操作正在处理，请等待该操作完成。'],
+  rolling: ['ai_member_rolling_limit', '已达到短期会员额度，请查看侧栏的恢复时间。'],
+  period: ['ai_member_period_limit', '当前会员周期剩余额度不足以完成这次操作。'],
+  overrun: ['ai_member_reconciliation', '本期有待核对的异常用量，请联系支持。'],
+  unbounded: ['ai_operation_unbounded', '此功能暂时无法确认用量上限，请稍后重试。']
 }
 
 export function currentAiFeature(fallback: AiFeature) {
@@ -69,7 +106,15 @@ export function gatewayUnavailable() {
   return new GatewayError('暂时无法读取模型配置或写入成本账本。', 'ai_settings_unavailable')
 }
 
-export async function readManagedAiConfig(feature: AiFeature) {
+export function readManagedAiConfig(feature: AiFeature) {
+  const active = operations.getStore()
+  if (!active) return fetchManagedAiConfig(feature)
+  const config = active.models.get(feature) ?? fetchManagedAiConfig(feature)
+  active.models.set(feature, config)
+  return config
+}
+
+async function fetchManagedAiConfig(feature: AiFeature) {
   const service = gatewayService()
   if (!service) return null
   const { data, error } = await service.rpc('ai_resolve_model', { p_feature: feature }).maybeSingle()
@@ -146,6 +191,7 @@ type Call = {
   retry: number
   inputReservation: number
   outputLimit: number
+  quotaPlan: QuotaPlanEntry[]
 }
 
 export function nextAiStep(stage: string) {
@@ -154,6 +200,39 @@ export function nextAiStep(stage: string) {
   const index = operation.steps.get(stage) ?? 0
   operation.steps.set(stage, index + 1)
   return `${stage}:${index}`
+}
+
+async function openQuota(service: NonNullable<ReturnType<typeof gatewayService>>, operation: Operation, call: Call) {
+  // Internal question assignment has an authenticated user id but no incoming license result.
+  let eligible = operation.eligible
+  let eligibleUntil = operation.eligibleUntil
+  if (eligible === undefined) {
+    const { loadWebLicenseAccessSnapshot, isActiveWebLicenseSnapshot } = await import('@/lib/web-license/access')
+    const snapshot = await loadWebLicenseAccessSnapshot(service, operation.userId)
+    eligible = isActiveWebLicenseSnapshot(snapshot)
+    eligibleUntil = snapshot.activation?.expires_at
+  }
+  let plan = call.quotaPlan
+  if (operation.plan) {
+    try {
+      plan = await operation.plan()
+    } catch {
+      plan = []
+    }
+  }
+  const { data, error } = await service.rpc('ai_quota_open', {
+    p_user: operation.userId, p_key: operation.idempotencyKey,
+    p_kind: operation.kind ?? call.feature, p_plan: plan, p_legacy_active: eligible,
+    p_eligible_until: eligibleUntil ?? null, p_scope: billingScope() ?? {}
+  })
+  if (error || !data) throw gatewayUnavailable()
+  if (typeof data.id === 'string' && (data.state === 'open' || data.state === 'legacy')) {
+    return { id: data.id as string, metered: data.state === 'open' }
+  }
+  if (data.state === 'legacy') return null
+  const failure = quotaErrors[data.state]
+  if (!failure) throw gatewayUnavailable()
+  throw new GatewayError(failure[1], failure[0])
 }
 
 export async function trackAiCall(call: Call, run: (usage: AiUsage) => Promise<string>): Promise<string> {
@@ -166,13 +245,17 @@ export async function trackAiCall(call: Call, run: (usage: AiUsage) => Promise<s
     return run(usage)
   }
   if (!service) {
-    if (call.versionId) throw gatewayUnavailable()
+    if (!process.env.NODE_TEST_CONTEXT || call.versionId) throw gatewayUnavailable()
     return run(usage)
   }
   const fingerprint = createHash('sha256').update(JSON.stringify([
     call.endpoint, call.versionId ?? null, call.payload
   ])).digest('hex')
-  const { data, error } = await service.rpc('ai_begin_call', {
+  if (!operation.operations) operation.quota ??= openQuota(service, operation, call)
+  const lease = await operation.quota
+  const quotaId = lease?.metered ? lease.id : null
+  const { data, error } = await service.rpc(quotaId ? 'ai_quota_claim_call' : 'ai_begin_call', {
+    ...(quotaId ? { p_quota_operation: quotaId } : {}),
     p_user: operation.userId, p_feature: call.feature, p_operation: operation.operationId,
     p_key: operation.idempotencyKey, p_owner: operation.operations ? 'operations' : 'member',
     p_step: call.stage, p_retry: call.retry, p_fingerprint: fingerprint,
@@ -181,10 +264,10 @@ export async function trackAiCall(call: Call, run: (usage: AiUsage) => Promise<s
     p_input_limit: call.inputReservation, p_output_limit: call.outputLimit
   }).single()
   if (error || !data) {
-    if (!call.versionId && error && missingRpc(error)) return run(usage)
+    if (!quotaId && !call.versionId && error && missingRpc(error)) return run(usage)
     throw gatewayUnavailable()
   }
-  const claim = data as { call_id: string; fresh: boolean; same_input: boolean }
+  const claim = data as { call_id: string; fresh: boolean; same_input: boolean; needs_extra?: boolean }
   if (!claim.same_input) throw new GatewayError('此请求标识已用于不同模型输入。', 'ai_idempotency_conflict')
   if (!claim.fresh) {
     const cached = replay.get(claim.call_id)
@@ -207,7 +290,7 @@ export async function trackAiCall(call: Call, run: (usage: AiUsage) => Promise<s
     const { input, output, requiresReconciliation } = usageDetails(usage.raw)
     const params = {
       p_call: claim.call_id, p_status: usage.status, p_provider_id: usage.providerId, p_usage: usage.raw,
-      p_input_tokens: input, p_output_tokens: output, p_needs_extra: requiresReconciliation,
+      p_input_tokens: input, p_output_tokens: output, p_needs_extra: requiresReconciliation || Boolean(claim.needs_extra),
       p_dispatched: usage.dispatched
     }
     let finalized = false

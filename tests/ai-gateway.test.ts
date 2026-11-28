@@ -32,6 +32,9 @@ async function fixture(t: TestContext) {
   const drafts: DbParams[] = []
   const calls: Array<{ body: DbParams; authorization?: string; id?: string | string[] }> = []
   const resolutions: DbParams[] = []
+  const opens: DbParams[] = []
+  const closes: DbParams[] = []
+  let quotaStatus = 'legacy'
   let authorized = true
   let responseMode: 'stream' | 'missing' | 'retry' | 'echo' | 'invalid' | 'cancel' = 'stream'
   const server = createServer(async (request, response) => {
@@ -48,6 +51,13 @@ async function fixture(t: TestContext) {
       case '/rest/v1/rpc/ai_resolve_model':
         resolutions.push(body)
         return send([{ id: modelVersion, definition: { ...definition, endpoint: `${origin}/provider` }, encrypted_api_key: encrypted }])
+      case '/rest/v1/rpc/ai_quota_open':
+        opens.push(body)
+        return send({ state: quotaStatus, ...(quotaStatus === 'open' ? { id: 'metered-operation-1' } : {}) })
+      case '/rest/v1/rpc/ai_quota_close':
+        closes.push(body)
+        return send(null)
+      case '/rest/v1/rpc/ai_quota_claim_call':
       case '/rest/v1/rpc/ai_begin_call': {
         const key = JSON.stringify([body.p_user, body.p_feature, body.p_key, body.p_step, body.p_retry])
         let claim = claims.get(key)
@@ -121,7 +131,8 @@ async function fixture(t: TestContext) {
     Object.assign(process.env, oldEnv)
   })
   return {
-    admin, calls, drafts, starts, finishes, resolutions, origin, encrypted,
+    admin, calls, drafts, starts, finishes, resolutions, opens, closes, origin, encrypted,
+    setQuota: (status: string) => { quotaStatus = status },
     setMode: (mode: typeof responseMode) => { responseMode = mode },
     deny: () => { authorized = false },
     config: {
@@ -136,7 +147,7 @@ const input = [{ role: 'user' as const, content: 'Classroom evidence' }]
 const settings = { requestId: 'local-operation', maxTokens: 1000, stream: true, stage: 'score' }
 function memberRun<T>(origin: string, key: string, run: () => Promise<T>, actor = userId) {
   return withAiOperation({
-    userId: actor, request: new Request(origin, { headers: { 'Idempotency-Key': key } })
+    userId: actor, eligible: true, request: new Request(origin, { headers: { 'Idempotency-Key': key } })
   }, run)
 }
 
@@ -231,7 +242,7 @@ test('cancelling after dispatch records a cancelled supplier attempt', async (t)
   const f = await fixture(t)
   f.setMode('cancel')
   const controller = new AbortController()
-  const run = withAiOperation({ userId, request: new Request(f.origin, { signal: controller.signal }) },
+  const run = withAiOperation({ userId, eligible: true, request: new Request(f.origin, { signal: controller.signal }) },
     () => executeAI(f.config, input, settings))
   while (f.calls.length === 0) await new Promise<void>((resolve) => setTimeout(resolve, 5))
   controller.abort()
@@ -264,4 +275,23 @@ test('admin authorization precedes mutations and snapshots expose only masked cr
   assert.equal((await f.admin.GET(new Request(url))).status, 403)
   assert.equal((await post(draft)).status, 403)
   assert.equal(f.drafts.length, 1)
+})
+
+
+test('metered retries share one operation lease and rolling denial prevents provider dispatch', async (t) => {
+  const f = await fixture(t)
+  f.setQuota('rolling')
+  await assert.rejects(memberRun(f.origin, 'limited', () => executeAI(f.config, input, settings)), {
+    code: 'ai_member_rolling_limit'
+  })
+  assert.equal(f.calls.length, 0)
+  f.setQuota('open')
+  f.setMode('retry')
+  await memberRun(f.origin, 'allows-retry', () => executeAI(f.config, input, settings))
+  assert.equal(f.calls.length, 2)
+  assert.equal(f.opens.length, 2)
+  assert.equal(f.closes.length, 1)
+  assert.equal(f.closes[0].p_id, 'metered-operation-1')
+  assert.ok(f.starts.every((start) => start.p_quota_operation === 'metered-operation-1'))
+  assert.deepEqual(f.starts.map((start) => start.p_retry), [0, 1])
 })
