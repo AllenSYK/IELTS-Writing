@@ -5,3 +5,10 @@
 - 总控要求保存在 [MASTER-SPEC.md](MASTER-SPEC.md)，根目录 [AGENTS.md](../../AGENTS.md) 为每次开工提供入口。先建立进度、算法与数据协议索引，各模块实施时再更新相应规范和验收证据。
 - 从历史提交 `6760cc7351762f77b6757dc87db41f4c1c5c57ec` 恢复原版 [modern-web-guidance 技能说明](../../.agents/skills/modern-web-guidance/SKILL.md)，验证文件与 Git 中的原版逐字节一致。模块执行时通过技能内的命令检索和读取指南。历史提交也包含之前随技能保存的本地指南。
 - 总控落库提交只纳入本次新增文件。现有工作区的改动在当前分支继续保留，包括 Task 1 绘制组件和协议文件中的既有差异。后续模块需在修改外围前记录可复现的图表基线。
+
+## 2026-11-28 · 模块 00 审计
+
+- 独立记录 HEAD、开工工作树、远端 main、Vercel 线上部署和数据库目录。图表指纹及跑分对应开工工作树。生产 CLI 部署 Git SHA 待确认。 [架构](ARCHITECTURE.md)
+- 既有 Task 1 变更保留。用真实 Next 写作页、回环 Supabase 固定输入和 Playwright 记录渲染，给后续外围变更提供可复跑视图。 [保护范围](TASK1-PROTECTION.md)
+- 数据库目录权限偏差 R01、迁移差异 R02、PDF 保护项 R03 随对应模块向后跟踪。R01 与 R02 优先于数据库相关发布。Local SQL 测试等待隔离环境，真实数据库写入和支付测试依总控范围。 [问题清单](ISSUES.md)
+- 题库只读汇总区分已发布和可见，低精度日期及缺图等待外部题库核对。兼容路由、旧测试、重复接口和图表回退问题留证待各模块处理。 [数据库基线](DATABASE-BASELINE.md) [模块依赖](MODULE-DEPENDENCIES.md)

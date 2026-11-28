@@ -1,0 +1,1056 @@
+{
+  "referenceCommit": "d0839299a55a3154f1035972bc32060e97642093",
+  "hashType": "git blob sha1",
+  "protectedAndSharedSource": [
+    {
+      "path": "components/task1/BarChartQuestion.tsx",
+      "head": "edb6c823ddff1d8106b121ad0f356ccaad4ba98c",
+      "worktree": "edb6c823ddff1d8106b121ad0f356ccaad4ba98c"
+    },
+    {
+      "path": "components/task1/LineChartQuestion.tsx",
+      "head": "2bb4c21cbafab844841d498019911349d1bddf4d",
+      "worktree": "2bb4c21cbafab844841d498019911349d1bddf4d"
+    },
+    {
+      "path": "components/task1/MapQuestion.tsx",
+      "head": "7ae323154374482d11c04f1bd7c70e4e990ad7a2",
+      "worktree": "7ae323154374482d11c04f1bd7c70e4e990ad7a2"
+    },
+    {
+      "path": "components/task1/MixedChartQuestion.tsx",
+      "head": "e919ed24c045e9af3fe481ddc1d1400a1c2020fd",
+      "worktree": "e919ed24c045e9af3fe481ddc1d1400a1c2020fd"
+    },
+    {
+      "path": "components/task1/PieChartQuestion.tsx",
+      "head": "2e96003baf0902366d9cbabced7f1fc334b80641",
+      "worktree": "17f5a2a033d7b57f46af7d9a7847ce707530152c"
+    },
+    {
+      "path": "components/task1/ProcessDiagramQuestion.tsx",
+      "head": "7bc37360831c03284b02cb4caa48b0ce022d47aa",
+      "worktree": "7bc37360831c03284b02cb4caa48b0ce022d47aa"
+    },
+    {
+      "path": "components/task1/TableQuestion.tsx",
+      "head": "90d06c5d4a942cbf1bda647b6ccea87cd40da288",
+      "worktree": "90d06c5d4a942cbf1bda647b6ccea87cd40da288"
+    },
+    {
+      "path": "components/task1/Task1Legend.tsx",
+      "head": "74e516262c8431a247cd82ef2a50199bf8195fd4",
+      "worktree": "74e516262c8431a247cd82ef2a50199bf8195fd4"
+    },
+    {
+      "path": "components/task1/Task1Visual.tsx",
+      "head": "d199c766a4c0ec0170895063d5c9af23d9dd76b5",
+      "worktree": "d199c766a4c0ec0170895063d5c9af23d9dd76b5"
+    },
+    {
+      "path": "components/task1/map/Map1968.tsx",
+      "head": "6fc792ade83532d93b42b2e8c4ad36b0dd889103",
+      "worktree": "6fc792ade83532d93b42b2e8c4ad36b0dd889103"
+    },
+    {
+      "path": "components/task1/map/MapElements.tsx",
+      "head": "8a4ed79f9be8c4622cb27c157e5d0eebd17c9962",
+      "worktree": "1649b9ace1b366e7dac611db0b539efedc2ec344"
+    },
+    {
+      "path": "components/task1/map/MapNowFuture.tsx",
+      "head": "dbc34eb44889a68dff995a51f9f871be2631ea41",
+      "worktree": "dbc34eb44889a68dff995a51f9f871be2631ea41"
+    },
+    {
+      "path": "components/task1/map/Task1MapVisual.tsx",
+      "head": "96366ef593ca0a14ac424d45f862658ffca232f4",
+      "worktree": "96366ef593ca0a14ac424d45f862658ffca232f4"
+    },
+    {
+      "path": "lib/ai-writing-question-bank.ts",
+      "head": null,
+      "worktree": "81ca8a8a91e4ee859baf143c0e37600c16fd1b95"
+    },
+    {
+      "path": "lib/ielts-questions.ts",
+      "head": "8669f2f3a217edf2d0204225145ed944d40388d4",
+      "worktree": "2b755f168894526561708ac1c5a842d7e118b491"
+    },
+    {
+      "path": "lib/past-paper-practice.ts",
+      "head": "bbb0e79f2eb22be133f58e8eaa6e3873229b95d8",
+      "worktree": "5887308b2a02cd72925d5f0ce98cbedb3d39655d"
+    },
+    {
+      "path": "lib/past-paper-readiness.ts",
+      "head": "fa93a5571f6d5cd0b5f989c063958e286940325c",
+      "worktree": "fa93a5571f6d5cd0b5f989c063958e286940325c"
+    },
+    {
+      "path": "lib/process-schema-v2.ts",
+      "head": "77475683361b7f0449134da617985abc8b282271",
+      "worktree": "77475683361b7f0449134da617985abc8b282271"
+    },
+    {
+      "path": "lib/task1-chart-schema.ts",
+      "head": "1ffee6c6d1b8f6ca4bf9331668db04341dfad2be",
+      "worktree": "dc53676433a1140ec6cb741009aa0ea6c94253b8"
+    },
+    {
+      "path": "lib/task1-fallback-questions.ts",
+      "head": "4394d44f21737a094940eda7737c17ac78dbd5d2",
+      "worktree": "4394d44f21737a094940eda7737c17ac78dbd5d2"
+    },
+    {
+      "path": "lib/uploaded-writing-task-ai.ts",
+      "head": "29f1f489b354618ea93914d10ed540255d0e3cc5",
+      "worktree": "29f1f489b354618ea93914d10ed540255d0e3cc5"
+    },
+    {
+      "path": "lib/uploaded-writing-task.ts",
+      "head": "44ceec26d91e8eed07cd7e9d1c9ba370980604c9",
+      "worktree": "44ceec26d91e8eed07cd7e9d1c9ba370980604c9"
+    },
+    {
+      "path": "lib/validators/mapSchema.ts",
+      "head": "81d473bb82fb3e0c732f0d12b852235f15b276ba",
+      "worktree": "81d473bb82fb3e0c732f0d12b852235f15b276ba"
+    },
+    {
+      "path": "lib/writing-options.ts",
+      "head": "cad0c9bbaaabed5d83509b226bbd95a6f637bece",
+      "worktree": "cad0c9bbaaabed5d83509b226bbd95a6f637bece"
+    },
+    {
+      "path": "lib/writing-prompt-generation.ts",
+      "head": "c9b0890e34993d998d186dcbf23ca50b8bdeb9f5",
+      "worktree": "6c19513dd16ddf048a44d66acd52b7d21ddf35f4"
+    },
+    {
+      "path": "lib/writing-question-generation.ts",
+      "head": "6a45e27e50629fa39cd4658905dc96d5397ada63",
+      "worktree": "0c9d72b0021e282a0256488347f9792dcebc293f"
+    },
+    {
+      "path": "lib/writing-session.ts",
+      "head": "193b48096706aabc0cce5bccf1d7737d8929a6b3",
+      "worktree": "34d6d817e23cc1baf8f776593753a57efa01b6f1"
+    },
+    {
+      "path": "public/ielts/task1-bar-energy.svg",
+      "head": "a92ab94160c6423ab46e815f8b0c960d53e3ba25",
+      "worktree": "a92ab94160c6423ab46e815f8b0c960d53e3ba25"
+    },
+    {
+      "path": "public/ielts/task1-line-remote-work.svg",
+      "head": "b33612ddb03012bd2c015d509ecd61bb56c2e850",
+      "worktree": "b33612ddb03012bd2c015d509ecd61bb56c2e850"
+    },
+    {
+      "path": "public/ielts/task1-map-harbour.svg",
+      "head": "9b9fc85cb5ccb09e7690fa371638870e484648f6",
+      "worktree": "9b9fc85cb5ccb09e7690fa371638870e484648f6"
+    },
+    {
+      "path": "public/ielts/task1-process-water.svg",
+      "head": "e35f1aa7bd34529e641679fecd406fcbe9c3ee36",
+      "worktree": "e35f1aa7bd34529e641679fecd406fcbe9c3ee36"
+    },
+    {
+      "path": "public/ielts/task1-table-commute.svg",
+      "head": "5dfa7602784ceeb3cad42e439bce52d3cc453e0d",
+      "worktree": "5dfa7602784ceeb3cad42e439bce52d3cc453e0d"
+    },
+    {
+      "path": "scripts/check-no-legacy-map.mjs",
+      "head": "f7a2f1e9b7e250d180365d4fba0ddcc6ff866a66",
+      "worktree": "f7a2f1e9b7e250d180365d4fba0ddcc6ff866a66"
+    },
+    {
+      "path": "supabase/migrations/20260630120000_clean_map_v1_data.sql",
+      "head": "42a3187de1c6e6a98380d4923ccc38cb1d917b30",
+      "worktree": "42a3187de1c6e6a98380d4923ccc38cb1d917b30"
+    }
+  ],
+  "integrationContext": [
+    {
+      "path": "app/globals.css",
+      "head": "de2da9bf28e39cb5dd868cd70e80ec6be211a61f",
+      "worktree": "3a4ea366e47085a9ff31b83cf8cf019b635f6af9"
+    },
+    {
+      "path": "app/styles/web-audit-refactor.css",
+      "head": "d5a98589c6f0496c442611e594364bd8cb5a1848",
+      "worktree": "6b6c50d6d44f3979603ed31f8dda099df5b7eb96"
+    },
+    {
+      "path": "app/styles/visual-consistency.css",
+      "head": null,
+      "worktree": "2de6ff69f2381d920eefd9a1e106379d6323c468"
+    },
+    {
+      "path": "app/write/[mode]/page.tsx",
+      "head": "cca83d0ea94bfda8e2162b77616479ab40846831",
+      "worktree": "72d4a09f97ca0b656e4e74d09f9c87aeac022f0e"
+    },
+    {
+      "path": "app/result/page.tsx",
+      "head": "104357996027f1be1e5d77070229d66f8c0b4b0f",
+      "worktree": "d8cc85b6d08e524fd30420a7ce31ab09edcce4cc"
+    },
+    {
+      "path": "app/api/ai/generate-prompt/route.ts",
+      "head": "fc36a0f3414f1073b742ae8adb4dff223ee11820",
+      "worktree": "19853d89121490c1cc5e9c3a4ce51f7cc90755cf"
+    },
+    {
+      "path": "app/api/ai/parse-uploaded-writing-task/route.ts",
+      "head": "e9d5c309b278c7c41af500e44ceed7ce78eacdc4",
+      "worktree": "e82aa574b8c2438f8936ddbee28696533eecd1f0"
+    },
+    {
+      "path": "app/api/user/writing-drafts/route.ts",
+      "head": "a979a3855567de2d462029df7b93c2174252b804",
+      "worktree": "bb2c092f45127410c2daeb103a1d3cd330046b5e"
+    },
+    {
+      "path": "app/api/user/writing-records/route.ts",
+      "head": "4d47f4be01a49804deabcf780bda20a898043643",
+      "worktree": "083094c7a3dffdca3facef07f262da5a1871b601"
+    },
+    {
+      "path": "package-lock.json",
+      "head": "8c76bde97e574c118fe98db68ff73aa1996719f7",
+      "worktree": "67aeacc24fa89f7437f0aa0fbea186885ee15f3f"
+    }
+  ],
+  "chartCss": [
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".exam-graph-frame",
+      "sha256": "3d1af4f354b9e1a7e325a48ee3a7298d2bf4ee5afa2c0533b84a0bf0c1ae2aab"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".exam-prompt-box,\n.exam-left-inner .exam-graph-frame",
+      "sha256": "72094bf961cf99cf5e2038510d100c7bde78bb517351b24420454c0f80f402fd"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".exam-prompt-box + .exam-graph-frame",
+      "sha256": "b4d62895875fb17ad06ac8d13885f7a6ab82a17eb7a358528607eeb155667895"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".exam-graph-frame img",
+      "sha256": "2c9d0bba5cf279767b0175bdf0b4c60b65cfac3c840afade59094bc6b356c9d3"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".exam-original-image .exam-graph-frame",
+      "sha256": "fc7671fb86bf10c37f9b86568e6c88a3b82f0e7881ef0d70b9939018ea1183e1"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-visual",
+      "sha256": "39c9f6980344da48263f46c96b79677e81d055ba378403094f09a5a68517d9b7"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-visual-scroll-shell",
+      "sha256": "9189854fc0d1131ae3db00a122e67857bf8cd1c950d531eba484a3c2a30653c5"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-visual-scroll-shell::before,\n.task1-visual-scroll-shell::after",
+      "sha256": "ae292072c5cbeda34286547ed972da0c0578f69ecdc29b3fbbbb1b6217ef7f02"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-visual-scroll-shell::before",
+      "sha256": "a94ec20cbc2b8b28da6122c337b4114f13c47c99fb8994de757da51eee81e38b"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-visual-scroll-shell::after",
+      "sha256": "2c51b97f87b2bcf18dadfc435aa5f42cf25b8fd844eb3b486f1c133223ba0098"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-visual-scroll-shell.can-scroll-left::before,\n.task1-visual-scroll-shell.can-scroll-right::after",
+      "sha256": "6de3461ba67815e04883a68092e6d0702e3b8e7595af3db8f6ca83bb225a80d6"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-visual-scroll-region",
+      "sha256": "55bfaeda09f727d5c4826dba6ef6afc1d3ace815d0646598501d6174fd876187"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-visual-scroll-region:focus-visible",
+      "sha256": "1caa5898d947f3951ce35bef2ca907d4724aaa612606cb270b171a9a8428860d"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-visual-scroll-region::-webkit-scrollbar",
+      "sha256": "f5a8d6e48b8469e00e830ada07ade6038e545926b680aa49d1c9429b4813b359"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-visual-scroll-region::-webkit-scrollbar-track",
+      "sha256": "4c2b55b7ea35333e69410f3edec785f8ad6e18838b03c6408cb6c6d1abe63201"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-visual-scroll-region::-webkit-scrollbar-thumb",
+      "sha256": "6de95e26663c133426e9e729101d7fae6df12355e82084c652db9181014da26c"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-visual-content",
+      "sha256": "ab5020c6ba6df5682ae3f6bcb81c36b6ff6d2c744ce17c75df5abd0b80715b8f"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-visual-content[data-renderer=\"line\"],\n.task1-visual-content[data-renderer=\"bar\"]",
+      "sha256": "193eecdc76232b667cefc9c4d162f696d8cd10b8fd887c7b0b20f4eaa2b8597c"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-visual-content[data-renderer=\"pie\"]",
+      "sha256": "b4e532aa8a186dedc3b257d4125239d81e3f75189adc317e5b206193115e29fa"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-visual-content[data-renderer=\"map\"],\n.task1-visual-content[data-renderer=\"process\"]",
+      "sha256": "36b8176131435c05d0831ded12adfec0a28c5d3de05f5a73faf7d60b7f76b8e3"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-visual-content[data-renderer=\"mixed\"]",
+      "sha256": "339b5f598f259ee0afc74fa2f33e6a675a49e9ae6cfb26dea4425ba273ba60b7"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-scroll-hint",
+      "sha256": "f9aca1e344350489716e79518be04b4e60a79e22415409e3c45a2788eb2f001a"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-chart-wrapper",
+      "sha256": "ca7b3fea6663ed57bc56a0345f9e4164cb58518fa34014d6290b042e89694af6"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-chart-heading",
+      "sha256": "24491d3a156021ad852144c18114bbc5bd63444bbedecdc6602189d4202d77fb"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-visual-content > .task1-chart-wrapper > .task1-chart-heading",
+      "sha256": "7934b3eae42acf2a319a4f8dbd3016008bf6a6451b3d7d3f7bd503eb8975dca7"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-mixed-grid",
+      "sha256": "611374a4ba2a9e34c06598f2103bfe1a785748a348ce8ddc938607bed19408cc"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-mixed-panel",
+      "sha256": "0596b452fd9847b3c245131a6d633e505cb0ce18a2c2b035c379c4b637a7e198"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".exam-left-inner .task1-visual-content > .task1-chart-wrapper > .task1-chart-heading,\n.exam-left-inner .task1-mixed-panel",
+      "sha256": "7286008305f61749b0bc07301080511f32b01b308ad91292baec5d53716f38f1"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-mixed-panel[data-chart-type=\"pie\"]",
+      "sha256": "531606e1296f918b8827746d692f2b5cdf9a03d501a0b6dbad14e4b27c155f7e"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-mixed-panel .task1-chart-wrapper",
+      "sha256": "61199b3d6b8831d985571cda579e70fde333632b167a4be537d84aa2bb06f9ba"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@container task-visuals (min-width: 900px)"
+      ],
+      "selector": ".task1-mixed-grid",
+      "sha256": "9ad14dc11adec0689061f94ab6bc5812b71fd0888033078d2a1c628a65871282"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@container task-visuals (min-width: 900px)"
+      ],
+      "selector": ".task1-mixed-panel",
+      "sha256": "2fb929dbe9d490621984e41a41d12c6b314ab4c1a57bebc1e1c4359629ddb60c"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-chart-title",
+      "sha256": "3c6028a9e088b1fe7de1a5bb9bd7a042cac80440fe9c506d41af1e0accab023b"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-chart-subtitle",
+      "sha256": "dbd387f41a410a5fb8f5d7df4755cf1806ff3e21cfc77127df96992632933082"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-cartesian-canvas",
+      "sha256": "54fc84736e0919ab27941adf1a832037190407e166b4bde385c3cfaa6e9cc0a8"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-axis-caption",
+      "sha256": "af81976d2837822044991b733a7f20fb833e0aec6198bb2fdf3c98308f5e798c"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-axis-caption-y",
+      "sha256": "cc5c7b78e50c8da662974d0ae843be00e9172d0fb443a72c80e16488eb0deb6c"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-axis-caption-x",
+      "sha256": "83e81c2a15951e9730e41df4064b633c1dbcbfaf6d271b8084d71074900e93cf"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-html-legend",
+      "sha256": "6010cd7e6b660414c44697550fa03141e52b062569bde7c46c55546bbb607641"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-html-legend-item",
+      "sha256": "0a3a3b0facd6e9ae1bb8907a07ffa54b3bd70c89f54dd03555d9daede821b67d"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-html-legend-swatch",
+      "sha256": "821fc4c3351b679124a5869e94feba14ae8f777c32cc408651715e59c7546122"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-html-legend-label",
+      "sha256": "84e8136c6d6678b4b03a80842ba99bbef756e0bac64ccac01450f322a9a6649b"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-html-legend-value",
+      "sha256": "d73cb4e98c5996d706c9f52c5c349936401d0b95ea06443f15259b757c60f86d"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-pie-layout",
+      "sha256": "2788f91bb79dfa3e00c430e02b6d8491d193aa541bd74b35c2b4d49a1ad5c2f1"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-chart-wrapper[data-chart-type=\"pie\"]",
+      "sha256": "328b092926bf62e7cea0beda5cc770e68c725ec70adc0957d4d2b0b1e7d975b7"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-pie-canvas",
+      "sha256": "01effe8d836e622be68cdb1db773b6d6fc34fb5214bc07f49697526b4f823040"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-pie-legend",
+      "sha256": "812f09ff48ccde9f33b662d16f62b6dfbbab1f4c6143184f33e92defbc55fd29"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@container task-pie (min-width: 560px)"
+      ],
+      "selector": ".task1-pie-layout",
+      "sha256": "b6b210be777ab295141476ef60d1682ebf857680ba33413e2afe6f0c363fc143"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@container task-pie (min-width: 560px)"
+      ],
+      "selector": ".task1-pie-legend",
+      "sha256": "1625d2d26b0e83f91fb01f95402730cbe67068f0c38f0304bfd64a0826446b60"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-chart-source",
+      "sha256": "8c6314d7efe8a4598031fad5e940e5f511b45c818dfe3c2e4ba0e25825e26775"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-chart-empty",
+      "sha256": "5c9a5c122d33168270f9be416755824e950e876db552dceaca132e3b04ea8f27"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-chart-error",
+      "sha256": "dcf4a3381a73dc8ad9f58e7a1d43037b5e8881d446c7ead1a0e902d04cf09d1d"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-chart-error-icon",
+      "sha256": "b8a8ac3c4d764238a489ade59a9bebda53396a862c418cf92a9d14fafbd15e93"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-chart-error-title",
+      "sha256": "5c50cba37f93d945077ecbce75f6a72aca280e61ac0678ffd5efe4de3456059e"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-chart-error-message",
+      "sha256": "e9426f33239178855269dcb1d1fd56b2d43518acd3848dc57338b1bd05e566e2"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-visual-loading",
+      "sha256": "9e01303382ceee708f5e87dd490d2b9839b2f8a6c8fe24fef512c30927a5a742"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-table-container",
+      "sha256": "e643f80d7b107d8932b2de30fe297bd81a5a8fb82f297da3b4a661c18076583f"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-table",
+      "sha256": "956e3caa929052dccd636870847b0a76fad844cd35767faf2631548fec04dd4d"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-table th",
+      "sha256": "11cf53e16ebe1d0e485ffd9415d7a6e83bad6e2fff9e5bf21ee89a0d16b2f86a"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-table td",
+      "sha256": "7840c2f8d4de295cb99eb2877f7e043641b7912770e813819d1e6ec4c057f7ca"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-table tr:hover td",
+      "sha256": "007d81fde85e07cd3f4bc2465c92d723ab1140a7e61a0e271dfe9411126bc834"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-table-label",
+      "sha256": "0798e96571898db62074d803a0654c1ca2ffcfd703dc27ef219638f3fbc9d7a7"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-table-value",
+      "sha256": "edb1b038148bc1a61f2d0990eab0cf2e24621dc16148d5f462790a1074255d46"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-process-diagram",
+      "sha256": "f388aadf41539466eceb7a502bd6fd1f39b6e96bb2d2d156c45fdcec88d20cbe"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-process-diagram-title",
+      "sha256": "185de30ddfa80aec33a97e8f8a970a76ba74bc8c16ab4854374d4cc84a81ca1f"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-process-flow",
+      "sha256": "891285221ef7e2f5218bbb1f5c115df02cad7dd8779ff156e68d5ce427abd5c9"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-process-stage-wrapper",
+      "sha256": "7f399d85d05d2bf177db25e069cb84e18d7fbd797c533ae357f7b1d53393c029"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-process-stage-wrapper:last-child",
+      "sha256": "861978e880dd4b1841f743182c5aca06a91f03ba952a8f5f8a0c1646f832d5f1"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-process-stage",
+      "sha256": "25d83cf4547238e838a63bffddf7d16365a898625f8cb664702c14cd34963f21"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-process-stage:hover",
+      "sha256": "7343d1ef219ae50b909fb65b96cea51baf8faf37bcfea1d86f4050fa632ab14f"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-process-stage-icon",
+      "sha256": "15d850dd23e6ab7c2b264c9cd8f6f642c4b818c1b42a5b45c7a5aa1d57fab5cc"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-process-stage-icon svg",
+      "sha256": "cff65d425d1ce3a421a6a1477b9923928e4c2caaef7149f07bb784db0564fbff"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-process-stage-number",
+      "sha256": "e2ce3126ee37d8367079d84cb1bb65bae754ca211cb23c7acaa3e8b370b02b84"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-process-stage-label",
+      "sha256": "1349cf0f1873b9c14f7c48513bc1bcda33dc122e68d62167169a0764c3094f38"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-process-stage-desc",
+      "sha256": "2e856ae393a14e347da9aa778740206feb27ad565e5ae4d4b00a233265a6edb1"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-process-arrow",
+      "sha256": "0c37aff27293a1873d3ae5bae5704b5b8e9e31417fd51a14d1860dc9fd4a6d6f"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-process-arrow-svg",
+      "sha256": "7e66c912261739b8164188b223ec68e80b39eed27bcf10984eaf19920da428b4"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@media (max-width: 1000px) and (min-width: 901px)"
+      ],
+      "selector": ".task1-process-stage",
+      "sha256": "65535368731d5f5d472ba6a3ce15a05cfc7778c1e0131e98e3ee22684c11f5a6"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@media (max-width: 1000px) and (min-width: 901px)"
+      ],
+      "selector": ".task1-process-stage-icon",
+      "sha256": "611a119559654da2900a787820d9d48a99b5f0cba2b2dfbc2c1d43703101e9f7"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@media (max-width: 1000px) and (min-width: 901px)"
+      ],
+      "selector": ".task1-process-stage-label",
+      "sha256": "08dea1f01bdfb1754952a8a2e2c368108eb846b7d4e377c2d27dfd127e51c491"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@media (max-width: 1000px) and (min-width: 901px)"
+      ],
+      "selector": ".task1-process-stage-desc",
+      "sha256": "0572b10c7d8e423aefe07368310bd23130259e862d5c75815c38fbd9eee90ce4"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@media (max-width: 1000px) and (min-width: 901px)"
+      ],
+      "selector": ".task1-process-arrow",
+      "sha256": "30e80077870f25ca9af3bb875671b793071d163fbfcff2daf16acf825474c0a1"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@media (max-width: 900px)"
+      ],
+      "selector": ".task1-process-flow",
+      "sha256": "68d4525cfacba512914d038581d82c1f94ce2b5f017f4cd7d780ba0f16ad5aae"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@media (max-width: 900px)"
+      ],
+      "selector": ".task1-process-stage-wrapper",
+      "sha256": "e74014e526ea82f93b5e2bb1e0183b6cc7a01e936e517820cc3a88d6cd5158f2"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@media (max-width: 900px)"
+      ],
+      "selector": ".task1-process-stage-wrapper:nth-child(3) .task1-process-arrow,\n  .task1-process-stage-wrapper:nth-child(6) .task1-process-arrow",
+      "sha256": "06019a3d7bd9c944cc52fa28b09a00fba244d1ddf4971a707597569471a71567"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@media (max-width: 900px)"
+      ],
+      "selector": ".task1-process-stage",
+      "sha256": "3c49211ac4cffcb02a230ead80eb42ed8f4af248809dae59df5275ca63a3969f"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@media (max-width: 900px)"
+      ],
+      "selector": ".task1-process-arrow",
+      "sha256": "c4aa19e95e1a0aa74e4f7de1c27d2df6065ca688297d66bb495a11c8eeced5a7"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@media (max-width: 580px)"
+      ],
+      "selector": ".task1-process-flow",
+      "sha256": "969b969a1a0cbda71cc8936d652a6a05931982c3a3d58dbe159db34ffed8d42d"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@media (max-width: 580px)"
+      ],
+      "selector": ".task1-process-stage-wrapper",
+      "sha256": "28be332484d9f0f37619c93f7769610ea01570d7841c66c35b69f74bce126f92"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@media (max-width: 580px)"
+      ],
+      "selector": ".task1-process-stage",
+      "sha256": "53cc9a99c60dd9a50b3a5e807c137d1b67f1eba8743db5197a4ca65ee4f2cfc4"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@media (max-width: 580px)"
+      ],
+      "selector": ".task1-process-arrow",
+      "sha256": "54a89dae793814821901a5882d7e40aa47f8809cf3a78fad1cdf288502715314"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@media (max-width: 580px)"
+      ],
+      "selector": ".task1-process-arrow-svg",
+      "sha256": "ec296c505bcec4186bd41e5d1c8313aee00d285a273a2cbf1f33d0fa359fa209"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-map-container",
+      "sha256": "577b727f398395599a9f42063f63f93081f75672379529abc245e9c0e7ba897e"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-map-panel",
+      "sha256": "1b5e7bd9af8d89953ece760f14998e2650aa6ca57294d79a61199d8c479837c0"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-map-panel-title",
+      "sha256": "e77ead40a9c3ef247f1b0ba3f6b460616671341317b628cf8a10376f3b165086"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-map-svg",
+      "sha256": "5aa366e6b1e43218ac804714f44cfa761398d5b0590e0dbf3dd131b76e06a8b5"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-map-arrow",
+      "sha256": "2ffd785566d3ee6f84e93f7e448cfa4b14caf45824119cd165ea9271bbbfc04e"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-map-legend",
+      "sha256": "5b0d9ddf56e93605f218c823c8b0dc7d9b81ba26490b1d865dfffe1b21816cef"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-map-legend-item",
+      "sha256": "93174e42d7a8c58d9e4a89b10f9215a181264190ad4033ba035b98b12b543152"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-map-legend-dot",
+      "sha256": "63a8cdd418ba359f6ffe6eab8715a830e0d7619658c76116643c670336879c35"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-map-legend-dot.added",
+      "sha256": "ce80b5ab26cd45b852132cc18389647691669d19dfeb622c74d22661b2272a92"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-map-legend-dot.removed",
+      "sha256": "94e104298b52e8ae43ec2184ffce8eec21b7e91735d0b1bfa3b5a51ff94a2670"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-map-visual",
+      "sha256": "9586e798a0838dea5073ec39ccd6673f224808c23c8110c8deb01712b1f89869"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-map-header",
+      "sha256": "a0ac6d89e707a4018b016314dd3a327289dfa11fa818c79eab12da1430d7f91d"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-map-title",
+      "sha256": "fc4245c6a98df9b3f1a2aeb834bec03c0daf0ce7068faabdb93a92cf74f70a6a"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-map-grid",
+      "sha256": "06517b305f8e9845ced2ec698e56a3a508cb19620cf3c6d8dc4358797e8708e8"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".map-panel",
+      "sha256": "8abc14963e680073169456ad0053296ac475844d90a2d6711f5c2d7d0d9e55c5"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".map-panel-title",
+      "sha256": "3de802e1591d3bf0063c85e3554803490bb68da37b5c84823353207b5618d99f"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".map-panel-content",
+      "sha256": "e895b2bf4b11483ae96fa0194b716c994d024ab996df29e07bceb278acf4fd1c"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".map-change-arrow",
+      "sha256": "d6117dd2d1d297ecb03e5cfd9d9db0604a7a5f951950abe34b6889a1bde7ccb8"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".map-legend",
+      "sha256": "a8da24e7813d9fa97d1c929c014ec10172c590c03ec7148221c37727e7dbae12"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".map-legend-item",
+      "sha256": "ffdefd93ef6b93d9b8411a523f65a84e526d9a968f76c4d8e9f498c4116c1ff0"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".map-legend-line",
+      "sha256": "eafdc3bd674cc0bde9f66b447a0c6270ea3be3d73277e36f786c184f377fca2f"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".map-legend-line.solid",
+      "sha256": "bef5d3fe98127a369f470a0cf23436fba21c20c4e9ec4a67ea17d7b0dbe16aa3"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".map-legend-line.dashed",
+      "sha256": "f55830baecc0c65de0fd78e62121a4d6f3c1b16aed2e0f0f871312c68bb7f813"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-map-legacy-notice",
+      "sha256": "afad074bf7988802072ca3a9c09f38818d1b2dbc2580ad08b0fef719fe9221be"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-map-legacy-icon",
+      "sha256": "a92156457c019e8315938d928240c1eefae6f1d115ce6e01766740264f6bc879"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-map-legacy-notice h4",
+      "sha256": "52395e2a7141128fa3ee4bf972bd5db4db3498a7b5a8c6d0d480f33869358e51"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-map-legacy-notice p",
+      "sha256": "164c497467861593e37f5445ee2fbd35672684d2af0a8f728e0571ef131af618"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-map-legacy-link",
+      "sha256": "60e89ace62596308494f344c58d99ce4f5a491d6d86ae64bcd5ec1385750c9d7"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-map-legacy-link:hover",
+      "sha256": "898a89e81682db84ca2a6194c48fb8d7880b75f66a97782934c81c3134081849"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [],
+      "selector": ".task1-map-legacy-hint",
+      "sha256": "45e9ab0ac2752c042fcdf17ee571b4a1b10543b2d79628af174c585b260a48a7"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@container task1-map (min-width: 42rem)"
+      ],
+      "selector": ".task1-map-grid",
+      "sha256": "bcaab96f9d14df9c3042f587328d471a94b38d0baeca60124c0a96462eb3d4ce"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@container task1-map (min-width: 42rem)"
+      ],
+      "selector": ".map-change-arrow",
+      "sha256": "93a09656f3fe5d8941b774129bc1d9b5ec18fa4cceffe79b0b28e4d5d63f9ad4"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@media (prefers-color-scheme: dark)"
+      ],
+      "selector": ".exam-graph-frame",
+      "sha256": "5dbc19e8682a01c4dbdc6af7f271937acda3c4c0c625ff031c2deab1d15c1f54"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@media (prefers-color-scheme: dark)"
+      ],
+      "selector": ".task1-visual-scroll-shell::before",
+      "sha256": "199aecbbc4aadf388b945f04b7b66483f382657c700e106f9f6f7dc5fb6e9ee7"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@media (prefers-color-scheme: dark)"
+      ],
+      "selector": ".task1-visual-scroll-shell::after",
+      "sha256": "2aa177e5c4ff0d45ac7477ff845fb95b6f6a014102eba29bc76d1a666745ed28"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@media (prefers-color-scheme: dark)"
+      ],
+      "selector": ".task1-table th",
+      "sha256": "e377b183fea56c1bbdd7251d6f98a51ca1aefa5fc13bfa1060ad9abf67ca1f1f"
+    },
+    {
+      "path": "app/globals.css",
+      "wrappers": [
+        "@media (prefers-color-scheme: dark)"
+      ],
+      "selector": ".task1-map-svg",
+      "sha256": "284e042353ee3041d77984e217654c7504b95656bec3e24989c5407a5c5a9b92"
+    }
+  ]
+}

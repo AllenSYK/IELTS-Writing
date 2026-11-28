@@ -1,0 +1,3124 @@
+{
+  "measuredOn": "2026-11-28",
+  "catalog": [
+    {
+      "name": "admin_audit_logs",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "admin_user_id uuid NOT NULL",
+        "action text NOT NULL",
+        "resource_type text NOT NULL",
+        "resource_id text",
+        "request_id text",
+        "result text NOT NULL DEFAULT 'success'::text",
+        "changed_fields jsonb",
+        "error_message text",
+        "ip_hash text",
+        "user_agent_summary text",
+        "metadata jsonb NOT NULL DEFAULT '{}'::jsonb",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()"
+      ],
+      "constraints": [
+        "admin_audit_logs_admin_user_id_fkey FOREIGN KEY (admin_user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+        "admin_audit_logs_pkey PRIMARY KEY (id)",
+        "admin_audit_logs_result_check CHECK ((result = ANY (ARRAY['success'::text, 'failure'::text, 'partial'::text])))"
+      ],
+      "indexes": [
+        "admin_audit_logs_pkey CREATE UNIQUE INDEX admin_audit_logs_pkey ON public.admin_audit_logs USING btree (id)",
+        "idx_admin_audit_logs_action CREATE INDEX idx_admin_audit_logs_action ON public.admin_audit_logs USING btree (action)",
+        "idx_admin_audit_logs_admin_user_id CREATE INDEX idx_admin_audit_logs_admin_user_id ON public.admin_audit_logs USING btree (admin_user_id)",
+        "idx_admin_audit_logs_created_at CREATE INDEX idx_admin_audit_logs_created_at ON public.admin_audit_logs USING btree (created_at DESC)",
+        "idx_admin_audit_logs_request_id CREATE INDEX idx_admin_audit_logs_request_id ON public.admin_audit_logs USING btree (request_id)",
+        "idx_admin_audit_logs_resource_type CREATE INDEX idx_admin_audit_logs_resource_type ON public.admin_audit_logs USING btree (resource_type)"
+      ]
+    },
+    {
+      "name": "admin_settings",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id text NOT NULL",
+        "setting_key text NOT NULL",
+        "setting_value jsonb NOT NULL DEFAULT '{}'::jsonb",
+        "description text",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()",
+        "updated_at timestamp with time zone NOT NULL DEFAULT now()"
+      ],
+      "constraints": [
+        "admin_settings_pkey PRIMARY KEY (id)",
+        "admin_settings_setting_key_key UNIQUE (setting_key)"
+      ],
+      "indexes": [
+        "admin_settings_id_reconcile_uidx CREATE UNIQUE INDEX admin_settings_id_reconcile_uidx ON public.admin_settings USING btree (id)",
+        "admin_settings_pkey CREATE UNIQUE INDEX admin_settings_pkey ON public.admin_settings USING btree (id)",
+        "admin_settings_setting_key_key CREATE UNIQUE INDEX admin_settings_setting_key_key ON public.admin_settings USING btree (setting_key)",
+        "admin_settings_setting_key_reconcile_uidx CREATE UNIQUE INDEX admin_settings_setting_key_reconcile_uidx ON public.admin_settings USING btree (setting_key) WHERE (setting_key IS NOT NULL)"
+      ]
+    },
+    {
+      "name": "ai_writing_question_usage",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "user_id uuid NOT NULL",
+        "question_id text NOT NULL",
+        "issued_at timestamp with time zone NOT NULL DEFAULT now()",
+        "completed_at timestamp with time zone"
+      ],
+      "constraints": [
+        "ai_writing_question_usage_pkey PRIMARY KEY (user_id, question_id)",
+        "ai_writing_question_usage_question_id_fkey FOREIGN KEY (question_id) REFERENCES ai_writing_questions(id)",
+        "ai_writing_question_usage_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+      ],
+      "indexes": [
+        "ai_writing_question_usage_pkey CREATE UNIQUE INDEX ai_writing_question_usage_pkey ON public.ai_writing_question_usage USING btree (user_id, question_id)"
+      ]
+    },
+    {
+      "name": "ai_writing_questions",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id text NOT NULL",
+        "task_type text NOT NULL",
+        "question_type text NOT NULL",
+        "selection_tag text",
+        "question jsonb NOT NULL",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()"
+      ],
+      "constraints": [
+        "ai_writing_questions_id_check CHECK ((id ~ '^AI-T[12]-[0-9a-f]{64}$'::text))",
+        "ai_writing_questions_pkey PRIMARY KEY (id)",
+        "ai_writing_questions_question_check CHECK ((jsonb_typeof(question) = 'object'::text))",
+        "ai_writing_questions_task_type_check CHECK ((task_type = ANY (ARRAY['task1'::text, 'task2'::text])))"
+      ],
+      "indexes": [
+        "ai_writing_questions_by_type CREATE INDEX ai_writing_questions_by_type ON public.ai_writing_questions USING btree (task_type, question_type, selection_tag, id)",
+        "ai_writing_questions_pkey CREATE UNIQUE INDEX ai_writing_questions_pkey ON public.ai_writing_questions USING btree (id)"
+      ]
+    },
+    {
+      "name": "app_releases",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "version text NOT NULL",
+        "channel text NOT NULL DEFAULT 'stable'::text",
+        "platform text NOT NULL",
+        "architecture text NOT NULL",
+        "download_url text",
+        "release_notes text",
+        "file_hash text",
+        "signature text",
+        "minimum_supported_version text",
+        "mandatory boolean NOT NULL DEFAULT false",
+        "published boolean NOT NULL DEFAULT false",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()",
+        "metadata_url text",
+        "sha512 text",
+        "file_size bigint",
+        "published_at timestamp with time zone",
+        "updated_at timestamp with time zone NOT NULL DEFAULT now()",
+        "check_count integer NOT NULL DEFAULT 0",
+        "download_count integer NOT NULL DEFAULT 0",
+        "status text NOT NULL DEFAULT 'draft'::text",
+        "storage_provider text",
+        "artifacts jsonb",
+        "failure_reason text"
+      ],
+      "constraints": [
+        "app_releases_channel_check CHECK ((channel = ANY (ARRAY['stable'::text, 'beta'::text])))",
+        "app_releases_check_count_check CHECK ((check_count >= 0))",
+        "app_releases_download_count_check CHECK ((download_count >= 0))",
+        "app_releases_file_size_check CHECK (((file_size IS NULL) OR (file_size >= 0)))",
+        "app_releases_pkey PRIMARY KEY (id)",
+        "app_releases_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'uploading'::text, 'failed'::text, 'published'::text])))",
+        "app_releases_version_channel_platform_architecture_key UNIQUE (version, channel, platform, architecture)"
+      ],
+      "indexes": [
+        "app_releases_pkey CREATE UNIQUE INDEX app_releases_pkey ON public.app_releases USING btree (id)",
+        "app_releases_version_channel_platform_architecture_key CREATE UNIQUE INDEX app_releases_version_channel_platform_architecture_key ON public.app_releases USING btree (version, channel, platform, architecture)",
+        "idx_app_releases_lookup CREATE INDEX idx_app_releases_lookup ON public.app_releases USING btree (channel, platform, architecture, published, created_at DESC)",
+        "idx_app_releases_published_at CREATE INDEX idx_app_releases_published_at ON public.app_releases USING btree (published_at DESC)",
+        "idx_app_releases_status_created_at CREATE INDEX idx_app_releases_status_created_at ON public.app_releases USING btree (status, created_at DESC)"
+      ]
+    },
+    {
+      "name": "draft_deletion_events",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "user_id uuid NOT NULL",
+        "draft_id text NOT NULL",
+        "draft_type text NOT NULL",
+        "deleted_at timestamp with time zone NOT NULL DEFAULT now()"
+      ],
+      "constraints": [
+        "draft_deletion_events_draft_type_check CHECK ((draft_type = ANY (ARRAY['task1'::text, 'task2'::text, 'mock'::text])))",
+        "draft_deletion_events_pkey PRIMARY KEY (id)",
+        "draft_deletion_events_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+      ],
+      "indexes": [
+        "draft_deletion_events_pkey CREATE UNIQUE INDEX draft_deletion_events_pkey ON public.draft_deletion_events USING btree (id)",
+        "idx_draft_deletion_events_user_deleted CREATE INDEX idx_draft_deletion_events_user_deleted ON public.draft_deletion_events USING btree (user_id, deleted_at DESC)",
+        "idx_draft_deletion_events_user_draft CREATE INDEX idx_draft_deletion_events_user_draft ON public.draft_deletion_events USING btree (user_id, draft_id)"
+      ]
+    },
+    {
+      "name": "email_verification_codes",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "email text NOT NULL",
+        "purpose text NOT NULL DEFAULT 'register'::text",
+        "code_hash text NOT NULL",
+        "expires_at timestamp with time zone NOT NULL",
+        "verified_at timestamp with time zone",
+        "consumed_at timestamp with time zone",
+        "attempts integer NOT NULL DEFAULT 0",
+        "registration_token_hash text",
+        "registration_token_expires_at timestamp with time zone",
+        "created_ip_hash text",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()",
+        "updated_at timestamp with time zone NOT NULL DEFAULT now()"
+      ],
+      "constraints": [
+        "email_verification_codes_attempts_check CHECK ((attempts >= 0))",
+        "email_verification_codes_pkey PRIMARY KEY (id)",
+        "email_verification_codes_purpose_check CHECK ((purpose = 'register'::text))"
+      ],
+      "indexes": [
+        "email_verification_codes_pkey CREATE UNIQUE INDEX email_verification_codes_pkey ON public.email_verification_codes USING btree (id)",
+        "idx_email_verification_codes_active CREATE INDEX idx_email_verification_codes_active ON public.email_verification_codes USING btree (email, purpose, expires_at) WHERE (consumed_at IS NULL)",
+        "idx_email_verification_codes_email_purpose_created CREATE INDEX idx_email_verification_codes_email_purpose_created ON public.email_verification_codes USING btree (email, purpose, created_at DESC)",
+        "idx_email_verification_codes_expires CREATE INDEX idx_email_verification_codes_expires ON public.email_verification_codes USING btree (expires_at)",
+        "idx_email_verification_codes_token CREATE INDEX idx_email_verification_codes_token ON public.email_verification_codes USING btree (registration_token_hash) WHERE (registration_token_hash IS NOT NULL)"
+      ]
+    },
+    {
+      "name": "exam_import_batches",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "raw_text text NOT NULL",
+        "default_year integer",
+        "default_region text",
+        "default_mode text DEFAULT 'unknown'::text",
+        "ai_model text",
+        "ai_result jsonb",
+        "status text NOT NULL DEFAULT 'pending'::text",
+        "sets_created integer NOT NULL DEFAULT 0",
+        "questions_created integer NOT NULL DEFAULT 0",
+        "error_message text",
+        "created_by uuid NOT NULL",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()",
+        "updated_at timestamp with time zone NOT NULL DEFAULT now()"
+      ],
+      "constraints": [
+        "exam_import_batches_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE CASCADE",
+        "exam_import_batches_default_mode_check CHECK ((default_mode = ANY (ARRAY['computer'::text, 'paper'::text, 'unknown'::text])))",
+        "exam_import_batches_pkey PRIMARY KEY (id)",
+        "exam_import_batches_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'analyzing'::text, 'completed'::text, 'failed'::text])))"
+      ],
+      "indexes": [
+        "exam_import_batches_pkey CREATE UNIQUE INDEX exam_import_batches_pkey ON public.exam_import_batches USING btree (id)"
+      ]
+    },
+    {
+      "name": "exam_writing_sets",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "exam_date date",
+        "exam_session text DEFAULT 'unknown'::text",
+        "exam_time_local time without time zone",
+        "exam_timezone text",
+        "exam_mode text NOT NULL DEFAULT 'unknown'::text",
+        "exam_country text",
+        "exam_region text",
+        "exam_city text",
+        "venue_note text",
+        "source_type text NOT NULL DEFAULT 'recalled'::text",
+        "source_reference text",
+        "reliability text NOT NULL DEFAULT 'single_report'::text",
+        "status text NOT NULL DEFAULT 'draft'::text",
+        "created_by uuid NOT NULL",
+        "reviewed_by uuid",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()",
+        "updated_at timestamp with time zone NOT NULL DEFAULT now()",
+        "published_at timestamp with time zone"
+      ],
+      "constraints": [
+        "exam_writing_sets_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE CASCADE",
+        "exam_writing_sets_exam_mode_check CHECK ((exam_mode = ANY (ARRAY['computer'::text, 'paper'::text, 'unknown'::text])))",
+        "exam_writing_sets_exam_session_check CHECK ((exam_session = ANY (ARRAY['morning'::text, 'afternoon'::text, 'evening'::text, 'unknown'::text])))",
+        "exam_writing_sets_pkey PRIMARY KEY (id)",
+        "exam_writing_sets_reliability_check CHECK ((reliability = ANY (ARRAY['confirmed'::text, 'multiple_reports'::text, 'single_report'::text, 'uncertain'::text])))",
+        "exam_writing_sets_reviewed_by_fkey FOREIGN KEY (reviewed_by) REFERENCES auth.users(id) ON DELETE SET NULL",
+        "exam_writing_sets_source_type_check CHECK ((source_type = ANY (ARRAY['official'::text, 'published_collection'::text, 'recalled'::text, 'curated'::text])))",
+        "exam_writing_sets_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'review_pending'::text, 'published'::text, 'archived'::text])))"
+      ],
+      "indexes": [
+        "exam_writing_sets_pkey CREATE UNIQUE INDEX exam_writing_sets_pkey ON public.exam_writing_sets USING btree (id)",
+        "idx_exam_writing_sets_date CREATE INDEX idx_exam_writing_sets_date ON public.exam_writing_sets USING btree (exam_date DESC, exam_session)",
+        "idx_exam_writing_sets_mode CREATE INDEX idx_exam_writing_sets_mode ON public.exam_writing_sets USING btree (exam_mode)",
+        "idx_exam_writing_sets_status CREATE INDEX idx_exam_writing_sets_status ON public.exam_writing_sets USING btree (status)"
+      ]
+    },
+    {
+      "name": "license_activations",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "license_id uuid NOT NULL",
+        "user_id uuid NOT NULL",
+        "email text NOT NULL",
+        "activated_at timestamp with time zone NOT NULL DEFAULT now()",
+        "expires_at timestamp with time zone NOT NULL",
+        "status text NOT NULL DEFAULT 'active'::text",
+        "last_used_at timestamp with time zone",
+        "revoked_at timestamp with time zone",
+        "revoked_reason text",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()"
+      ],
+      "constraints": [
+        "license_activations_license_id_fkey FOREIGN KEY (license_id) REFERENCES license_codes(id) ON DELETE CASCADE",
+        "license_activations_pkey PRIMARY KEY (id)",
+        "license_activations_status_check CHECK ((status = ANY (ARRAY['active'::text, 'expired'::text, 'revoked'::text, 'suspended'::text])))",
+        "license_activations_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+      ],
+      "indexes": [
+        "idx_license_activations_email CREATE INDEX idx_license_activations_email ON public.license_activations USING btree (email)",
+        "idx_license_activations_license_id CREATE INDEX idx_license_activations_license_id ON public.license_activations USING btree (license_id)",
+        "idx_license_activations_one_active_user CREATE UNIQUE INDEX idx_license_activations_one_active_user ON public.license_activations USING btree (user_id) WHERE (status = 'active'::text)",
+        "idx_license_activations_user_status CREATE INDEX idx_license_activations_user_status ON public.license_activations USING btree (user_id, status, expires_at DESC)",
+        "license_activations_id_reconcile_uidx CREATE UNIQUE INDEX license_activations_id_reconcile_uidx ON public.license_activations USING btree (id)",
+        "license_activations_pkey CREATE UNIQUE INDEX license_activations_pkey ON public.license_activations USING btree (id)"
+      ]
+    },
+    {
+      "name": "license_codes",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "code_hash text NOT NULL",
+        "code_prefix text NOT NULL",
+        "plan text NOT NULL DEFAULT 'standard'::text",
+        "duration_days integer NOT NULL",
+        "max_activations integer NOT NULL DEFAULT 1",
+        "activation_count integer NOT NULL DEFAULT 0",
+        "status text NOT NULL DEFAULT 'unused'::text",
+        "expires_at timestamp with time zone",
+        "created_by uuid",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()",
+        "updated_at timestamp with time zone NOT NULL DEFAULT now()",
+        "code_value text",
+        "note text"
+      ],
+      "constraints": [
+        "license_codes_activation_count_check CHECK ((activation_count >= 0))",
+        "license_codes_code_hash_key UNIQUE (code_hash)",
+        "license_codes_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL",
+        "license_codes_duration_days_check CHECK ((duration_days > 0))",
+        "license_codes_max_activations_check CHECK ((max_activations > 0))",
+        "license_codes_pkey PRIMARY KEY (id)",
+        "license_codes_status_check CHECK ((status = ANY (ARRAY['unused'::text, 'active'::text, 'exhausted'::text, 'disabled'::text, 'expired'::text, 'revoked'::text])))"
+      ],
+      "indexes": [
+        "idx_license_codes_expires_at CREATE INDEX idx_license_codes_expires_at ON public.license_codes USING btree (expires_at)",
+        "idx_license_codes_prefix CREATE INDEX idx_license_codes_prefix ON public.license_codes USING btree (code_prefix)",
+        "idx_license_codes_status CREATE INDEX idx_license_codes_status ON public.license_codes USING btree (status)",
+        "license_codes_code_hash_key CREATE UNIQUE INDEX license_codes_code_hash_key ON public.license_codes USING btree (code_hash)",
+        "license_codes_code_hash_reconcile_uidx CREATE UNIQUE INDEX license_codes_code_hash_reconcile_uidx ON public.license_codes USING btree (code_hash)",
+        "license_codes_id_reconcile_uidx CREATE UNIQUE INDEX license_codes_id_reconcile_uidx ON public.license_codes USING btree (id)",
+        "license_codes_pkey CREATE UNIQUE INDEX license_codes_pkey ON public.license_codes USING btree (id)"
+      ]
+    },
+    {
+      "name": "license_devices",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "license_id uuid NOT NULL",
+        "device_hash text NOT NULL",
+        "device_name text",
+        "operating_system text",
+        "app_version text",
+        "first_seen_at timestamp with time zone NOT NULL DEFAULT now()",
+        "last_seen_at timestamp with time zone NOT NULL DEFAULT now()",
+        "last_ip_hash text",
+        "status text NOT NULL DEFAULT 'active'::text",
+        "deactivated_at timestamp with time zone",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()",
+        "updated_at timestamp with time zone NOT NULL DEFAULT now()"
+      ],
+      "constraints": [
+        "license_devices_license_id_device_hash_key UNIQUE (license_id, device_hash)",
+        "license_devices_license_id_fkey FOREIGN KEY (license_id) REFERENCES license_keys(id) ON DELETE CASCADE",
+        "license_devices_pkey PRIMARY KEY (id)",
+        "license_devices_status_check CHECK ((status = ANY (ARRAY['active'::text, 'deactivated'::text, 'blocked'::text])))"
+      ],
+      "indexes": [
+        "idx_license_devices_hash CREATE INDEX idx_license_devices_hash ON public.license_devices USING btree (device_hash)",
+        "idx_license_devices_license_id CREATE INDEX idx_license_devices_license_id ON public.license_devices USING btree (license_id)",
+        "license_devices_license_id_device_hash_key CREATE UNIQUE INDEX license_devices_license_id_device_hash_key ON public.license_devices USING btree (license_id, device_hash)",
+        "license_devices_pkey CREATE UNIQUE INDEX license_devices_pkey ON public.license_devices USING btree (id)"
+      ]
+    },
+    {
+      "name": "license_events",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "license_id uuid",
+        "device_id uuid",
+        "event_type text NOT NULL",
+        "success boolean NOT NULL DEFAULT true",
+        "reason text",
+        "app_version text",
+        "metadata jsonb NOT NULL DEFAULT '{}'::jsonb",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()",
+        "actor text",
+        "ip_hash text"
+      ],
+      "constraints": [
+        "license_events_device_id_fkey FOREIGN KEY (device_id) REFERENCES license_devices(id) ON DELETE SET NULL",
+        "license_events_license_id_fkey FOREIGN KEY (license_id) REFERENCES license_keys(id) ON DELETE SET NULL",
+        "license_events_pkey PRIMARY KEY (id)"
+      ],
+      "indexes": [
+        "idx_license_events_license_id_created_at CREATE INDEX idx_license_events_license_id_created_at ON public.license_events USING btree (license_id, created_at DESC)",
+        "idx_license_events_type_created_at CREATE INDEX idx_license_events_type_created_at ON public.license_events USING btree (event_type, created_at DESC)",
+        "license_events_pkey CREATE UNIQUE INDEX license_events_pkey ON public.license_events USING btree (id)"
+      ]
+    },
+    {
+      "name": "license_keys",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "key_hash text NOT NULL",
+        "key_prefix text NOT NULL",
+        "key_last_four text NOT NULL",
+        "plan text NOT NULL DEFAULT 'standard'::text",
+        "status text NOT NULL DEFAULT 'unused'::text",
+        "duration_days integer",
+        "starts_on_first_activation boolean NOT NULL DEFAULT true",
+        "activated_at timestamp with time zone",
+        "expires_at timestamp with time zone",
+        "max_devices integer",
+        "max_activations integer",
+        "activation_count integer NOT NULL DEFAULT 0",
+        "auto_update_enabled boolean NOT NULL DEFAULT true",
+        "minimum_app_version text",
+        "maximum_app_version text",
+        "admin_note text",
+        "created_by uuid",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()",
+        "updated_at timestamp with time zone NOT NULL DEFAULT now()",
+        "revoked_at timestamp with time zone",
+        "note text",
+        "product_name text NOT NULL DEFAULT 'IELTS Writing'::text",
+        "internal_note text",
+        "allow_device_deactivation boolean NOT NULL DEFAULT true"
+      ],
+      "constraints": [
+        "license_keys_activation_count_check CHECK ((activation_count >= 0))",
+        "license_keys_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL",
+        "license_keys_duration_days_check CHECK (((duration_days IS NULL) OR (duration_days > 0)))",
+        "license_keys_key_hash_key UNIQUE (key_hash)",
+        "license_keys_max_activations_check CHECK (((max_activations IS NULL) OR (max_activations > 0)))",
+        "license_keys_max_devices_check CHECK (((max_devices IS NULL) OR (max_devices > 0)))",
+        "license_keys_pkey PRIMARY KEY (id)",
+        "license_keys_status_check CHECK ((status = ANY (ARRAY['unused'::text, 'active'::text, 'expired'::text, 'suspended'::text, 'revoked'::text, 'disabled'::text])))"
+      ],
+      "indexes": [
+        "idx_license_keys_created_at CREATE INDEX idx_license_keys_created_at ON public.license_keys USING btree (created_at DESC)",
+        "idx_license_keys_expires_at CREATE INDEX idx_license_keys_expires_at ON public.license_keys USING btree (expires_at)",
+        "idx_license_keys_product_plan CREATE INDEX idx_license_keys_product_plan ON public.license_keys USING btree (product_name, plan)",
+        "idx_license_keys_status CREATE INDEX idx_license_keys_status ON public.license_keys USING btree (status)",
+        "license_keys_key_hash_key CREATE UNIQUE INDEX license_keys_key_hash_key ON public.license_keys USING btree (key_hash)",
+        "license_keys_pkey CREATE UNIQUE INDEX license_keys_pkey ON public.license_keys USING btree (id)"
+      ]
+    },
+    {
+      "name": "license_rate_limits",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "bucket text NOT NULL",
+        "subject_hash text NOT NULL",
+        "count integer NOT NULL DEFAULT 1",
+        "window_started_at timestamp with time zone NOT NULL DEFAULT now()",
+        "updated_at timestamp with time zone NOT NULL DEFAULT now()"
+      ],
+      "constraints": [
+        "license_rate_limits_bucket_subject_hash_key UNIQUE (bucket, subject_hash)",
+        "license_rate_limits_pkey PRIMARY KEY (id)"
+      ],
+      "indexes": [
+        "idx_rate_limits_window CREATE INDEX idx_rate_limits_window ON public.license_rate_limits USING btree (bucket, subject_hash, window_started_at)",
+        "license_rate_limits_bucket_subject_hash_key CREATE UNIQUE INDEX license_rate_limits_bucket_subject_hash_key ON public.license_rate_limits USING btree (bucket, subject_hash)",
+        "license_rate_limits_pkey CREATE UNIQUE INDEX license_rate_limits_pkey ON public.license_rate_limits USING btree (id)"
+      ]
+    },
+    {
+      "name": "membership_entitlements",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "user_id uuid NOT NULL",
+        "source text NOT NULL",
+        "plan text NOT NULL DEFAULT 'standard'::text",
+        "starts_at timestamp with time zone NOT NULL DEFAULT now()",
+        "expires_at timestamp with time zone NOT NULL",
+        "status text NOT NULL DEFAULT 'active'::text",
+        "duration_days integer",
+        "reason text NOT NULL",
+        "granted_by uuid",
+        "request_id uuid",
+        "legacy_activation_id uuid",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()",
+        "last_used_at timestamp with time zone",
+        "grant_kind text"
+      ],
+      "constraints": [
+        "membership_entitlements_check CHECK ((expires_at > starts_at))",
+        "membership_entitlements_check1 CHECK ((((source = 'admin'::text) AND (request_id IS NOT NULL) AND (duration_days IS NOT NULL)) OR ((source = 'migration'::text) AND (legacy_activation_id IS NOT NULL))))",
+        "membership_entitlements_check2 CHECK (((grant_kind IS NULL) OR ((source = 'admin'::text) AND (grant_kind = ANY (ARRAY['manual'::text, 'gift'::text])))))",
+        "membership_entitlements_duration_days_check CHECK (((duration_days >= 1) AND (duration_days <= 3650)))",
+        "membership_entitlements_granted_by_fkey FOREIGN KEY (granted_by) REFERENCES auth.users(id) ON DELETE SET NULL",
+        "membership_entitlements_legacy_activation_id_fkey FOREIGN KEY (legacy_activation_id) REFERENCES license_activations(id)",
+        "membership_entitlements_legacy_activation_id_key UNIQUE (legacy_activation_id)",
+        "membership_entitlements_pkey PRIMARY KEY (id)",
+        "membership_entitlements_reason_check CHECK (((length(btrim(reason)) >= 2) AND (length(btrim(reason)) <= 500)))",
+        "membership_entitlements_request_id_key UNIQUE (request_id)",
+        "membership_entitlements_source_check CHECK ((source = ANY (ARRAY['admin'::text, 'migration'::text])))",
+        "membership_entitlements_status_check CHECK ((status = ANY (ARRAY['active'::text, 'revoked'::text])))",
+        "membership_entitlements_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+      ],
+      "indexes": [
+        "membership_entitlements_access_idx CREATE INDEX membership_entitlements_access_idx ON public.membership_entitlements USING btree (user_id, expires_at DESC)",
+        "membership_entitlements_created_idx CREATE INDEX membership_entitlements_created_idx ON public.membership_entitlements USING btree (created_at DESC, id)",
+        "membership_entitlements_granted_by_idx CREATE INDEX membership_entitlements_granted_by_idx ON public.membership_entitlements USING btree (granted_by)",
+        "membership_entitlements_legacy_activation_id_key CREATE UNIQUE INDEX membership_entitlements_legacy_activation_id_key ON public.membership_entitlements USING btree (legacy_activation_id)",
+        "membership_entitlements_pkey CREATE UNIQUE INDEX membership_entitlements_pkey ON public.membership_entitlements USING btree (id)",
+        "membership_entitlements_request_id_key CREATE UNIQUE INDEX membership_entitlements_request_id_key ON public.membership_entitlements USING btree (request_id)"
+      ]
+    },
+    {
+      "name": "password_recovery_requests",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "request_id uuid NOT NULL",
+        "email_hash text NOT NULL",
+        "ip_hash text",
+        "purpose text NOT NULL DEFAULT 'password_recovery'::text",
+        "status text NOT NULL DEFAULT 'accepted'::text",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()"
+      ],
+      "constraints": [
+        "password_recovery_requests_email_hash_check CHECK ((length(email_hash) = 64))",
+        "password_recovery_requests_ip_hash_check CHECK (((ip_hash IS NULL) OR (length(ip_hash) = 64)))",
+        "password_recovery_requests_pkey PRIMARY KEY (id)",
+        "password_recovery_requests_purpose_check CHECK ((purpose = 'password_recovery'::text))",
+        "password_recovery_requests_request_id_key UNIQUE (request_id)",
+        "password_recovery_requests_status_check CHECK ((status = ANY (ARRAY['accepted'::text, 'completed'::text, 'failed'::text])))"
+      ],
+      "indexes": [
+        "idx_password_recovery_requests_created CREATE INDEX idx_password_recovery_requests_created ON public.password_recovery_requests USING btree (created_at)",
+        "idx_password_recovery_requests_email_created CREATE INDEX idx_password_recovery_requests_email_created ON public.password_recovery_requests USING btree (email_hash, created_at DESC)",
+        "idx_password_recovery_requests_ip_created CREATE INDEX idx_password_recovery_requests_ip_created ON public.password_recovery_requests USING btree (ip_hash, created_at DESC) WHERE (ip_hash IS NOT NULL)",
+        "idx_password_recovery_requests_purpose_created CREATE INDEX idx_password_recovery_requests_purpose_created ON public.password_recovery_requests USING btree (purpose, created_at DESC)",
+        "password_recovery_requests_pkey CREATE UNIQUE INDEX password_recovery_requests_pkey ON public.password_recovery_requests USING btree (id)",
+        "password_recovery_requests_request_id_key CREATE UNIQUE INDEX password_recovery_requests_request_id_key ON public.password_recovery_requests USING btree (request_id)"
+      ]
+    },
+    {
+      "name": "past_paper_questions",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "status text NOT NULL DEFAULT 'draft'::text",
+        "task_type text NOT NULL",
+        "title text NOT NULL DEFAULT ''::text",
+        "question_text text NOT NULL DEFAULT ''::text",
+        "summary text NOT NULL DEFAULT ''::text",
+        "source_type text NOT NULL DEFAULT 'curated'::text",
+        "source_name text",
+        "source_year integer",
+        "source_reference text",
+        "frequency_level text NOT NULL DEFAULT 'normal'::text",
+        "frequency_source text NOT NULL DEFAULT 'admin'::text",
+        "difficulty text",
+        "task1_visual_types jsonb",
+        "task1_visual_data jsonb",
+        "task2_question_type text",
+        "topics text[] NOT NULL DEFAULT '{}'::text[]",
+        "keywords text[] NOT NULL DEFAULT '{}'::text[]",
+        "source_image_path text",
+        "show_source_image boolean NOT NULL DEFAULT false",
+        "ai_analysis jsonb",
+        "ai_model text",
+        "ai_analyzed_at timestamp with time zone",
+        "reviewed_by uuid",
+        "reviewed_at timestamp with time zone",
+        "published_at timestamp with time zone",
+        "created_by uuid NOT NULL",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()",
+        "updated_at timestamp with time zone NOT NULL DEFAULT now()",
+        "exam_writing_set_id uuid",
+        "exam_date date",
+        "exam_session text DEFAULT 'unknown'::text",
+        "exam_time_local time without time zone",
+        "exam_timezone text",
+        "exam_mode text DEFAULT 'unknown'::text",
+        "exam_country text",
+        "exam_region text",
+        "exam_city text",
+        "venue_note text",
+        "completeness text DEFAULT 'complete'::text",
+        "missing_fields jsonb NOT NULL DEFAULT '[]'::jsonb",
+        "uncertainties jsonb NOT NULL DEFAULT '[]'::jsonb",
+        "primary_topic text",
+        "secondary_topics text[] NOT NULL DEFAULT '{}'::text[]",
+        "classification_status text NOT NULL DEFAULT 'unclassified'::text",
+        "classification_sources jsonb NOT NULL DEFAULT '{}'::jsonb",
+        "ai_classified_at timestamp with time zone",
+        "ai_classified_model text",
+        "ai_classification_confidence numeric(3,2)",
+        "ai_classification_version integer NOT NULL DEFAULT 0",
+        "is_visible boolean NOT NULL DEFAULT true",
+        "display_published_at timestamp with time zone",
+        "exam_session_label text",
+        "exam_session_source text NOT NULL DEFAULT 'unknown'::text",
+        "appearance_frequency text",
+        "frequency_score integer",
+        "random_sort_key bigint"
+      ],
+      "constraints": [
+        "past_paper_questions_appearance_frequency_check CHECK (((appearance_frequency IS NULL) OR (appearance_frequency = ANY (ARRAY['low'::text, 'medium'::text, 'high'::text, 'popular'::text]))))",
+        "past_paper_questions_classification_status_check CHECK ((classification_status = ANY (ARRAY['unclassified'::text, 'ai_classified'::text, 'admin_confirmed'::text, 'partial'::text, 'failed'::text])))",
+        "past_paper_questions_completeness_check CHECK ((completeness = ANY (ARRAY['complete'::text, 'mostly_complete'::text, 'partial'::text, 'summary_only'::text, 'missing'::text])))",
+        "past_paper_questions_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE CASCADE",
+        "past_paper_questions_difficulty_check CHECK (((difficulty = ANY (ARRAY['easy'::text, 'medium'::text, 'hard'::text])) OR (difficulty IS NULL)))",
+        "past_paper_questions_exam_mode_check CHECK ((exam_mode = ANY (ARRAY['computer'::text, 'paper'::text, 'unknown'::text])))",
+        "past_paper_questions_exam_session_check CHECK ((exam_session = ANY (ARRAY['morning'::text, 'afternoon'::text, 'evening'::text, 'unknown'::text])))",
+        "past_paper_questions_exam_session_source_check CHECK ((exam_session_source = ANY (ARRAY['official'::text, 'verified'::text, 'user_submitted'::text, 'synthetic'::text, 'unknown'::text])))",
+        "past_paper_questions_exam_writing_set_id_fkey FOREIGN KEY (exam_writing_set_id) REFERENCES exam_writing_sets(id) ON DELETE SET NULL",
+        "past_paper_questions_frequency_level_check CHECK ((frequency_level = ANY (ARRAY['high'::text, 'medium_high'::text, 'normal'::text, 'low'::text])))",
+        "past_paper_questions_frequency_score_check CHECK (((frequency_score IS NULL) OR ((frequency_score >= 0) AND (frequency_score <= 100))))",
+        "past_paper_questions_frequency_source_check CHECK ((frequency_source = ANY (ARRAY['admin'::text, 'ai_suggested'::text, 'imported'::text, 'unknown'::text, 'verified'::text, 'platform_estimate'::text, 'synthetic'::text])))",
+        "past_paper_questions_pkey PRIMARY KEY (id)",
+        "past_paper_questions_reviewed_by_fkey FOREIGN KEY (reviewed_by) REFERENCES auth.users(id) ON DELETE SET NULL",
+        "past_paper_questions_source_type_check CHECK ((source_type = ANY (ARRAY['official'::text, 'published_collection'::text, 'recalled'::text, 'curated'::text])))",
+        "past_paper_questions_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'analyzing'::text, 'review_pending'::text, 'published'::text, 'unpublished'::text, 'archived'::text, 'analysis_failed'::text])))",
+        "past_paper_questions_task_type_check CHECK ((task_type = ANY (ARRAY['task1_academic'::text, 'task1_general'::text, 'task2'::text, 'full_test'::text, 'unknown'::text])))"
+      ],
+      "indexes": [
+        "idx_past_paper_questions_classification CREATE INDEX idx_past_paper_questions_classification ON public.past_paper_questions USING btree (classification_status)",
+        "idx_past_paper_questions_completeness CREATE INDEX idx_past_paper_questions_completeness ON public.past_paper_questions USING btree (completeness)",
+        "idx_past_paper_questions_created CREATE INDEX idx_past_paper_questions_created ON public.past_paper_questions USING btree (created_at DESC)",
+        "idx_past_paper_questions_display_published CREATE INDEX idx_past_paper_questions_display_published ON public.past_paper_questions USING btree (display_published_at DESC) WHERE ((status = 'published'::text) AND (is_visible = true))",
+        "idx_past_paper_questions_exam_date CREATE INDEX idx_past_paper_questions_exam_date ON public.past_paper_questions USING btree (exam_date DESC, exam_session) WHERE (exam_date IS NOT NULL)",
+        "idx_past_paper_questions_exam_set CREATE INDEX idx_past_paper_questions_exam_set ON public.past_paper_questions USING btree (exam_writing_set_id) WHERE (exam_writing_set_id IS NOT NULL)",
+        "idx_past_paper_questions_frequency_score CREATE INDEX idx_past_paper_questions_frequency_score ON public.past_paper_questions USING btree (frequency_score DESC) WHERE ((status = 'published'::text) AND (is_visible = true))",
+        "idx_past_paper_questions_primary_topic CREATE INDEX idx_past_paper_questions_primary_topic ON public.past_paper_questions USING btree (primary_topic) WHERE (primary_topic IS NOT NULL)",
+        "idx_past_paper_questions_random_sort CREATE INDEX idx_past_paper_questions_random_sort ON public.past_paper_questions USING btree (random_sort_key) WHERE ((status = 'published'::text) AND (is_visible = true))",
+        "idx_past_paper_questions_source CREATE INDEX idx_past_paper_questions_source ON public.past_paper_questions USING btree (source_type, source_year)",
+        "idx_past_paper_questions_status CREATE INDEX idx_past_paper_questions_status ON public.past_paper_questions USING btree (status, task_type, frequency_level)",
+        "idx_past_paper_questions_topics CREATE INDEX idx_past_paper_questions_topics ON public.past_paper_questions USING gin (topics)",
+        "past_paper_questions_pkey CREATE UNIQUE INDEX past_paper_questions_pkey ON public.past_paper_questions USING btree (id)"
+      ]
+    },
+    {
+      "name": "privacy_consents",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "user_id uuid NOT NULL",
+        "consent_type text NOT NULL",
+        "policy_version text NOT NULL",
+        "consent_status text NOT NULL DEFAULT 'granted'::text",
+        "consented_at timestamp with time zone",
+        "withdrawn_at timestamp with time zone",
+        "source text NOT NULL DEFAULT 'web'::text",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()",
+        "updated_at timestamp with time zone NOT NULL DEFAULT now()"
+      ],
+      "constraints": [
+        "privacy_consents_pkey PRIMARY KEY (id)",
+        "privacy_consents_status_check CHECK ((consent_status = ANY (ARRAY['granted'::text, 'withdrawn'::text])))",
+        "privacy_consents_type_check CHECK ((consent_type = ANY (ARRAY['privacy_policy'::text, 'terms'::text, 'cross_border_transfer'::text, 'minor_guardian'::text])))",
+        "privacy_consents_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+      ],
+      "indexes": [
+        "idx_privacy_consents_active CREATE UNIQUE INDEX idx_privacy_consents_active ON public.privacy_consents USING btree (user_id, consent_type) WHERE (consent_status = 'granted'::text)",
+        "idx_privacy_consents_user_type CREATE INDEX idx_privacy_consents_user_type ON public.privacy_consents USING btree (user_id, consent_type, consent_status)",
+        "privacy_consents_pkey CREATE UNIQUE INDEX privacy_consents_pkey ON public.privacy_consents USING btree (id)"
+      ]
+    },
+    {
+      "name": "profiles",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL",
+        "email text",
+        "role text NOT NULL DEFAULT 'user'::text",
+        "license_status text NOT NULL DEFAULT 'inactive'::text",
+        "license_expires_at timestamp with time zone",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()",
+        "updated_at timestamp with time zone NOT NULL DEFAULT now()",
+        "phone text",
+        "display_name text",
+        "manual_average_score numeric(2,1)"
+      ],
+      "constraints": [
+        "profiles_display_name_length CHECK (((display_name IS NULL) OR ((char_length(TRIM(BOTH FROM display_name)) >= 1) AND (char_length(TRIM(BOTH FROM display_name)) <= 20))))",
+        "profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE",
+        "profiles_license_status_check CHECK ((license_status = ANY (ARRAY['inactive'::text, 'active'::text, 'expired'::text, 'suspended'::text])))",
+        "profiles_manual_average_score_valid CHECK (((manual_average_score IS NULL) OR ((manual_average_score >= (0)::numeric) AND (manual_average_score <= (9)::numeric) AND (mod((manual_average_score * (2)::numeric), (1)::numeric) = (0)::numeric))))",
+        "profiles_pkey PRIMARY KEY (id)",
+        "profiles_role_check CHECK ((role = ANY (ARRAY['user'::text, 'admin'::text])))"
+      ],
+      "indexes": [
+        "idx_profiles_license_status CREATE INDEX idx_profiles_license_status ON public.profiles USING btree (license_status, license_expires_at)",
+        "idx_profiles_phone_unique CREATE UNIQUE INDEX idx_profiles_phone_unique ON public.profiles USING btree (phone) WHERE (phone IS NOT NULL)",
+        "idx_profiles_role CREATE INDEX idx_profiles_role ON public.profiles USING btree (role)",
+        "profiles_id_reconcile_uidx CREATE UNIQUE INDEX profiles_id_reconcile_uidx ON public.profiles USING btree (id)",
+        "profiles_pkey CREATE UNIQUE INDEX profiles_pkey ON public.profiles USING btree (id)"
+      ]
+    },
+    {
+      "name": "rate_limits",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "key text NOT NULL",
+        "window_started_at timestamp with time zone NOT NULL",
+        "count integer NOT NULL DEFAULT 1"
+      ],
+      "constraints": [
+        "rate_limits_pkey PRIMARY KEY (key, window_started_at)"
+      ],
+      "indexes": [
+        "idx_rate_limits_key_window CREATE INDEX idx_rate_limits_key_window ON public.rate_limits USING btree (key, window_started_at DESC)",
+        "rate_limits_pkey CREATE UNIQUE INDEX rate_limits_pkey ON public.rate_limits USING btree (key, window_started_at)"
+      ]
+    },
+    {
+      "name": "runtime_flags",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "key text NOT NULL",
+        "enabled boolean NOT NULL DEFAULT false"
+      ],
+      "constraints": [
+        "runtime_flags_pkey PRIMARY KEY (key)"
+      ],
+      "indexes": [
+        "runtime_flags_pkey CREATE UNIQUE INDEX runtime_flags_pkey ON public.runtime_flags USING btree (key)"
+      ]
+    },
+    {
+      "name": "stripe_billing_customers",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "user_id uuid NOT NULL",
+        "stripe_account_id text NOT NULL",
+        "livemode boolean NOT NULL",
+        "stripe_customer_id text NOT NULL",
+        "checkout_request_id uuid",
+        "checkout_price_id text",
+        "checkout_session_id text",
+        "checkout_expires_at timestamp with time zone",
+        "checkout_consent_at timestamp with time zone",
+        "checkout_terms_version text",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()"
+      ],
+      "constraints": [
+        "stripe_billing_customers_pkey PRIMARY KEY (user_id, stripe_account_id, livemode)",
+        "stripe_billing_customers_stripe_customer_id_key UNIQUE (stripe_customer_id)",
+        "stripe_billing_customers_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+      ],
+      "indexes": [
+        "stripe_billing_customers_pkey CREATE UNIQUE INDEX stripe_billing_customers_pkey ON public.stripe_billing_customers USING btree (user_id, stripe_account_id, livemode)",
+        "stripe_billing_customers_stripe_customer_id_key CREATE UNIQUE INDEX stripe_billing_customers_stripe_customer_id_key ON public.stripe_billing_customers USING btree (stripe_customer_id)"
+      ]
+    },
+    {
+      "name": "stripe_billing_events",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "event_id text NOT NULL",
+        "event_type text NOT NULL",
+        "stripe_subscription_id text NOT NULL",
+        "processed_at timestamp with time zone NOT NULL DEFAULT now()"
+      ],
+      "constraints": [
+        "stripe_billing_events_pkey PRIMARY KEY (event_id)"
+      ],
+      "indexes": [
+        "stripe_billing_events_pkey CREATE UNIQUE INDEX stripe_billing_events_pkey ON public.stripe_billing_events USING btree (event_id)"
+      ]
+    },
+    {
+      "name": "stripe_billing_payments",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "checkout_session_id text NOT NULL",
+        "payment_intent_id text NOT NULL",
+        "stripe_customer_id text NOT NULL",
+        "user_id uuid NOT NULL",
+        "stripe_account_id text NOT NULL",
+        "livemode boolean NOT NULL",
+        "amount integer NOT NULL",
+        "currency text NOT NULL",
+        "paid_at timestamp with time zone NOT NULL DEFAULT now()",
+        "expires_at timestamp with time zone NOT NULL DEFAULT (now() + '30 days'::interval)",
+        "risk_hold boolean NOT NULL DEFAULT false",
+        "last_event_id text",
+        "last_event_type text",
+        "last_used_at timestamp with time zone"
+      ],
+      "constraints": [
+        "stripe_billing_payments_check CHECK ((expires_at = (paid_at + '30 days'::interval)))",
+        "stripe_billing_payments_check1 CHECK ((((currency = 'cny'::text) AND (amount = 1999)) OR ((currency = 'gbp'::text) AND (amount = 249))))",
+        "stripe_billing_payments_payment_intent_id_key UNIQUE (payment_intent_id)",
+        "stripe_billing_payments_pkey PRIMARY KEY (checkout_session_id)",
+        "stripe_billing_payments_stripe_customer_id_fkey FOREIGN KEY (stripe_customer_id) REFERENCES stripe_billing_customers(stripe_customer_id) ON DELETE CASCADE",
+        "stripe_billing_payments_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+      ],
+      "indexes": [
+        "stripe_billing_payments_access_idx CREATE INDEX stripe_billing_payments_access_idx ON public.stripe_billing_payments USING btree (user_id, stripe_account_id, livemode, expires_at DESC)",
+        "stripe_billing_payments_customer_idx CREATE INDEX stripe_billing_payments_customer_idx ON public.stripe_billing_payments USING btree (stripe_customer_id)",
+        "stripe_billing_payments_payment_intent_id_key CREATE UNIQUE INDEX stripe_billing_payments_payment_intent_id_key ON public.stripe_billing_payments USING btree (payment_intent_id)",
+        "stripe_billing_payments_pkey CREATE UNIQUE INDEX stripe_billing_payments_pkey ON public.stripe_billing_payments USING btree (checkout_session_id)"
+      ]
+    },
+    {
+      "name": "stripe_billing_subscriptions",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "stripe_subscription_id text NOT NULL",
+        "user_id uuid NOT NULL",
+        "stripe_customer_id text NOT NULL",
+        "stripe_account_id text NOT NULL",
+        "livemode boolean NOT NULL",
+        "price_id text NOT NULL",
+        "billing_interval text NOT NULL",
+        "status text NOT NULL",
+        "current_period_end timestamp with time zone",
+        "paid_through timestamp with time zone",
+        "cancel_at_period_end boolean NOT NULL DEFAULT false",
+        "risk_hold boolean NOT NULL DEFAULT false",
+        "created_at timestamp with time zone NOT NULL",
+        "observed_at timestamp with time zone NOT NULL",
+        "last_used_at timestamp with time zone",
+        "trial_start timestamp with time zone",
+        "trial_end timestamp with time zone",
+        "trial_offer text"
+      ],
+      "constraints": [
+        "stripe_billing_subscriptions_billing_interval_check CHECK ((billing_interval = ANY (ARRAY['month'::text, 'year'::text])))",
+        "stripe_billing_subscriptions_pkey PRIMARY KEY (stripe_subscription_id)",
+        "stripe_billing_subscriptions_status_check CHECK ((status = ANY (ARRAY['incomplete'::text, 'incomplete_expired'::text, 'trialing'::text, 'active'::text, 'past_due'::text, 'canceled'::text, 'unpaid'::text, 'paused'::text])))",
+        "stripe_billing_subscriptions_stripe_customer_id_fkey FOREIGN KEY (stripe_customer_id) REFERENCES stripe_billing_customers(stripe_customer_id) ON DELETE CASCADE",
+        "stripe_billing_subscriptions_trial_offer_check CHECK ((trial_offer = ANY (ARRAY['no_card'::text, 'card'::text])))",
+        "stripe_billing_subscriptions_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+      ],
+      "indexes": [
+        "stripe_billing_subscriptions_access_idx CREATE INDEX stripe_billing_subscriptions_access_idx ON public.stripe_billing_subscriptions USING btree (user_id, stripe_account_id, livemode, paid_through DESC)",
+        "stripe_billing_subscriptions_customer_idx CREATE INDEX stripe_billing_subscriptions_customer_idx ON public.stripe_billing_subscriptions USING btree (stripe_customer_id)",
+        "stripe_billing_subscriptions_pkey CREATE UNIQUE INDEX stripe_billing_subscriptions_pkey ON public.stripe_billing_subscriptions USING btree (stripe_subscription_id)",
+        "stripe_billing_subscriptions_trial_idx CREATE INDEX stripe_billing_subscriptions_trial_idx ON public.stripe_billing_subscriptions USING btree (user_id, stripe_account_id, livemode, trial_end) WHERE ((status = 'trialing'::text) AND (NOT risk_hold))"
+      ]
+    },
+    {
+      "name": "stripe_billing_trials",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "user_id uuid NOT NULL",
+        "stripe_account_id text NOT NULL",
+        "livemode boolean NOT NULL",
+        "stripe_customer_id text NOT NULL",
+        "request_id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "offer text NOT NULL",
+        "price_id text NOT NULL",
+        "reserved_at timestamp with time zone NOT NULL DEFAULT date_trunc('second'::text, now())",
+        "auto_renew_consent_at timestamp with time zone",
+        "stripe_subscription_id text",
+        "checkout_session_id text"
+      ],
+      "constraints": [
+        "stripe_billing_trials_check CHECK (((offer = 'card'::text) = (auto_renew_consent_at IS NOT NULL)))",
+        "stripe_billing_trials_checkout_session_id_key UNIQUE (checkout_session_id)",
+        "stripe_billing_trials_offer_check CHECK ((offer = ANY (ARRAY['no_card'::text, 'card'::text])))",
+        "stripe_billing_trials_pkey PRIMARY KEY (user_id, stripe_account_id, livemode)",
+        "stripe_billing_trials_request_id_key UNIQUE (request_id)",
+        "stripe_billing_trials_stripe_customer_id_fkey FOREIGN KEY (stripe_customer_id) REFERENCES stripe_billing_customers(stripe_customer_id) ON DELETE CASCADE",
+        "stripe_billing_trials_stripe_subscription_id_key UNIQUE (stripe_subscription_id)",
+        "stripe_billing_trials_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+      ],
+      "indexes": [
+        "stripe_billing_trials_checkout_session_id_key CREATE UNIQUE INDEX stripe_billing_trials_checkout_session_id_key ON public.stripe_billing_trials USING btree (checkout_session_id)",
+        "stripe_billing_trials_customer_idx CREATE INDEX stripe_billing_trials_customer_idx ON public.stripe_billing_trials USING btree (stripe_customer_id)",
+        "stripe_billing_trials_pkey CREATE UNIQUE INDEX stripe_billing_trials_pkey ON public.stripe_billing_trials USING btree (user_id, stripe_account_id, livemode)",
+        "stripe_billing_trials_request_id_key CREATE UNIQUE INDEX stripe_billing_trials_request_id_key ON public.stripe_billing_trials USING btree (request_id)",
+        "stripe_billing_trials_stripe_subscription_id_key CREATE UNIQUE INDEX stripe_billing_trials_stripe_subscription_id_key ON public.stripe_billing_trials USING btree (stripe_subscription_id)"
+      ]
+    },
+    {
+      "name": "study_plan_adjustment_transactions",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "user_id uuid NOT NULL",
+        "task_id uuid",
+        "type text NOT NULL",
+        "amount integer NOT NULL",
+        "reason text NOT NULL DEFAULT ''::text",
+        "idempotency_key text NOT NULL",
+        "balance_after integer NOT NULL",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()"
+      ],
+      "constraints": [
+        "study_plan_adj_txn_idempotency_unique UNIQUE (idempotency_key)",
+        "study_plan_adj_txn_type_check CHECK ((type = ANY (ARRAY['earn'::text, 'spend'::text, 'refund'::text, 'bonus'::text])))",
+        "study_plan_adjustment_transactions_pkey PRIMARY KEY (id)",
+        "study_plan_adjustment_transactions_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+      ],
+      "indexes": [
+        "idx_study_plan_adj_txn_user CREATE INDEX idx_study_plan_adj_txn_user ON public.study_plan_adjustment_transactions USING btree (user_id, created_at DESC)",
+        "study_plan_adj_txn_idempotency_unique CREATE UNIQUE INDEX study_plan_adj_txn_idempotency_unique ON public.study_plan_adjustment_transactions USING btree (idempotency_key)",
+        "study_plan_adjustment_transactions_pkey CREATE UNIQUE INDEX study_plan_adjustment_transactions_pkey ON public.study_plan_adjustment_transactions USING btree (id)"
+      ]
+    },
+    {
+      "name": "study_plan_adjustment_wallets",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "user_id uuid NOT NULL",
+        "balance integer NOT NULL DEFAULT 0",
+        "lifetime_earned integer NOT NULL DEFAULT 0",
+        "lifetime_spent integer NOT NULL DEFAULT 0",
+        "updated_at timestamp with time zone NOT NULL DEFAULT now()"
+      ],
+      "constraints": [
+        "study_plan_adjustment_wallets_pkey PRIMARY KEY (user_id)",
+        "study_plan_adjustment_wallets_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+      ],
+      "indexes": [
+        "study_plan_adjustment_wallets_pkey CREATE UNIQUE INDEX study_plan_adjustment_wallets_pkey ON public.study_plan_adjustment_wallets USING btree (user_id)"
+      ]
+    },
+    {
+      "name": "study_plan_generation_events",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "user_id uuid NOT NULL",
+        "plan_id uuid NOT NULL",
+        "generated_at timestamp with time zone NOT NULL DEFAULT now()",
+        "month_key text NOT NULL"
+      ],
+      "constraints": [
+        "study_plan_generation_events_pkey PRIMARY KEY (id)",
+        "study_plan_generation_events_plan_id_fkey FOREIGN KEY (plan_id) REFERENCES study_plans(id) ON DELETE CASCADE",
+        "study_plan_generation_events_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+      ],
+      "indexes": [
+        "idx_study_plan_gen_events_user_month CREATE INDEX idx_study_plan_gen_events_user_month ON public.study_plan_generation_events USING btree (user_id, month_key)",
+        "study_plan_generation_events_pkey CREATE UNIQUE INDEX study_plan_generation_events_pkey ON public.study_plan_generation_events USING btree (id)"
+      ]
+    },
+    {
+      "name": "study_plan_generation_jobs",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "user_id uuid NOT NULL",
+        "status text NOT NULL DEFAULT 'queued'::text",
+        "progress integer NOT NULL DEFAULT 0",
+        "current_step text",
+        "input_data jsonb NOT NULL DEFAULT '{}'::jsonb",
+        "result_plan_id uuid",
+        "error_code text",
+        "error_message text",
+        "attempt_count integer NOT NULL DEFAULT 1",
+        "started_at timestamp with time zone",
+        "completed_at timestamp with time zone",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()",
+        "updated_at timestamp with time zone NOT NULL DEFAULT now()",
+        "heartbeat_at timestamp with time zone",
+        "job_type text NOT NULL DEFAULT 'initial_generation'::text",
+        "source_plan_id uuid",
+        "failed_at timestamp with time zone",
+        "cancelled_at timestamp with time zone",
+        "stage text",
+        "message text"
+      ],
+      "constraints": [
+        "study_plan_generation_jobs_job_type_check CHECK ((job_type = ANY (ARRAY['initial_generation'::text, 'replan'::text, 'analysis_refresh'::text])))",
+        "study_plan_generation_jobs_pkey PRIMARY KEY (id)",
+        "study_plan_generation_jobs_progress_check CHECK (((progress >= 0) AND (progress <= 100)))",
+        "study_plan_generation_jobs_status_check CHECK ((status = ANY (ARRAY['queued'::text, 'running'::text, 'completed'::text, 'failed'::text, 'cancelled'::text, 'timed_out'::text])))",
+        "study_plan_generation_jobs_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+      ],
+      "indexes": [
+        "idx_study_plan_gen_jobs_active CREATE INDEX idx_study_plan_gen_jobs_active ON public.study_plan_generation_jobs USING btree (user_id, created_at DESC) WHERE (status = ANY (ARRAY['queued'::text, 'running'::text]))",
+        "idx_study_plan_gen_jobs_heartbeat CREATE INDEX idx_study_plan_gen_jobs_heartbeat ON public.study_plan_generation_jobs USING btree (heartbeat_at) WHERE (status = 'running'::text)",
+        "idx_study_plan_gen_jobs_user_created CREATE INDEX idx_study_plan_gen_jobs_user_created ON public.study_plan_generation_jobs USING btree (user_id, created_at DESC)",
+        "study_plan_generation_jobs_pkey CREATE UNIQUE INDEX study_plan_generation_jobs_pkey ON public.study_plan_generation_jobs USING btree (id)"
+      ]
+    },
+    {
+      "name": "study_plan_profiles",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "user_id uuid NOT NULL",
+        "overall_target numeric(2,1) NOT NULL DEFAULT 6.5",
+        "task1_target numeric(2,1) NOT NULL DEFAULT 6.0",
+        "task2_target numeric(2,1) NOT NULL DEFAULT 6.5",
+        "exam_date date",
+        "sessions_per_week integer NOT NULL DEFAULT 4",
+        "minutes_per_session integer NOT NULL DEFAULT 45",
+        "preferred_days integer[] NOT NULL DEFAULT '{}'::integer[]",
+        "include_full_tests boolean NOT NULL DEFAULT true",
+        "include_past_papers boolean NOT NULL DEFAULT true",
+        "task1_ratio numeric(3,2) NOT NULL DEFAULT 0.40",
+        "task2_ratio numeric(3,2) NOT NULL DEFAULT 0.60",
+        "prefer_weakness boolean NOT NULL DEFAULT true",
+        "weekend_extended boolean NOT NULL DEFAULT false",
+        "timezone text NOT NULL DEFAULT 'Asia/Shanghai'::text",
+        "updated_at timestamp with time zone NOT NULL DEFAULT now()",
+        "intensity text NOT NULL DEFAULT 'standard'::text",
+        "allow_timed_practice boolean NOT NULL DEFAULT true",
+        "current_level numeric(2,1)",
+        "question_bank_ratio integer NOT NULL DEFAULT 80",
+        "ai_generated_ratio integer NOT NULL DEFAULT 20",
+        "analysis_snapshot jsonb",
+        "analysis_updated_at timestamp with time zone",
+        "analysis_source_record_count integer DEFAULT 0",
+        "analysis_latest_record_at timestamp with time zone",
+        "analysis_refresh_job_id uuid",
+        "planner_options jsonb NOT NULL DEFAULT '{}'::jsonb"
+      ],
+      "constraints": [
+        "study_plan_profiles_intensity_check CHECK ((intensity = ANY (ARRAY['relaxed'::text, 'standard'::text, 'intensive'::text])))",
+        "study_plan_profiles_minutes_per_session_check CHECK (((minutes_per_session >= 10) AND (minutes_per_session <= 240)))",
+        "study_plan_profiles_overall_target_check CHECK (((overall_target >= 1.0) AND (overall_target <= 9.0)))",
+        "study_plan_profiles_pkey PRIMARY KEY (user_id)",
+        "study_plan_profiles_qratio_check CHECK ((((question_bank_ratio >= 0) AND (question_bank_ratio <= 100)) AND ((ai_generated_ratio >= 0) AND (ai_generated_ratio <= 100)) AND ((question_bank_ratio + ai_generated_ratio) = 100)))",
+        "study_plan_profiles_sessions_per_week_check CHECK (((sessions_per_week >= 1) AND (sessions_per_week <= 7)))",
+        "study_plan_profiles_task1_ratio_check CHECK (((task1_ratio >= 0.10) AND (task1_ratio <= 0.90)))",
+        "study_plan_profiles_task1_target_check CHECK (((task1_target >= 1.0) AND (task1_target <= 9.0)))",
+        "study_plan_profiles_task2_ratio_check CHECK (((task2_ratio >= 0.10) AND (task2_ratio <= 0.90)))",
+        "study_plan_profiles_task2_target_check CHECK (((task2_target >= 1.0) AND (task2_target <= 9.0)))",
+        "study_plan_profiles_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+      ],
+      "indexes": [
+        "study_plan_profiles_pkey CREATE UNIQUE INDEX study_plan_profiles_pkey ON public.study_plan_profiles USING btree (user_id)"
+      ]
+    },
+    {
+      "name": "study_plan_tasks",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "plan_id uuid NOT NULL",
+        "user_id uuid NOT NULL",
+        "scheduled_date date NOT NULL",
+        "task_type text NOT NULL",
+        "source text NOT NULL DEFAULT 'built_in'::text",
+        "question_id text",
+        "focus_criteria text[] NOT NULL DEFAULT '{}'::text[]",
+        "focus_error_tags text[] NOT NULL DEFAULT '{}'::text[]",
+        "estimated_minutes integer NOT NULL DEFAULT 40",
+        "status text NOT NULL DEFAULT 'pending'::text",
+        "writing_record_id uuid",
+        "draft_id text",
+        "started_at timestamp with time zone",
+        "completed_at timestamp with time zone",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()",
+        "updated_at timestamp with time zone NOT NULL DEFAULT now()",
+        "title text NOT NULL DEFAULT ''::text",
+        "description text NOT NULL DEFAULT ''::text",
+        "difficulty text NOT NULL DEFAULT 'medium'::text",
+        "priority integer NOT NULL DEFAULT 2",
+        "skip_reason text",
+        "generated_reason text NOT NULL DEFAULT ''::text",
+        "writing_mode text",
+        "is_locked boolean NOT NULL DEFAULT false",
+        "question_source text NOT NULL DEFAULT 'question_bank'::text",
+        "original_question_source text",
+        "fallback_reason text",
+        "assigned_questions jsonb NOT NULL DEFAULT '{}'::jsonb",
+        "training_reason jsonb",
+        "exercise_response text"
+      ],
+      "constraints": [
+        "study_plan_tasks_difficulty_check CHECK ((difficulty = ANY (ARRAY['easy'::text, 'medium'::text, 'hard'::text])))",
+        "study_plan_tasks_estimated_minutes_check CHECK (((estimated_minutes >= 5) AND (estimated_minutes <= 240)))",
+        "study_plan_tasks_pkey PRIMARY KEY (id)",
+        "study_plan_tasks_plan_id_fkey FOREIGN KEY (plan_id) REFERENCES study_plans(id) ON DELETE CASCADE",
+        "study_plan_tasks_priority_check CHECK (((priority >= 1) AND (priority <= 3)))",
+        "study_plan_tasks_question_source_check CHECK ((question_source = ANY (ARRAY['question_bank'::text, 'ai_generated'::text])))",
+        "study_plan_tasks_source_check CHECK ((source = ANY (ARRAY['past_paper'::text, 'built_in'::text, 'weakness_drill'::text, 'review'::text])))",
+        "study_plan_tasks_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'in_progress'::text, 'completed'::text, 'skipped'::text, 'rescheduled'::text])))",
+        "study_plan_tasks_task_type_check CHECK ((task_type = ANY (ARRAY['task1'::text, 'task2'::text, 'full_test'::text, 'grammar_drill'::text, 'vocabulary_drill'::text, 'review'::text])))",
+        "study_plan_tasks_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+      ],
+      "indexes": [
+        "idx_study_plan_tasks_locked CREATE INDEX idx_study_plan_tasks_locked ON public.study_plan_tasks USING btree (user_id, is_locked) WHERE (is_locked = true)",
+        "idx_study_plan_tasks_plan CREATE INDEX idx_study_plan_tasks_plan ON public.study_plan_tasks USING btree (plan_id, scheduled_date)",
+        "idx_study_plan_tasks_plan_status CREATE INDEX idx_study_plan_tasks_plan_status ON public.study_plan_tasks USING btree (plan_id, status)",
+        "idx_study_plan_tasks_question_source CREATE INDEX idx_study_plan_tasks_question_source ON public.study_plan_tasks USING btree (plan_id, question_source)",
+        "idx_study_plan_tasks_status CREATE INDEX idx_study_plan_tasks_status ON public.study_plan_tasks USING btree (user_id, status)",
+        "idx_study_plan_tasks_user_date CREATE INDEX idx_study_plan_tasks_user_date ON public.study_plan_tasks USING btree (user_id, scheduled_date, status)",
+        "idx_study_plan_tasks_user_type_date CREATE INDEX idx_study_plan_tasks_user_type_date ON public.study_plan_tasks USING btree (user_id, task_type, scheduled_date)",
+        "study_plan_tasks_adaptive_activity_idx CREATE INDEX study_plan_tasks_adaptive_activity_idx ON public.study_plan_tasks USING btree (plan_id, updated_at) WHERE (status = ANY (ARRAY['completed'::text, 'skipped'::text]))",
+        "study_plan_tasks_pkey CREATE UNIQUE INDEX study_plan_tasks_pkey ON public.study_plan_tasks USING btree (id)"
+      ]
+    },
+    {
+      "name": "study_plans",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "user_id uuid NOT NULL",
+        "version integer NOT NULL DEFAULT 1",
+        "status text NOT NULL DEFAULT 'active'::text",
+        "period_start date NOT NULL",
+        "period_end date NOT NULL",
+        "diagnosis jsonb NOT NULL DEFAULT '{}'::jsonb",
+        "preferences_snapshot jsonb NOT NULL DEFAULT '{}'::jsonb",
+        "goals_snapshot jsonb NOT NULL DEFAULT '{}'::jsonb",
+        "ai_model text",
+        "generated_at timestamp with time zone NOT NULL DEFAULT now()",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()",
+        "current_phase text NOT NULL DEFAULT 'foundation'::text",
+        "adaptive_through date",
+        "adaptation_key text",
+        "adaptation_lease uuid",
+        "adaptation_started_at timestamp with time zone",
+        "adaptation_reason text",
+        "adaptation_applied_at timestamp with time zone"
+      ],
+      "constraints": [
+        "study_plans_pkey PRIMARY KEY (id)",
+        "study_plans_status_check CHECK ((status = ANY (ARRAY['active'::text, 'replaced'::text, 'completed'::text])))",
+        "study_plans_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+      ],
+      "indexes": [
+        "idx_study_plans_user_active CREATE UNIQUE INDEX idx_study_plans_user_active ON public.study_plans USING btree (user_id) WHERE (status = 'active'::text)",
+        "idx_study_plans_user_status CREATE INDEX idx_study_plans_user_status ON public.study_plans USING btree (user_id, status, created_at DESC)",
+        "idx_study_plans_user_version CREATE INDEX idx_study_plans_user_version ON public.study_plans USING btree (user_id, version DESC)",
+        "study_plans_pkey CREATE UNIQUE INDEX study_plans_pkey ON public.study_plans USING btree (id)"
+      ]
+    },
+    {
+      "name": "support_feedback",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "category text NOT NULL",
+        "subject text NOT NULL",
+        "message text NOT NULL",
+        "contact_email text",
+        "app_version text",
+        "platform text",
+        "os_version text",
+        "diagnostics jsonb NOT NULL DEFAULT '{}'::jsonb",
+        "status text NOT NULL DEFAULT 'pending'::text",
+        "admin_note text",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()",
+        "updated_at timestamp with time zone NOT NULL DEFAULT now()",
+        "priority text NOT NULL DEFAULT 'normal'::text",
+        "user_id uuid",
+        "handled_by uuid",
+        "handled_at timestamp with time zone",
+        "resolution_note text"
+      ],
+      "constraints": [
+        "support_feedback_pkey PRIMARY KEY (id)",
+        "support_feedback_priority_check CHECK ((priority = ANY (ARRAY['low'::text, 'normal'::text, 'high'::text, 'urgent'::text])))",
+        "support_feedback_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'reviewing'::text, 'resolved'::text, 'closed'::text])))"
+      ],
+      "indexes": [
+        "idx_support_feedback_category_created_at CREATE INDEX idx_support_feedback_category_created_at ON public.support_feedback USING btree (category, created_at DESC)",
+        "idx_support_feedback_status_created_at CREATE INDEX idx_support_feedback_status_created_at ON public.support_feedback USING btree (status, created_at DESC)",
+        "idx_support_feedback_status_priority_created_at CREATE INDEX idx_support_feedback_status_priority_created_at ON public.support_feedback USING btree (status, priority, created_at DESC)",
+        "idx_support_feedback_user_created_at CREATE INDEX idx_support_feedback_user_created_at ON public.support_feedback USING btree (user_id, created_at DESC)",
+        "support_feedback_pkey CREATE UNIQUE INDEX support_feedback_pkey ON public.support_feedback USING btree (id)"
+      ]
+    },
+    {
+      "name": "usage_records",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "user_id uuid NOT NULL",
+        "license_id uuid",
+        "action text",
+        "model text",
+        "input_tokens integer",
+        "output_tokens integer",
+        "success boolean NOT NULL DEFAULT true",
+        "error_message text",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()"
+      ],
+      "constraints": [
+        "usage_records_license_id_fkey FOREIGN KEY (license_id) REFERENCES license_codes(id) ON DELETE SET NULL",
+        "usage_records_pkey PRIMARY KEY (id)",
+        "usage_records_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+      ],
+      "indexes": [
+        "idx_usage_records_user_created_at CREATE INDEX idx_usage_records_user_created_at ON public.usage_records USING btree (user_id, created_at DESC)",
+        "usage_records_pkey CREATE UNIQUE INDEX usage_records_pkey ON public.usage_records USING btree (id)"
+      ]
+    },
+    {
+      "name": "user_agreements",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "user_id uuid NOT NULL",
+        "agreement_type text NOT NULL",
+        "agreement_version text NOT NULL",
+        "accepted_at timestamp with time zone NOT NULL DEFAULT now()",
+        "source text"
+      ],
+      "constraints": [
+        "user_agreements_agreement_type_check CHECK ((agreement_type = ANY (ARRAY['terms'::text, 'privacy'::text])))",
+        "user_agreements_pkey PRIMARY KEY (id)",
+        "user_agreements_user_id_agreement_type_agreement_version_key UNIQUE (user_id, agreement_type, agreement_version)",
+        "user_agreements_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+      ],
+      "indexes": [
+        "idx_user_agreements_user_accepted CREATE INDEX idx_user_agreements_user_accepted ON public.user_agreements USING btree (user_id, accepted_at DESC)",
+        "user_agreements_pkey CREATE UNIQUE INDEX user_agreements_pkey ON public.user_agreements USING btree (id)",
+        "user_agreements_user_id_agreement_type_agreement_version_key CREATE UNIQUE INDEX user_agreements_user_id_agreement_type_agreement_version_key ON public.user_agreements USING btree (user_id, agreement_type, agreement_version)"
+      ]
+    },
+    {
+      "name": "writing_drafts",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id text NOT NULL",
+        "user_id uuid NOT NULL",
+        "task_type text NOT NULL",
+        "draft_data jsonb NOT NULL DEFAULT '{}'::jsonb",
+        "updated_at timestamp with time zone NOT NULL DEFAULT now()",
+        "request_id text NOT NULL",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()"
+      ],
+      "constraints": [
+        "writing_drafts_pkey PRIMARY KEY (user_id, id)",
+        "writing_drafts_task_type_check CHECK ((task_type = ANY (ARRAY['task1'::text, 'task2'::text, 'mock'::text])))",
+        "writing_drafts_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+      ],
+      "indexes": [
+        "idx_writing_drafts_user_request CREATE UNIQUE INDEX idx_writing_drafts_user_request ON public.writing_drafts USING btree (user_id, request_id)",
+        "idx_writing_drafts_user_type_updated CREATE INDEX idx_writing_drafts_user_type_updated ON public.writing_drafts USING btree (user_id, task_type, updated_at DESC)",
+        "idx_writing_drafts_user_updated_at CREATE INDEX idx_writing_drafts_user_updated_at ON public.writing_drafts USING btree (user_id, updated_at DESC)",
+        "writing_drafts_pkey CREATE UNIQUE INDEX writing_drafts_pkey ON public.writing_drafts USING btree (user_id, id)"
+      ]
+    },
+    {
+      "name": "writing_error_occurrences",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "error_pattern_id uuid NOT NULL",
+        "user_id uuid NOT NULL",
+        "writing_record_id uuid NOT NULL",
+        "sentence_excerpt text",
+        "correction text",
+        "explanation text",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()",
+        "counts_toward_pattern boolean NOT NULL DEFAULT true",
+        "is_redundant boolean NOT NULL DEFAULT false",
+        "source_location text",
+        "error_category text",
+        "advice_key text",
+        "original_text text",
+        "exercise_kind text"
+      ],
+      "constraints": [
+        "writing_error_occurrences_error_pattern_id_fkey FOREIGN KEY (error_pattern_id) REFERENCES writing_error_patterns(id) ON DELETE CASCADE",
+        "writing_error_occurrences_exercise_kind_check CHECK ((exercise_kind = ANY (ARRAY['grammar'::text, 'vocabulary'::text, 'rewrite'::text, 'knowledge'::text, 'delete'::text])))",
+        "writing_error_occurrences_identified CHECK (((source_location IS NOT NULL) AND (error_category IS NOT NULL) AND (exercise_kind IS NOT NULL))) NOT VALID",
+        "writing_error_occurrences_pkey PRIMARY KEY (id)",
+        "writing_error_occurrences_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+        "writing_error_occurrences_writing_record_id_fkey FOREIGN KEY (writing_record_id) REFERENCES writing_records(id) ON DELETE CASCADE"
+      ],
+      "indexes": [
+        "idx_writing_error_occurrences_pattern CREATE INDEX idx_writing_error_occurrences_pattern ON public.writing_error_occurrences USING btree (error_pattern_id)",
+        "idx_writing_error_occurrences_record CREATE INDEX idx_writing_error_occurrences_record ON public.writing_error_occurrences USING btree (writing_record_id)",
+        "idx_writing_error_occurrences_user CREATE INDEX idx_writing_error_occurrences_user ON public.writing_error_occurrences USING btree (user_id, created_at DESC)",
+        "writing_error_occurrences_advice_once CREATE UNIQUE INDEX writing_error_occurrences_advice_once ON public.writing_error_occurrences USING btree (user_id, writing_record_id, source_location, advice_key) WHERE (NOT is_redundant)",
+        "writing_error_occurrences_by_record CREATE INDEX writing_error_occurrences_by_record ON public.writing_error_occurrences USING btree (user_id, writing_record_id)",
+        "writing_error_occurrences_counted_once CREATE UNIQUE INDEX writing_error_occurrences_counted_once ON public.writing_error_occurrences USING btree (error_pattern_id, writing_record_id) WHERE counts_toward_pattern",
+        "writing_error_occurrences_location_once CREATE UNIQUE INDEX writing_error_occurrences_location_once ON public.writing_error_occurrences USING btree (user_id, writing_record_id, source_location, error_category) WHERE (NOT is_redundant)",
+        "writing_error_occurrences_pkey CREATE UNIQUE INDEX writing_error_occurrences_pkey ON public.writing_error_occurrences USING btree (id)"
+      ]
+    },
+    {
+      "name": "writing_error_patterns",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "user_id uuid NOT NULL",
+        "category text NOT NULL",
+        "subcategory text",
+        "normalized_key text NOT NULL",
+        "title text NOT NULL",
+        "description text NOT NULL DEFAULT ''::text",
+        "example_wrong text",
+        "example_correct text",
+        "occurrence_count integer NOT NULL DEFAULT 1",
+        "first_seen_at timestamp with time zone NOT NULL DEFAULT now()",
+        "last_seen_at timestamp with time zone NOT NULL DEFAULT now()",
+        "status text NOT NULL DEFAULT 'active'::text",
+        "mastery_level numeric(3,2) NOT NULL DEFAULT 0.00",
+        "last_reviewed_at timestamp with time zone",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()",
+        "updated_at timestamp with time zone NOT NULL DEFAULT now()",
+        "next_review_at timestamp with time zone DEFAULT now()",
+        "review_stage smallint NOT NULL DEFAULT 0",
+        "correct_streak integer NOT NULL DEFAULT 0",
+        "independent_review_count integer NOT NULL DEFAULT 0",
+        "last_independent_review_at timestamp with time zone",
+        "relapse_count integer NOT NULL DEFAULT 0",
+        "mastered_at timestamp with time zone",
+        "archived_from_status text"
+      ],
+      "constraints": [
+        "writing_error_patterns_pkey PRIMARY KEY (id)",
+        "writing_error_patterns_review_stage_check CHECK (((review_stage >= 0) AND (review_stage <= 5)))",
+        "writing_error_patterns_status_check CHECK ((status = ANY (ARRAY['active'::text, 'improving'::text, 'consolidating'::text, 'mastered'::text, 'archived'::text])))",
+        "writing_error_patterns_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+        "writing_error_patterns_user_key_unique UNIQUE (user_id, normalized_key)"
+      ],
+      "indexes": [
+        "idx_writing_error_patterns_category CREATE INDEX idx_writing_error_patterns_category ON public.writing_error_patterns USING btree (user_id, category)",
+        "idx_writing_error_patterns_mastery CREATE INDEX idx_writing_error_patterns_mastery ON public.writing_error_patterns USING btree (user_id, mastery_level)",
+        "idx_writing_error_patterns_user CREATE INDEX idx_writing_error_patterns_user ON public.writing_error_patterns USING btree (user_id, status, last_seen_at DESC)",
+        "writing_error_patterns_due_idx CREATE INDEX writing_error_patterns_due_idx ON public.writing_error_patterns USING btree (user_id, next_review_at) WHERE (status <> 'archived'::text)",
+        "writing_error_patterns_pkey CREATE UNIQUE INDEX writing_error_patterns_pkey ON public.writing_error_patterns USING btree (id)",
+        "writing_error_patterns_user_key_unique CREATE UNIQUE INDEX writing_error_patterns_user_key_unique ON public.writing_error_patterns USING btree (user_id, normalized_key)"
+      ]
+    },
+    {
+      "name": "writing_error_reviews",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "error_pattern_id uuid NOT NULL",
+        "user_id uuid NOT NULL",
+        "review_type text NOT NULL DEFAULT 'rewrite'::text",
+        "result text NOT NULL DEFAULT 'attempted'::text",
+        "score numeric(3,2)",
+        "reviewed_at timestamp with time zone NOT NULL DEFAULT now()",
+        "assessment_method text NOT NULL DEFAULT 'legacy'::text",
+        "is_independent boolean NOT NULL DEFAULT false"
+      ],
+      "constraints": [
+        "writing_error_reviews_assessment_method_check CHECK ((assessment_method = ANY (ARRAY['legacy'::text, 'rules'::text, 'ai'::text, 'self'::text, 'knowledge'::text])))",
+        "writing_error_reviews_error_pattern_id_fkey FOREIGN KEY (error_pattern_id) REFERENCES writing_error_patterns(id) ON DELETE CASCADE",
+        "writing_error_reviews_pkey PRIMARY KEY (id)",
+        "writing_error_reviews_result_check CHECK ((result = ANY (ARRAY['correct'::text, 'partial'::text, 'incorrect'::text, 'attempted'::text])))",
+        "writing_error_reviews_review_type_check CHECK ((review_type = ANY (ARRAY['rewrite'::text, 'fill_blank'::text, 'identify'::text, 'explain'::text, 'multiple_choice'::text])))",
+        "writing_error_reviews_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+      ],
+      "indexes": [
+        "idx_writing_error_reviews_pattern CREATE INDEX idx_writing_error_reviews_pattern ON public.writing_error_reviews USING btree (error_pattern_id, reviewed_at DESC)",
+        "idx_writing_error_reviews_user CREATE INDEX idx_writing_error_reviews_user ON public.writing_error_reviews USING btree (user_id, reviewed_at DESC)",
+        "writing_error_reviews_pkey CREATE UNIQUE INDEX writing_error_reviews_pkey ON public.writing_error_reviews USING btree (id)"
+      ]
+    },
+    {
+      "name": "writing_records",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "device_hash text",
+        "task_type text NOT NULL",
+        "title text NOT NULL",
+        "prompt text",
+        "original_essay text NOT NULL",
+        "corrected_essay text",
+        "improved_essay text",
+        "model_essay text",
+        "evaluation jsonb NOT NULL DEFAULT '{}'::jsonb",
+        "annotations jsonb NOT NULL DEFAULT '[]'::jsonb",
+        "accepted_changes jsonb NOT NULL DEFAULT '[]'::jsonb",
+        "annotation_version integer NOT NULL DEFAULT 1",
+        "submitted_at timestamp with time zone NOT NULL DEFAULT now()",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()",
+        "updated_at timestamp with time zone NOT NULL DEFAULT now()",
+        "user_id uuid",
+        "record_data jsonb NOT NULL DEFAULT '{}'::jsonb",
+        "request_id text",
+        "processing_status text NOT NULL DEFAULT 'complete'::text",
+        "failed_block_ids text[] NOT NULL DEFAULT '{}'::text[]",
+        "revision_of_record_id uuid",
+        "revision_number integer NOT NULL DEFAULT 1",
+        "revision_reason text",
+        "error_extracted_at timestamp with time zone",
+        "error_extraction_failed_at timestamp with time zone"
+      ],
+      "constraints": [
+        "writing_records_pkey PRIMARY KEY (id)",
+        "writing_records_processing_status_check CHECK ((processing_status = ANY (ARRAY['scoring'::text, 'annotating'::text, 'partial'::text, 'complete'::text, 'failed'::text])))",
+        "writing_records_revision_of_record_id_fkey FOREIGN KEY (revision_of_record_id) REFERENCES writing_records(id) ON DELETE SET NULL",
+        "writing_records_task_type_check CHECK ((task_type = ANY (ARRAY['task1'::text, 'task2'::text, 'mock'::text])))",
+        "writing_records_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+      ],
+      "indexes": [
+        "idx_writing_records_annotation_version CREATE INDEX idx_writing_records_annotation_version ON public.writing_records USING btree (annotation_version)",
+        "idx_writing_records_error_extracted CREATE INDEX idx_writing_records_error_extracted ON public.writing_records USING btree (user_id, error_extracted_at) WHERE (error_extracted_at IS NOT NULL)",
+        "idx_writing_records_revision_of CREATE INDEX idx_writing_records_revision_of ON public.writing_records USING btree (revision_of_record_id) WHERE (revision_of_record_id IS NOT NULL)",
+        "idx_writing_records_submitted_at CREATE INDEX idx_writing_records_submitted_at ON public.writing_records USING btree (submitted_at DESC)",
+        "idx_writing_records_submitted_draft CREATE INDEX idx_writing_records_submitted_draft ON public.writing_records USING btree (user_id, ((record_data ->> 'submittedDraftId'::text))) WHERE (record_data ? 'submittedDraftId'::text)",
+        "idx_writing_records_user_request CREATE UNIQUE INDEX idx_writing_records_user_request ON public.writing_records USING btree (user_id, request_id) WHERE (request_id IS NOT NULL)",
+        "idx_writing_records_user_submitted_at CREATE INDEX idx_writing_records_user_submitted_at ON public.writing_records USING btree (user_id, submitted_at DESC)",
+        "writing_records_pending_error_extraction CREATE INDEX writing_records_pending_error_extraction ON public.writing_records USING btree (user_id, submitted_at DESC, id) WHERE (error_extracted_at IS NULL)",
+        "writing_records_pkey CREATE UNIQUE INDEX writing_records_pkey ON public.writing_records USING btree (id)",
+        "writing_records_user_submitted_id CREATE INDEX writing_records_user_submitted_id ON public.writing_records USING btree (user_id, submitted_at DESC, id DESC)"
+      ]
+    },
+    {
+      "name": "writing_task_uploads",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "columns": [
+        "id uuid NOT NULL DEFAULT gen_random_uuid()",
+        "user_id uuid NOT NULL",
+        "request_id text NOT NULL",
+        "task_type text NOT NULL",
+        "status text NOT NULL DEFAULT 'processing'::text",
+        "original_file_name text",
+        "mime_type text NOT NULL",
+        "file_extension text NOT NULL",
+        "file_size integer NOT NULL",
+        "pixel_width integer NOT NULL",
+        "pixel_height integer NOT NULL",
+        "content_hash text NOT NULL",
+        "storage_path text",
+        "parse_result jsonb",
+        "confirmed_question jsonb",
+        "model text",
+        "error_code text",
+        "expires_at timestamp with time zone NOT NULL DEFAULT (now() + '365 days'::interval)",
+        "confirmed_at timestamp with time zone",
+        "created_at timestamp with time zone NOT NULL DEFAULT now()",
+        "updated_at timestamp with time zone NOT NULL DEFAULT now()"
+      ],
+      "constraints": [
+        "writing_task_uploads_file_size_check CHECK (((file_size > 0) AND (file_size <= 10485760)))",
+        "writing_task_uploads_pixel_height_check CHECK ((pixel_height > 0))",
+        "writing_task_uploads_pixel_width_check CHECK ((pixel_width > 0))",
+        "writing_task_uploads_pkey PRIMARY KEY (id)",
+        "writing_task_uploads_status_check CHECK ((status = ANY (ARRAY['processing'::text, 'parsed'::text, 'confirmed'::text, 'failed'::text])))",
+        "writing_task_uploads_task_type_check CHECK ((task_type = ANY (ARRAY['unknown'::text, 'task1'::text, 'task2'::text])))",
+        "writing_task_uploads_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+        "writing_task_uploads_user_id_request_id_key UNIQUE (user_id, request_id)"
+      ],
+      "indexes": [
+        "idx_writing_task_uploads_user_created CREATE INDEX idx_writing_task_uploads_user_created ON public.writing_task_uploads USING btree (user_id, created_at DESC)",
+        "idx_writing_task_uploads_user_hash CREATE INDEX idx_writing_task_uploads_user_hash ON public.writing_task_uploads USING btree (user_id, content_hash, created_at DESC)",
+        "writing_task_uploads_pkey CREATE UNIQUE INDEX writing_task_uploads_pkey ON public.writing_task_uploads USING btree (id)",
+        "writing_task_uploads_user_id_request_id_key CREATE UNIQUE INDEX writing_task_uploads_user_id_request_id_key ON public.writing_task_uploads USING btree (user_id, request_id)"
+      ]
+    }
+  ],
+  "policies": [
+    {
+      "tablename": "draft_deletion_events",
+      "policyname": "draft_deletion_events_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((( SELECT auth.uid() AS uid) IS NOT NULL) AND (( SELECT auth.uid() AS uid) = user_id))",
+      "with_check": null
+    },
+    {
+      "tablename": "exam_writing_sets",
+      "policyname": "exam_writing_sets_select_published",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(status = 'published'::text)",
+      "with_check": null
+    },
+    {
+      "tablename": "license_activations",
+      "policyname": "allow admin read activations",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "license_activations",
+      "policyname": "license_activations_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(user_id = auth.uid())",
+      "with_check": null
+    },
+    {
+      "tablename": "license_codes",
+      "policyname": "allow admin read",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "past_paper_questions",
+      "policyname": "past_paper_questions_select_published",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(status = 'published'::text)",
+      "with_check": null
+    },
+    {
+      "tablename": "privacy_consents",
+      "policyname": "privacy_consents_insert_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(auth.uid() = user_id)"
+    },
+    {
+      "tablename": "privacy_consents",
+      "policyname": "privacy_consents_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(auth.uid() = user_id)",
+      "with_check": null
+    },
+    {
+      "tablename": "privacy_consents",
+      "policyname": "privacy_consents_update_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(auth.uid() = user_id)",
+      "with_check": null
+    },
+    {
+      "tablename": "profiles",
+      "policyname": "profiles_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(id = auth.uid())",
+      "with_check": null
+    },
+    {
+      "tablename": "profiles",
+      "policyname": "profiles_update_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(id = auth.uid())",
+      "with_check": "(id = auth.uid())"
+    },
+    {
+      "tablename": "runtime_flags",
+      "policyname": "runtime_flags_read_authenticated",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "study_plan_adjustment_transactions",
+      "policyname": "study_plan_adj_txn_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(auth.uid() = user_id)",
+      "with_check": null
+    },
+    {
+      "tablename": "study_plan_adjustment_wallets",
+      "policyname": "study_plan_wallets_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(auth.uid() = user_id)",
+      "with_check": null
+    },
+    {
+      "tablename": "study_plan_generation_events",
+      "policyname": "study_plan_gen_events_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "with_check": null
+    },
+    {
+      "tablename": "study_plan_generation_jobs",
+      "policyname": "study_plan_gen_jobs_insert_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(auth.uid() = user_id)"
+    },
+    {
+      "tablename": "study_plan_generation_jobs",
+      "policyname": "study_plan_gen_jobs_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(auth.uid() = user_id)",
+      "with_check": null
+    },
+    {
+      "tablename": "study_plan_profiles",
+      "policyname": "study_plan_profiles_insert_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+    },
+    {
+      "tablename": "study_plan_profiles",
+      "policyname": "study_plan_profiles_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "with_check": null
+    },
+    {
+      "tablename": "study_plan_profiles",
+      "policyname": "study_plan_profiles_update_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+    },
+    {
+      "tablename": "study_plan_tasks",
+      "policyname": "study_plan_tasks_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "with_check": null
+    },
+    {
+      "tablename": "study_plan_tasks",
+      "policyname": "study_plan_tasks_update_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+    },
+    {
+      "tablename": "study_plans",
+      "policyname": "study_plans_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "with_check": null
+    },
+    {
+      "tablename": "usage_records",
+      "policyname": "usage_records_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(user_id = auth.uid())",
+      "with_check": null
+    },
+    {
+      "tablename": "user_agreements",
+      "policyname": "user_agreements_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "with_check": null
+    },
+    {
+      "tablename": "writing_drafts",
+      "policyname": "writing_drafts_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "with_check": null
+    },
+    {
+      "tablename": "writing_error_occurrences",
+      "policyname": "writing_error_occurrences_insert_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(auth.uid() = user_id)"
+    },
+    {
+      "tablename": "writing_error_occurrences",
+      "policyname": "writing_error_occurrences_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(auth.uid() = user_id)",
+      "with_check": null
+    },
+    {
+      "tablename": "writing_error_patterns",
+      "policyname": "writing_error_patterns_insert_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(auth.uid() = user_id)"
+    },
+    {
+      "tablename": "writing_error_patterns",
+      "policyname": "writing_error_patterns_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(auth.uid() = user_id)",
+      "with_check": null
+    },
+    {
+      "tablename": "writing_error_patterns",
+      "policyname": "writing_error_patterns_update_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(auth.uid() = user_id)",
+      "with_check": null
+    },
+    {
+      "tablename": "writing_error_reviews",
+      "policyname": "writing_error_reviews_insert_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(auth.uid() = user_id)"
+    },
+    {
+      "tablename": "writing_error_reviews",
+      "policyname": "writing_error_reviews_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(auth.uid() = user_id)",
+      "with_check": null
+    },
+    {
+      "tablename": "writing_records",
+      "policyname": "writing_records_delete_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "with_check": null
+    },
+    {
+      "tablename": "writing_records",
+      "policyname": "writing_records_insert_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+    },
+    {
+      "tablename": "writing_records",
+      "policyname": "writing_records_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((( SELECT auth.uid() AS uid) = user_id) AND (NOT (EXISTS ( SELECT 1\n   FROM runtime_flags\n  WHERE ((runtime_flags.key = 'block_writing_records_reads'::text) AND (runtime_flags.enabled = true))))))",
+      "with_check": null
+    },
+    {
+      "tablename": "writing_records",
+      "policyname": "writing_records_update_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+    },
+    {
+      "tablename": "writing_task_uploads",
+      "policyname": "writing_task_uploads_delete_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "with_check": null
+    },
+    {
+      "tablename": "writing_task_uploads",
+      "policyname": "writing_task_uploads_select_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "with_check": null
+    },
+    {
+      "tablename": "writing_task_uploads",
+      "policyname": "writing_task_uploads_update_own",
+      "permissive": "PERMISSIVE",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+    }
+  ],
+  "routines": [
+    {
+      "name": "activate_license_code",
+      "args": "p_code_hash text, p_user_id uuid, p_email text",
+      "returns": "TABLE(success boolean, error_code text, message text, expires_at timestamp with time zone, plan text, license_id uuid)",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": false,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "admin_grant_membership",
+      "args": "p_actor_user_id uuid, p_user_id uuid, p_days integer, p_reason text, p_request_id uuid, p_stripe_account_id text, p_livemode boolean",
+      "returns": "jsonb",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "admin_grant_membership_classified",
+      "args": "p_actor_user_id uuid, p_user_id uuid, p_days integer, p_reason text, p_request_id uuid, p_stripe_account_id text, p_livemode boolean, p_grant_kind text",
+      "returns": "jsonb",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "admin_mutate_binding",
+      "args": "p_binding_id uuid, p_action text, p_days integer, p_reason text",
+      "returns": "jsonb",
+      "secdef": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": false,
+      "search_path": "search_path=public"
+    },
+    {
+      "name": "admin_mutate_license",
+      "args": "p_license_id uuid, p_status text, p_plan text, p_duration_days integer, p_max_activations integer, p_expires_at timestamp with time zone, p_set_expires_at boolean, p_note text, p_set_note boolean",
+      "returns": "jsonb",
+      "secdef": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": false,
+      "search_path": "search_path=public"
+    },
+    {
+      "name": "admin_prepare_user_deletion",
+      "args": "p_user_id uuid",
+      "returns": "void",
+      "secdef": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=public"
+    },
+    {
+      "name": "admin_refresh_profile_license",
+      "args": "p_user_id uuid",
+      "returns": "void",
+      "secdef": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=public"
+    },
+    {
+      "name": "admin_set_user_access",
+      "args": "p_user_id uuid, p_action text",
+      "returns": "void",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "admin_set_user_role",
+      "args": "p_actor_user_id uuid, p_user_id uuid, p_role text",
+      "returns": "void",
+      "secdef": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=public"
+    },
+    {
+      "name": "archive_and_reserve_ai_writing_question",
+      "args": "p_user_id uuid, p_question_id text, p_task_type text, p_question_type text, p_selection_tag text, p_question jsonb",
+      "returns": "boolean",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "begin_stripe_checkout",
+      "args": "p_customer_id text, p_price_id text",
+      "returns": "TABLE(request_id uuid, session_id text)",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "begin_stripe_trial",
+      "args": "p_customer_id text, p_offer text, p_price_id text",
+      "returns": "SETOF stripe_billing_trials",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "change_learning_transfer_consent",
+      "args": "p_user_id uuid, p_granted boolean, p_version text",
+      "returns": "void",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "check_password_recovery_rate_limit",
+      "args": "p_email_hash text, p_ip_hash text, p_request_id uuid",
+      "returns": "jsonb",
+      "secdef": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=public, pg_temp"
+    },
+    {
+      "name": "check_rate_limit",
+      "args": "p_key text, p_window_seconds integer, p_max_requests integer",
+      "returns": "json",
+      "secdef": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=public"
+    },
+    {
+      "name": "cleanup_expired_email_verification_codes",
+      "args": "",
+      "returns": "integer",
+      "secdef": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=public"
+    },
+    {
+      "name": "commit_adaptive_study_plan",
+      "args": "p_plan_id uuid, p_user_id uuid, p_lease uuid, p_key text, p_start date, p_through date, p_period_end date, p_diagnosis jsonb, p_preferences jsonb, p_goals jsonb, p_reason text, p_tasks jsonb",
+      "returns": "boolean",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "complete_study_plan_task",
+      "args": "p_task_id uuid, p_writing_record_id text",
+      "returns": "jsonb",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "complete_study_plan_task",
+      "args": "p_task_id uuid, p_writing_record_id uuid",
+      "returns": "jsonb",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "complete_writing_draft",
+      "args": "p_id text, p_record_id text",
+      "returns": "jsonb",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "create_writing_draft",
+      "args": "p_id text, p_task_type text, p_request_id text, p_draft_data jsonb",
+      "returns": "jsonb",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "delete_user_learning_data",
+      "args": "p_user_id uuid, p_removed_paths text[]",
+      "returns": "void",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "delete_writing_draft",
+      "args": "p_id text",
+      "returns": "jsonb",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "delete_writing_drafts",
+      "args": "p_ids text[]",
+      "returns": "jsonb",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "draw_ai_writing_question",
+      "args": "p_user_id uuid, p_task_type text, p_question_type text, p_selection_tag text, p_start_id text",
+      "returns": "jsonb",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "error_notebook_exercise",
+      "args": "p_user_id uuid, p_pattern_id uuid, p_record_id uuid",
+      "returns": "jsonb",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "generate_study_plan_slot",
+      "args": "p_period_start date, p_period_end date, p_diagnosis jsonb, p_preferences jsonb, p_goals jsonb, p_ai_model text, p_tasks jsonb",
+      "returns": "jsonb",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "get_active_generation_job",
+      "args": "p_user_id uuid",
+      "returns": "TABLE(id uuid, job_type text, status text, progress integer, stage text, message text, current_step text, heartbeat_at timestamp with time zone, created_at timestamp with time zone, result_plan_id uuid, error_code text, error_message text, attempt_count integer, started_at timestamp with time zone, completed_at timestamp with time zone)",
+      "secdef": true,
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "get_admin_overview_stats",
+      "args": "",
+      "returns": "json",
+      "secdef": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=public"
+    },
+    {
+      "name": "get_admin_recent_records",
+      "args": "",
+      "returns": "json",
+      "secdef": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=public"
+    },
+    {
+      "name": "get_error_notebook_overview",
+      "args": "p_user_id uuid, p_record_id uuid",
+      "returns": "jsonb",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "get_membership_access_state",
+      "args": "p_user_id uuid",
+      "returns": "TABLE(profile_id uuid, profile_email text, profile_phone text, profile_role text, profile_license_status text, profile_license_expires_at timestamp with time zone, profile_display_name text, profile_manual_average_score numeric, activation_id uuid, activation_license_id uuid, activation_email text, activation_activated_at timestamp with time zone, activation_expires_at timestamp with time zone, activation_status text, activation_last_used_at timestamp with time zone, license_id uuid, license_plan text, license_status text, license_expires_at timestamp with time zone, activation_source text)",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "get_web_license_access_state",
+      "args": "p_user_id uuid",
+      "returns": "TABLE(profile_id uuid, profile_email text, profile_phone text, profile_role text, profile_license_status text, profile_license_expires_at timestamp with time zone, profile_display_name text, profile_manual_average_score numeric, activation_id uuid, activation_license_id uuid, activation_email text, activation_activated_at timestamp with time zone, activation_expires_at timestamp with time zone, activation_status text, activation_last_used_at timestamp with time zone, license_id uuid, license_plan text, license_status text, license_expires_at timestamp with time zone)",
+      "secdef": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=public"
+    },
+    {
+      "name": "get_writing_draft_delete_quota",
+      "args": "",
+      "returns": "jsonb",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "list_error_notebook",
+      "args": "p_user_id uuid, p_record_id uuid, p_category text, p_status text, p_sort text, p_due boolean, p_offset integer, p_limit integer",
+      "returns": "jsonb",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "list_recent_writing_record_summaries",
+      "args": "p_limit integer",
+      "returns": "TABLE(id uuid, task_type text, title text, submitted_at timestamp with time zone, processing_status text, request_id text, evaluation jsonb, study_plan_task_id text)",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "log_admin_action",
+      "args": "p_admin_user_id uuid, p_action text, p_resource_type text, p_resource_id text, p_request_id text, p_result text, p_changed_fields jsonb, p_error_message text, p_ip_hash text, p_user_agent_summary text, p_metadata jsonb",
+      "returns": "uuid",
+      "secdef": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=public"
+    },
+    {
+      "name": "mark_timed_out_generation_jobs",
+      "args": "",
+      "returns": "integer",
+      "secdef": true,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "rebalance_study_plan_tasks",
+      "args": "p_task_ids uuid[], p_new_dates jsonb",
+      "returns": "jsonb",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "requeue_recurring_writing_error",
+      "args": "",
+      "returns": "trigger",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": false,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "rls_auto_enable",
+      "args": "",
+      "returns": "event_trigger",
+      "secdef": true,
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": true,
+      "search_path": "search_path=pg_catalog"
+    },
+    {
+      "name": "save_adaptive_study_plan",
+      "args": "p_job_id uuid, p_user_id uuid, p_period_start date, p_period_end date, p_through date, p_diagnosis jsonb, p_preferences jsonb, p_goals jsonb, p_tasks jsonb",
+      "returns": "jsonb",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "save_error_notebook_review",
+      "args": "p_user_id uuid, p_pattern_id uuid, p_attempt_id uuid, p_method text, p_result text, p_score numeric",
+      "returns": "jsonb",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "save_generated_study_plan",
+      "args": "p_job_id uuid, p_user_id uuid, p_period_start date, p_period_end date, p_diagnosis jsonb, p_preferences jsonb, p_goals jsonb, p_ai_model text, p_tasks jsonb",
+      "returns": "jsonb",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "save_writing_error_occurrences",
+      "args": "p_user_id uuid, p_record_id uuid, p_errors jsonb, p_expected_updated_at timestamp with time zone",
+      "returns": "jsonb",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "set_error_notebook_archived",
+      "args": "p_user_id uuid, p_pattern_id uuid, p_archive boolean",
+      "returns": "text",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "set_updated_at",
+      "args": "",
+      "returns": "trigger",
+      "secdef": false,
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": true,
+      "search_path": null
+    },
+    {
+      "name": "sync_stripe_payment",
+      "args": "p_snapshot jsonb",
+      "returns": "void",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "sync_stripe_subscription",
+      "args": "p_snapshot jsonb",
+      "returns": "void",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": false,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "sync_writing_draft",
+      "args": "p_id text, p_task_type text, p_draft_data jsonb, p_allow_create boolean, p_remote_updated_at timestamp with time zone",
+      "returns": "jsonb",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": false,
+      "search_path": "search_path=\"\""
+    },
+    {
+      "name": "update_updated_at_column",
+      "args": "",
+      "returns": "trigger",
+      "secdef": false,
+      "anon_exec": true,
+      "auth_exec": true,
+      "service_exec": true,
+      "search_path": null
+    },
+    {
+      "name": "update_writing_draft",
+      "args": "p_id text, p_task_type text, p_draft_data jsonb",
+      "returns": "jsonb",
+      "secdef": false,
+      "anon_exec": false,
+      "auth_exec": true,
+      "service_exec": true,
+      "search_path": "search_path=\"\""
+    }
+  ],
+  "tableGrants": [
+    {
+      "table_name": "admin_audit_logs",
+      "grantee": "service_role",
+      "grants": "INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE"
+    },
+    {
+      "table_name": "admin_settings",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "ai_writing_question_usage",
+      "grantee": "service_role",
+      "grants": "INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE"
+    },
+    {
+      "table_name": "ai_writing_questions",
+      "grantee": "service_role",
+      "grants": "INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE"
+    },
+    {
+      "table_name": "app_releases",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "draft_deletion_events",
+      "grantee": "anon",
+      "grants": "REFERENCES,TRIGGER,TRUNCATE"
+    },
+    {
+      "table_name": "draft_deletion_events",
+      "grantee": "authenticated",
+      "grants": "REFERENCES,SELECT,TRIGGER,TRUNCATE"
+    },
+    {
+      "table_name": "draft_deletion_events",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "email_verification_codes",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "exam_import_batches",
+      "grantee": "service_role",
+      "grants": "INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "exam_writing_sets",
+      "grantee": "authenticated",
+      "grants": "SELECT"
+    },
+    {
+      "table_name": "exam_writing_sets",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "license_activations",
+      "grantee": "authenticated",
+      "grants": "SELECT"
+    },
+    {
+      "table_name": "license_activations",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "license_codes",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "license_devices",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "license_events",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "license_keys",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "license_rate_limits",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "membership_entitlements",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "password_recovery_requests",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "past_paper_questions",
+      "grantee": "authenticated",
+      "grants": "SELECT"
+    },
+    {
+      "table_name": "past_paper_questions",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "privacy_consents",
+      "grantee": "authenticated",
+      "grants": "REFERENCES,SELECT,TRIGGER,TRUNCATE"
+    },
+    {
+      "table_name": "privacy_consents",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "profiles",
+      "grantee": "authenticated",
+      "grants": "SELECT"
+    },
+    {
+      "table_name": "profiles",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "rate_limits",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "runtime_flags",
+      "grantee": "anon",
+      "grants": "REFERENCES,TRIGGER,TRUNCATE"
+    },
+    {
+      "table_name": "runtime_flags",
+      "grantee": "authenticated",
+      "grants": "REFERENCES,SELECT,TRIGGER,TRUNCATE"
+    },
+    {
+      "table_name": "runtime_flags",
+      "grantee": "service_role",
+      "grants": "REFERENCES,TRIGGER,TRUNCATE"
+    },
+    {
+      "table_name": "stripe_billing_customers",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "stripe_billing_events",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "stripe_billing_payments",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "stripe_billing_subscriptions",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "stripe_billing_trials",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "study_plan_adjustment_transactions",
+      "grantee": "authenticated",
+      "grants": "REFERENCES,SELECT,TRIGGER,TRUNCATE"
+    },
+    {
+      "table_name": "study_plan_adjustment_transactions",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "study_plan_adjustment_wallets",
+      "grantee": "authenticated",
+      "grants": "REFERENCES,SELECT,TRIGGER,TRUNCATE"
+    },
+    {
+      "table_name": "study_plan_adjustment_wallets",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "study_plan_generation_events",
+      "grantee": "authenticated",
+      "grants": "SELECT"
+    },
+    {
+      "table_name": "study_plan_generation_events",
+      "grantee": "service_role",
+      "grants": "INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE"
+    },
+    {
+      "table_name": "study_plan_generation_jobs",
+      "grantee": "authenticated",
+      "grants": "INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE"
+    },
+    {
+      "table_name": "study_plan_generation_jobs",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "study_plan_profiles",
+      "grantee": "authenticated",
+      "grants": "INSERT,SELECT,UPDATE"
+    },
+    {
+      "table_name": "study_plan_profiles",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "study_plan_tasks",
+      "grantee": "authenticated",
+      "grants": "SELECT,UPDATE"
+    },
+    {
+      "table_name": "study_plan_tasks",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "study_plans",
+      "grantee": "authenticated",
+      "grants": "SELECT"
+    },
+    {
+      "table_name": "study_plans",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "support_feedback",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "usage_records",
+      "grantee": "authenticated",
+      "grants": "SELECT"
+    },
+    {
+      "table_name": "usage_records",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "user_agreements",
+      "grantee": "authenticated",
+      "grants": "SELECT"
+    },
+    {
+      "table_name": "user_agreements",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "writing_drafts",
+      "grantee": "authenticated",
+      "grants": "SELECT"
+    },
+    {
+      "table_name": "writing_drafts",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "writing_error_occurrences",
+      "grantee": "authenticated",
+      "grants": "REFERENCES,SELECT,TRIGGER,TRUNCATE"
+    },
+    {
+      "table_name": "writing_error_occurrences",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "writing_error_patterns",
+      "grantee": "authenticated",
+      "grants": "REFERENCES,SELECT,TRIGGER,TRUNCATE"
+    },
+    {
+      "table_name": "writing_error_patterns",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "writing_error_reviews",
+      "grantee": "authenticated",
+      "grants": "REFERENCES,SELECT,TRIGGER,TRUNCATE"
+    },
+    {
+      "table_name": "writing_error_reviews",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "writing_records",
+      "grantee": "authenticated",
+      "grants": "DELETE,INSERT,SELECT,UPDATE"
+    },
+    {
+      "table_name": "writing_records",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    },
+    {
+      "table_name": "writing_task_uploads",
+      "grantee": "authenticated",
+      "grants": "DELETE,SELECT,UPDATE"
+    },
+    {
+      "table_name": "writing_task_uploads",
+      "grantee": "service_role",
+      "grants": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    }
+  ],
+  "storage": [
+    {
+      "id": "ielts-app-updates",
+      "public": true,
+      "file_size_limit": null,
+      "allowed_mime_types": null
+    },
+    {
+      "id": "past-paper-images",
+      "public": false,
+      "file_size_limit": 10485760,
+      "allowed_mime_types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    },
+    {
+      "id": "writing-task-uploads",
+      "public": false,
+      "file_size_limit": 10485760,
+      "allowed_mime_types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    }
+  ],
+  "storagePolicies": [
+    {
+      "tablename": "objects",
+      "policyname": "Public read IELTS app update files",
+      "roles": "{anon,authenticated}",
+      "cmd": "SELECT",
+      "qual": "(bucket_id = 'ielts-app-updates'::text)",
+      "with_check": null
+    },
+    {
+      "tablename": "objects",
+      "policyname": "writing_task_images_delete_own",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "((bucket_id = 'writing-task-uploads'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text))",
+      "with_check": null
+    },
+    {
+      "tablename": "objects",
+      "policyname": "writing_task_images_insert_own",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "((bucket_id = 'writing-task-uploads'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text))"
+    },
+    {
+      "tablename": "objects",
+      "policyname": "writing_task_images_select_own",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((bucket_id = 'writing-task-uploads'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text))",
+      "with_check": null
+    }
+  ],
+  "triggers": [
+    {
+      "relation": "admin_settings",
+      "name": "set_updated_at_admin_settings",
+      "definition": "CREATE TRIGGER set_updated_at_admin_settings BEFORE UPDATE ON public.admin_settings FOR EACH ROW EXECUTE FUNCTION update_updated_at_column()"
+    },
+    {
+      "relation": "admin_settings",
+      "name": "trg_admin_settings_updated_at",
+      "definition": "CREATE TRIGGER trg_admin_settings_updated_at BEFORE UPDATE ON public.admin_settings FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "relation": "app_releases",
+      "name": "trg_app_releases_updated_at",
+      "definition": "CREATE TRIGGER trg_app_releases_updated_at BEFORE UPDATE ON public.app_releases FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "relation": "email_verification_codes",
+      "name": "trg_email_verification_codes_updated_at",
+      "definition": "CREATE TRIGGER trg_email_verification_codes_updated_at BEFORE UPDATE ON public.email_verification_codes FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "relation": "exam_import_batches",
+      "name": "trg_exam_import_batches_updated_at",
+      "definition": "CREATE TRIGGER trg_exam_import_batches_updated_at BEFORE UPDATE ON public.exam_import_batches FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "relation": "exam_writing_sets",
+      "name": "trg_exam_writing_sets_updated_at",
+      "definition": "CREATE TRIGGER trg_exam_writing_sets_updated_at BEFORE UPDATE ON public.exam_writing_sets FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "relation": "license_codes",
+      "name": "trg_license_codes_updated_at",
+      "definition": "CREATE TRIGGER trg_license_codes_updated_at BEFORE UPDATE ON public.license_codes FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "relation": "license_devices",
+      "name": "trg_license_devices_updated_at",
+      "definition": "CREATE TRIGGER trg_license_devices_updated_at BEFORE UPDATE ON public.license_devices FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "relation": "license_keys",
+      "name": "trg_license_keys_updated_at",
+      "definition": "CREATE TRIGGER trg_license_keys_updated_at BEFORE UPDATE ON public.license_keys FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "relation": "license_rate_limits",
+      "name": "trg_license_rate_limits_updated_at",
+      "definition": "CREATE TRIGGER trg_license_rate_limits_updated_at BEFORE UPDATE ON public.license_rate_limits FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "relation": "past_paper_questions",
+      "name": "trg_past_paper_questions_updated_at",
+      "definition": "CREATE TRIGGER trg_past_paper_questions_updated_at BEFORE UPDATE ON public.past_paper_questions FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "relation": "profiles",
+      "name": "trg_profiles_updated_at",
+      "definition": "CREATE TRIGGER trg_profiles_updated_at BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "relation": "study_plan_generation_jobs",
+      "name": "trg_guard_active_planner_job",
+      "definition": "CREATE TRIGGER trg_guard_active_planner_job BEFORE INSERT OR UPDATE OF status ON public.study_plan_generation_jobs FOR EACH ROW EXECUTE FUNCTION private.guard_active_planner_job()"
+    },
+    {
+      "relation": "study_plan_generation_jobs",
+      "name": "trg_study_plan_monthly_adjustment_limit",
+      "definition": "CREATE TRIGGER trg_study_plan_monthly_adjustment_limit BEFORE INSERT OR UPDATE OF status, job_type ON public.study_plan_generation_jobs FOR EACH ROW EXECUTE FUNCTION private.enforce_monthly_study_plan_adjustment_limit()"
+    },
+    {
+      "relation": "study_plan_profiles",
+      "name": "trg_study_plan_profiles_updated_at",
+      "definition": "CREATE TRIGGER trg_study_plan_profiles_updated_at BEFORE UPDATE ON public.study_plan_profiles FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "relation": "study_plan_tasks",
+      "name": "trg_study_plan_tasks_updated_at",
+      "definition": "CREATE TRIGGER trg_study_plan_tasks_updated_at BEFORE UPDATE ON public.study_plan_tasks FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "relation": "support_feedback",
+      "name": "trg_support_feedback_updated_at",
+      "definition": "CREATE TRIGGER trg_support_feedback_updated_at BEFORE UPDATE ON public.support_feedback FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "relation": "users",
+      "name": "on_auth_user_created_create_profile",
+      "definition": "CREATE TRIGGER on_auth_user_created_create_profile AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION private.handle_new_user_profile()"
+    },
+    {
+      "relation": "writing_drafts",
+      "name": "block_withdrawn_draft",
+      "definition": "CREATE TRIGGER block_withdrawn_draft BEFORE INSERT OR UPDATE OF draft_data ON public.writing_drafts FOR EACH ROW EXECUTE FUNCTION private.block_withdrawn_learning_writes()"
+    },
+    {
+      "relation": "writing_error_occurrences",
+      "name": "requeue_recurring_writing_error",
+      "definition": "CREATE TRIGGER requeue_recurring_writing_error AFTER INSERT ON public.writing_error_occurrences FOR EACH ROW EXECUTE FUNCTION requeue_recurring_writing_error()"
+    },
+    {
+      "relation": "writing_records",
+      "name": "block_withdrawn_writing_record",
+      "definition": "CREATE TRIGGER block_withdrawn_writing_record BEFORE INSERT OR UPDATE OF original_essay, evaluation, record_data ON public.writing_records FOR EACH ROW EXECUTE FUNCTION private.block_withdrawn_learning_writes()"
+    },
+    {
+      "relation": "writing_records",
+      "name": "cleanup_submitted_writing_draft",
+      "definition": "CREATE TRIGGER cleanup_submitted_writing_draft AFTER INSERT OR UPDATE OF record_data ON public.writing_records FOR EACH ROW EXECUTE FUNCTION private.cleanup_submitted_writing_draft()"
+    },
+    {
+      "relation": "writing_records",
+      "name": "mark_ai_writing_question_completed",
+      "definition": "CREATE TRIGGER mark_ai_writing_question_completed AFTER INSERT OR UPDATE OF record_data, original_essay ON public.writing_records FOR EACH ROW EXECUTE FUNCTION private.mark_ai_writing_question_completed()"
+    },
+    {
+      "relation": "writing_records",
+      "name": "reset_error_collection_for_updated_report",
+      "definition": "CREATE TRIGGER reset_error_collection_for_updated_report BEFORE UPDATE OF original_essay, evaluation, record_data ON public.writing_records FOR EACH ROW EXECUTE FUNCTION private.reset_error_collection_for_updated_report()"
+    },
+    {
+      "relation": "writing_records",
+      "name": "trg_writing_records_updated_at",
+      "definition": "CREATE TRIGGER trg_writing_records_updated_at BEFORE UPDATE ON public.writing_records FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "relation": "writing_task_uploads",
+      "name": "block_withdrawn_upload",
+      "definition": "CREATE TRIGGER block_withdrawn_upload BEFORE INSERT OR UPDATE ON public.writing_task_uploads FOR EACH ROW EXECUTE FUNCTION private.block_withdrawn_learning_writes()"
+    },
+    {
+      "relation": "writing_task_uploads",
+      "name": "trg_writing_task_uploads_updated_at",
+      "definition": "CREATE TRIGGER trg_writing_task_uploads_updated_at BEFORE UPDATE ON public.writing_task_uploads FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    }
+  ],
+  "versions": [
+    "20260615000100",
+    "20260615052200",
+    "20260615081240",
+    "20260618123216",
+    "20260621042404",
+    "20260621125050",
+    "20260621125104",
+    "20260621144900",
+    "20260629120000",
+    "20260629150000",
+    "20260629160000",
+    "20260629170000",
+    "20260630174846",
+    "20260702120000",
+    "20260725123403",
+    "20260725123430",
+    "20260802191448",
+    "20261025033357",
+    "20261025160805",
+    "20261103194754",
+    "20261103231708",
+    "20261103233739",
+    "20261104041614",
+    "20261104041909",
+    "20261109201950",
+    "20261113053629",
+    "20261126013750",
+    "20261126014638",
+    "20261126015000",
+    "20261126015240",
+    "20261126054527",
+    "20261126175750"
+  ],
+  "extensions": [
+    "pg_stat_statements",
+    "pgcrypto",
+    "plpgsql",
+    "supabase_vault",
+    "uuid-ossp"
+  ],
+  "version": "17.6",
+  "counts": [
+    {
+      "task_type": "task1_academic",
+      "published": 13,
+      "visible": 10,
+      "missing_visual": 3,
+      "visible_missing_visual": 0
+    },
+    {
+      "task_type": "task1_general",
+      "published": 1,
+      "visible": 1,
+      "missing_visual": 1,
+      "visible_missing_visual": 1
+    },
+    {
+      "task_type": "task2",
+      "published": 141,
+      "visible": 22,
+      "missing_visual": 141,
+      "visible_missing_visual": 22
+    }
+  ],
+  "examDates": {
+    "undated": 0,
+    "future": 0,
+    "earliest": "2024-01-01",
+    "latest": "2026-06-27",
+    "all_rows": 155
+  },
+  "examDateSignals": [
+    {
+      "task_type": "task1_academic",
+      "january_1": 0,
+      "conflicts_source_year": 0,
+      "later_than_created": 0
+    },
+    {
+      "task_type": "task1_general",
+      "january_1": 0,
+      "conflicts_source_year": 0,
+      "later_than_created": 0
+    },
+    {
+      "task_type": "task2",
+      "january_1": 91,
+      "conflicts_source_year": 0,
+      "later_than_created": 0
+    }
+  ],
+  "visibleAcademicVisualTypes": [
+    {
+      "visual_type": "bar",
+      "visible_rows": 2
+    },
+    {
+      "visual_type": "line",
+      "visible_rows": 1
+    },
+    {
+      "visual_type": "map",
+      "visible_rows": 1
+    },
+    {
+      "visual_type": "mixed",
+      "visible_rows": 1
+    },
+    {
+      "visual_type": "past_present_future",
+      "visible_rows": 1
+    },
+    {
+      "visual_type": "pie",
+      "visible_rows": 2
+    },
+    {
+      "visual_type": "process",
+      "visible_rows": 1
+    },
+    {
+      "visual_type": "table",
+      "visible_rows": 3
+    }
+  ],
+  "migrationComparison": {
+    "localFiles": 62,
+    "localUniqueVersions": 60,
+    "duplicateLocalVersions": {
+      "20260629120000": 2,
+      "20260707120000": 2
+    },
+    "localOnly": [
+      "20260615103000",
+      "20260616093000",
+      "20260616135719",
+      "20260616190829",
+      "20260617170825",
+      "20260618055858",
+      "20260618093000",
+      "20260618103007",
+      "20260618122229",
+      "20260619232239",
+      "20260620131332",
+      "20260621040923",
+      "20260621100700",
+      "20260623120000",
+      "20260624120000",
+      "20260624150000",
+      "20260624160000",
+      "20260628120000",
+      "20260630120000",
+      "20260630190000",
+      "20260701120000",
+      "20260701150000",
+      "20260703120000",
+      "20260704120000",
+      "20260704120001",
+      "20260705120000",
+      "20260706120000",
+      "20260707120000",
+      "20260708120000",
+      "20260725101841",
+      "20260725122513",
+      "20260725153201",
+      "20260802095744",
+      "20260802184926",
+      "20261024120000",
+      "20261024130000",
+      "20261126002655"
+    ],
+    "remoteOnly": [
+      "20260618123216",
+      "20260621042404",
+      "20260621125050",
+      "20260621125104",
+      "20260621144900",
+      "20260630174846",
+      "20260725123403",
+      "20260725123430",
+      "20260802191448"
+    ]
+  }
+}

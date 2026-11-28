@@ -1,0 +1,3438 @@
+{
+  "pages": [
+    {
+      "path": "/",
+      "sample": 1,
+      "code": 200,
+      "final": "/",
+      "readyMs": 109,
+      "ttfbMs": 5,
+      "loadMs": 75,
+      "fcpMs": 60,
+      "lcpMs": 60,
+      "scriptCount": 18,
+      "scriptEncodedBytes": 254892,
+      "browserRequests": 28,
+      "browserApi": [],
+      "httpErrors": [],
+      "fixtureRequests": []
+    },
+    {
+      "path": "/",
+      "sample": 2,
+      "code": 200,
+      "final": "/",
+      "readyMs": 110,
+      "ttfbMs": 5,
+      "loadMs": 66,
+      "fcpMs": 72,
+      "lcpMs": 72,
+      "scriptCount": 18,
+      "scriptEncodedBytes": 254892,
+      "browserRequests": 28,
+      "browserApi": [],
+      "httpErrors": [],
+      "fixtureRequests": []
+    },
+    {
+      "path": "/",
+      "sample": 3,
+      "code": 200,
+      "final": "/",
+      "readyMs": 109,
+      "ttfbMs": 5,
+      "loadMs": 65,
+      "fcpMs": 68,
+      "lcpMs": 68,
+      "scriptCount": 18,
+      "scriptEncodedBytes": 254892,
+      "browserRequests": 28,
+      "browserApi": [],
+      "httpErrors": [],
+      "fixtureRequests": []
+    },
+    {
+      "path": "/login",
+      "sample": 1,
+      "code": 200,
+      "final": "/login",
+      "readyMs": 93,
+      "ttfbMs": 4,
+      "loadMs": 59,
+      "fcpMs": 52,
+      "lcpMs": 52,
+      "scriptCount": 19,
+      "scriptEncodedBytes": 267706,
+      "browserRequests": 26,
+      "browserApi": [],
+      "httpErrors": [],
+      "fixtureRequests": []
+    },
+    {
+      "path": "/login",
+      "sample": 2,
+      "code": 200,
+      "final": "/login",
+      "readyMs": 91,
+      "ttfbMs": 4,
+      "loadMs": 60,
+      "fcpMs": 56,
+      "lcpMs": 56,
+      "scriptCount": 19,
+      "scriptEncodedBytes": 267706,
+      "browserRequests": 26,
+      "browserApi": [],
+      "httpErrors": [],
+      "fixtureRequests": []
+    },
+    {
+      "path": "/login",
+      "sample": 3,
+      "code": 200,
+      "final": "/login",
+      "readyMs": 93,
+      "ttfbMs": 4,
+      "loadMs": 60,
+      "fcpMs": 52,
+      "lcpMs": 52,
+      "scriptCount": 19,
+      "scriptEncodedBytes": 267706,
+      "browserRequests": 26,
+      "browserApi": [],
+      "httpErrors": [],
+      "fixtureRequests": []
+    },
+    {
+      "path": "/pricing",
+      "sample": 1,
+      "code": 200,
+      "final": "/pricing",
+      "readyMs": 111,
+      "ttfbMs": 5,
+      "loadMs": 67,
+      "fcpMs": 56,
+      "lcpMs": 56,
+      "scriptCount": 18,
+      "scriptEncodedBytes": 261963,
+      "browserRequests": 32,
+      "browserApi": [],
+      "httpErrors": [],
+      "fixtureRequests": []
+    },
+    {
+      "path": "/pricing",
+      "sample": 2,
+      "code": 200,
+      "final": "/pricing",
+      "readyMs": 109,
+      "ttfbMs": 5,
+      "loadMs": 66,
+      "fcpMs": 60,
+      "lcpMs": 60,
+      "scriptCount": 18,
+      "scriptEncodedBytes": 261963,
+      "browserRequests": 32,
+      "browserApi": [],
+      "httpErrors": [],
+      "fixtureRequests": []
+    },
+    {
+      "path": "/pricing",
+      "sample": 3,
+      "code": 200,
+      "final": "/pricing",
+      "readyMs": 109,
+      "ttfbMs": 4,
+      "loadMs": 66,
+      "fcpMs": 56,
+      "lcpMs": 56,
+      "scriptCount": 18,
+      "scriptEncodedBytes": 261963,
+      "browserRequests": 32,
+      "browserApi": [],
+      "httpErrors": [],
+      "fixtureRequests": []
+    },
+    {
+      "path": "/practice",
+      "sample": 1,
+      "code": 200,
+      "final": "/practice",
+      "readyMs": 119,
+      "ttfbMs": 13,
+      "loadMs": 68,
+      "fcpMs": 56,
+      "lcpMs": 120,
+      "scriptCount": 26,
+      "scriptEncodedBytes": 322680,
+      "browserRequests": 49,
+      "browserApi": [
+        "/api/user/writing-drafts/list"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "OPTIONS",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "writing_drafts"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ]
+      ]
+    },
+    {
+      "path": "/practice",
+      "sample": 2,
+      "code": 200,
+      "final": "/practice",
+      "readyMs": 113,
+      "ttfbMs": 7,
+      "loadMs": 62,
+      "fcpMs": 52,
+      "lcpMs": 112,
+      "scriptCount": 26,
+      "scriptEncodedBytes": 322680,
+      "browserRequests": 49,
+      "browserApi": [
+        "/api/user/writing-drafts/list"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "OPTIONS",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "writing_drafts"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ]
+      ]
+    },
+    {
+      "path": "/practice",
+      "sample": 3,
+      "code": 200,
+      "final": "/practice",
+      "readyMs": 113,
+      "ttfbMs": 6,
+      "loadMs": 61,
+      "fcpMs": 48,
+      "lcpMs": 112,
+      "scriptCount": 26,
+      "scriptEncodedBytes": 322680,
+      "browserRequests": 49,
+      "browserApi": [
+        "/api/user/writing-drafts/list"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "OPTIONS",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "writing_drafts"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ]
+      ]
+    },
+    {
+      "path": "/ielts/past-papers",
+      "sample": 1,
+      "code": 200,
+      "final": "/ielts/past-papers",
+      "readyMs": 117,
+      "ttfbMs": 12,
+      "loadMs": 69,
+      "fcpMs": 60,
+      "lcpMs": 116,
+      "scriptCount": 28,
+      "scriptEncodedBytes": 332994,
+      "browserRequests": 54,
+      "browserApi": [
+        "/api/past-papers",
+        "/api/past-papers/years"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "OPTIONS",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "past_paper_questions"
+        ],
+        [
+          "GET",
+          "past_paper_questions"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ]
+      ]
+    },
+    {
+      "path": "/ielts/past-papers",
+      "sample": 2,
+      "code": 200,
+      "final": "/ielts/past-papers",
+      "readyMs": 110,
+      "ttfbMs": 6,
+      "loadMs": 63,
+      "fcpMs": 52,
+      "lcpMs": 124,
+      "scriptCount": 28,
+      "scriptEncodedBytes": 332994,
+      "browserRequests": 54,
+      "browserApi": [
+        "/api/past-papers",
+        "/api/past-papers/years"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "OPTIONS",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "past_paper_questions"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "past_paper_questions"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ]
+      ]
+    },
+    {
+      "path": "/ielts/past-papers",
+      "sample": 3,
+      "code": 200,
+      "final": "/ielts/past-papers",
+      "readyMs": 110,
+      "ttfbMs": 6,
+      "loadMs": 63,
+      "fcpMs": 52,
+      "lcpMs": 124,
+      "scriptCount": 28,
+      "scriptEncodedBytes": 332994,
+      "browserRequests": 54,
+      "browserApi": [
+        "/api/past-papers",
+        "/api/past-papers/years"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "OPTIONS",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "past_paper_questions"
+        ],
+        [
+          "GET",
+          "past_paper_questions"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ]
+      ]
+    },
+    {
+      "path": "/write/task1?studyPlanTaskId=audit-line_chart-line-population",
+      "sample": 1,
+      "code": 200,
+      "final": "/write/task1",
+      "readyMs": 126,
+      "ttfbMs": 6,
+      "loadMs": 60,
+      "fcpMs": 60,
+      "lcpMs": 92,
+      "scriptCount": 23,
+      "scriptEncodedBytes": 398474,
+      "browserRequests": 34,
+      "browserApi": [
+        "/api/study-plan/tasks/audit-line_chart-line-population/question",
+        "/api/study-plan/tasks/audit-line_chart-line-population/start"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "OPTIONS",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "privacy_consents"
+        ],
+        [
+          "GET",
+          "user_agreements"
+        ],
+        [
+          "GET",
+          "study_plan_tasks"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "PATCH",
+          "study_plan_tasks"
+        ]
+      ]
+    },
+    {
+      "path": "/write/task1?studyPlanTaskId=audit-line_chart-line-population",
+      "sample": 2,
+      "code": 200,
+      "final": "/write/task1",
+      "readyMs": 146,
+      "ttfbMs": 8,
+      "loadMs": 60,
+      "fcpMs": 60,
+      "lcpMs": 112,
+      "scriptCount": 23,
+      "scriptEncodedBytes": 398474,
+      "browserRequests": 34,
+      "browserApi": [
+        "/api/study-plan/tasks/audit-line_chart-line-population/question",
+        "/api/study-plan/tasks/audit-line_chart-line-population/start"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "OPTIONS",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "privacy_consents"
+        ],
+        [
+          "GET",
+          "user_agreements"
+        ],
+        [
+          "GET",
+          "study_plan_tasks"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "PATCH",
+          "study_plan_tasks"
+        ]
+      ]
+    },
+    {
+      "path": "/write/task1?studyPlanTaskId=audit-line_chart-line-population",
+      "sample": 3,
+      "code": 200,
+      "final": "/write/task1",
+      "readyMs": 144,
+      "ttfbMs": 5,
+      "loadMs": 59,
+      "fcpMs": 60,
+      "lcpMs": 112,
+      "scriptCount": 23,
+      "scriptEncodedBytes": 398474,
+      "browserRequests": 34,
+      "browserApi": [
+        "/api/study-plan/tasks/audit-line_chart-line-population/question",
+        "/api/study-plan/tasks/audit-line_chart-line-population/start"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "OPTIONS",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "privacy_consents"
+        ],
+        [
+          "GET",
+          "user_agreements"
+        ],
+        [
+          "GET",
+          "study_plan_tasks"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "PATCH",
+          "study_plan_tasks"
+        ]
+      ]
+    },
+    {
+      "path": "/history",
+      "sample": 1,
+      "code": 200,
+      "final": "/history",
+      "readyMs": 114,
+      "ttfbMs": 6,
+      "loadMs": 54,
+      "fcpMs": 48,
+      "lcpMs": 104,
+      "scriptCount": 26,
+      "scriptEncodedBytes": 322680,
+      "browserRequests": 49,
+      "browserApi": [
+        "/api/user/writing-records/list"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "OPTIONS",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/list_recent_writing_record_summaries"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ]
+      ]
+    },
+    {
+      "path": "/history",
+      "sample": 2,
+      "code": 200,
+      "final": "/history",
+      "readyMs": 113,
+      "ttfbMs": 5,
+      "loadMs": 62,
+      "fcpMs": 52,
+      "lcpMs": 120,
+      "scriptCount": 26,
+      "scriptEncodedBytes": 322680,
+      "browserRequests": 49,
+      "browserApi": [
+        "/api/user/writing-records/list"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "OPTIONS",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/list_recent_writing_record_summaries"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ]
+      ]
+    },
+    {
+      "path": "/history",
+      "sample": 3,
+      "code": 200,
+      "final": "/history",
+      "readyMs": 110,
+      "ttfbMs": 6,
+      "loadMs": 62,
+      "fcpMs": 52,
+      "lcpMs": 120,
+      "scriptCount": 26,
+      "scriptEncodedBytes": 322680,
+      "browserRequests": 49,
+      "browserApi": [
+        "/api/user/writing-records/list"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "OPTIONS",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/list_recent_writing_record_summaries"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ]
+      ]
+    },
+    {
+      "path": "/result?id=d004f33c-a7bb-4863-95b9-321b31421dc8",
+      "sample": 1,
+      "code": 200,
+      "final": "/result",
+      "readyMs": 149,
+      "ttfbMs": 11,
+      "loadMs": 65,
+      "fcpMs": 56,
+      "lcpMs": 128,
+      "scriptCount": 33,
+      "scriptEncodedBytes": 460266,
+      "browserRequests": 60,
+      "browserApi": [
+        "/api/user/writing-records/d004f33c-a7bb-4863-95b9-321b31421dc8",
+        "/api/study-plan/errors/extract",
+        "/api/study-plan/errors/extract"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "OPTIONS",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "writing_records"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "writing_records"
+        ],
+        [
+          "HEAD",
+          "writing_error_occurrences"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "writing_records"
+        ],
+        [
+          "HEAD",
+          "writing_error_occurrences"
+        ]
+      ]
+    },
+    {
+      "path": "/result?id=d004f33c-a7bb-4863-95b9-321b31421dc8",
+      "sample": 2,
+      "code": 200,
+      "final": "/result",
+      "readyMs": 127,
+      "ttfbMs": 5,
+      "loadMs": 60,
+      "fcpMs": 48,
+      "lcpMs": 108,
+      "scriptCount": 33,
+      "scriptEncodedBytes": 460266,
+      "browserRequests": 60,
+      "browserApi": [
+        "/api/user/writing-records/d004f33c-a7bb-4863-95b9-321b31421dc8",
+        "/api/study-plan/errors/extract",
+        "/api/study-plan/errors/extract"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "OPTIONS",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "writing_records"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "writing_records"
+        ],
+        [
+          "HEAD",
+          "writing_error_occurrences"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "writing_records"
+        ],
+        [
+          "HEAD",
+          "writing_error_occurrences"
+        ]
+      ]
+    },
+    {
+      "path": "/result?id=d004f33c-a7bb-4863-95b9-321b31421dc8",
+      "sample": 3,
+      "code": 200,
+      "final": "/result",
+      "readyMs": 126,
+      "ttfbMs": 5,
+      "loadMs": 61,
+      "fcpMs": 48,
+      "lcpMs": 108,
+      "scriptCount": 33,
+      "scriptEncodedBytes": 460266,
+      "browserRequests": 60,
+      "browserApi": [
+        "/api/user/writing-records/d004f33c-a7bb-4863-95b9-321b31421dc8",
+        "/api/study-plan/errors/extract",
+        "/api/study-plan/errors/extract"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "OPTIONS",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "writing_records"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "writing_records"
+        ],
+        [
+          "HEAD",
+          "writing_error_occurrences"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "writing_records"
+        ],
+        [
+          "HEAD",
+          "writing_error_occurrences"
+        ]
+      ]
+    },
+    {
+      "path": "/analytics",
+      "sample": 1,
+      "code": 200,
+      "final": "/analytics",
+      "readyMs": 113,
+      "ttfbMs": 7,
+      "loadMs": 63,
+      "fcpMs": 52,
+      "lcpMs": 124,
+      "scriptCount": 26,
+      "scriptEncodedBytes": 322680,
+      "browserRequests": 50,
+      "browserApi": [
+        "/api/profile",
+        "/api/user/writing-records/analytics"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "OPTIONS",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "profiles"
+        ],
+        [
+          "GET",
+          "writing_records"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ]
+      ]
+    },
+    {
+      "path": "/analytics",
+      "sample": 2,
+      "code": 200,
+      "final": "/analytics",
+      "readyMs": 112,
+      "ttfbMs": 7,
+      "loadMs": 63,
+      "fcpMs": 52,
+      "lcpMs": 124,
+      "scriptCount": 26,
+      "scriptEncodedBytes": 322680,
+      "browserRequests": 50,
+      "browserApi": [
+        "/api/profile",
+        "/api/user/writing-records/analytics"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "OPTIONS",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "profiles"
+        ],
+        [
+          "GET",
+          "writing_records"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ]
+      ]
+    },
+    {
+      "path": "/analytics",
+      "sample": 3,
+      "code": 200,
+      "final": "/analytics",
+      "readyMs": 110,
+      "ttfbMs": 5,
+      "loadMs": 61,
+      "fcpMs": 52,
+      "lcpMs": 124,
+      "scriptCount": 26,
+      "scriptEncodedBytes": 322680,
+      "browserRequests": 50,
+      "browserApi": [
+        "/api/profile",
+        "/api/user/writing-records/analytics"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "OPTIONS",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "profiles"
+        ],
+        [
+          "GET",
+          "writing_records"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ]
+      ]
+    },
+    {
+      "path": "/study-plan",
+      "sample": 1,
+      "code": 200,
+      "final": "/study-plan",
+      "readyMs": 111,
+      "ttfbMs": 7,
+      "loadMs": 63,
+      "fcpMs": 52,
+      "lcpMs": 124,
+      "scriptCount": 26,
+      "scriptEncodedBytes": 322680,
+      "browserRequests": 49,
+      "browserApi": [
+        "/api/study-plan"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "OPTIONS",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "study_plans"
+        ],
+        [
+          "GET",
+          "study_plan_profiles"
+        ],
+        [
+          "HEAD",
+          "study_plan_generation_jobs"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ]
+      ]
+    },
+    {
+      "path": "/study-plan",
+      "sample": 2,
+      "code": 200,
+      "final": "/study-plan",
+      "readyMs": 110,
+      "ttfbMs": 6,
+      "loadMs": 62,
+      "fcpMs": 52,
+      "lcpMs": 124,
+      "scriptCount": 26,
+      "scriptEncodedBytes": 322680,
+      "browserRequests": 49,
+      "browserApi": [
+        "/api/study-plan"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "OPTIONS",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "study_plans"
+        ],
+        [
+          "GET",
+          "study_plan_profiles"
+        ],
+        [
+          "HEAD",
+          "study_plan_generation_jobs"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ]
+      ]
+    },
+    {
+      "path": "/study-plan",
+      "sample": 3,
+      "code": 200,
+      "final": "/study-plan",
+      "readyMs": 111,
+      "ttfbMs": 6,
+      "loadMs": 63,
+      "fcpMs": 52,
+      "lcpMs": 124,
+      "scriptCount": 26,
+      "scriptEncodedBytes": 322680,
+      "browserRequests": 49,
+      "browserApi": [
+        "/api/study-plan"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "OPTIONS",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "study_plans"
+        ],
+        [
+          "GET",
+          "study_plan_profiles"
+        ],
+        [
+          "HEAD",
+          "study_plan_generation_jobs"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ]
+      ]
+    },
+    {
+      "path": "/study-plan/errors",
+      "sample": 1,
+      "code": 200,
+      "final": "/study-plan/errors",
+      "readyMs": 111,
+      "ttfbMs": 6,
+      "loadMs": 62,
+      "fcpMs": 52,
+      "lcpMs": 108,
+      "scriptCount": 26,
+      "scriptEncodedBytes": 322680,
+      "browserRequests": 51,
+      "browserApi": [
+        "/api/study-plan/errors/backfill/status",
+        "/api/study-plan/errors",
+        "/api/study-plan/errors"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "OPTIONS",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "HEAD",
+          "writing_records"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "POST",
+          "rpc/get_error_notebook_overview"
+        ],
+        [
+          "HEAD",
+          "writing_error_patterns"
+        ],
+        [
+          "HEAD",
+          "writing_error_occurrences"
+        ],
+        [
+          "HEAD",
+          "writing_records"
+        ],
+        [
+          "POST",
+          "rpc/list_error_notebook"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ]
+      ]
+    },
+    {
+      "path": "/study-plan/errors",
+      "sample": 2,
+      "code": 200,
+      "final": "/study-plan/errors",
+      "readyMs": 112,
+      "ttfbMs": 6,
+      "loadMs": 61,
+      "fcpMs": 48,
+      "lcpMs": 124,
+      "scriptCount": 26,
+      "scriptEncodedBytes": 322680,
+      "browserRequests": 51,
+      "browserApi": [
+        "/api/study-plan/errors/backfill/status",
+        "/api/study-plan/errors",
+        "/api/study-plan/errors"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "OPTIONS",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "HEAD",
+          "writing_records"
+        ],
+        [
+          "HEAD",
+          "writing_error_patterns"
+        ],
+        [
+          "HEAD",
+          "writing_error_occurrences"
+        ],
+        [
+          "HEAD",
+          "writing_records"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "POST",
+          "rpc/list_error_notebook"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_error_notebook_overview"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ]
+      ]
+    },
+    {
+      "path": "/study-plan/errors",
+      "sample": 3,
+      "code": 200,
+      "final": "/study-plan/errors",
+      "readyMs": 112,
+      "ttfbMs": 5,
+      "loadMs": 62,
+      "fcpMs": 48,
+      "lcpMs": 120,
+      "scriptCount": 26,
+      "scriptEncodedBytes": 322680,
+      "browserRequests": 51,
+      "browserApi": [
+        "/api/study-plan/errors/backfill/status",
+        "/api/study-plan/errors",
+        "/api/study-plan/errors"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "OPTIONS",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "HEAD",
+          "writing_records"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/list_error_notebook"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "HEAD",
+          "writing_error_patterns"
+        ],
+        [
+          "HEAD",
+          "writing_error_occurrences"
+        ],
+        [
+          "HEAD",
+          "writing_records"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "POST",
+          "rpc/get_error_notebook_overview"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ]
+      ]
+    },
+    {
+      "path": "/billing",
+      "sample": 1,
+      "code": 200,
+      "final": "/billing",
+      "readyMs": 122,
+      "ttfbMs": 10,
+      "loadMs": 70,
+      "fcpMs": 52,
+      "lcpMs": 136,
+      "scriptCount": 28,
+      "scriptEncodedBytes": 328166,
+      "browserRequests": 57,
+      "browserApi": [
+        "/api/billing/invoices",
+        "/api/user/writing-activity",
+        "/api/billing/status",
+        "/api/profile"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "writing_records"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "profiles"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ]
+      ]
+    },
+    {
+      "path": "/billing",
+      "sample": 2,
+      "code": 200,
+      "final": "/billing",
+      "readyMs": 125,
+      "ttfbMs": 7,
+      "loadMs": 68,
+      "fcpMs": 52,
+      "lcpMs": 136,
+      "scriptCount": 28,
+      "scriptEncodedBytes": 328166,
+      "browserRequests": 56,
+      "browserApi": [
+        "/api/billing/invoices",
+        "/api/user/writing-activity",
+        "/api/billing/status",
+        "/api/profile"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "writing_records"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "profiles"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ]
+      ]
+    },
+    {
+      "path": "/billing",
+      "sample": 3,
+      "code": 200,
+      "final": "/billing",
+      "readyMs": 124,
+      "ttfbMs": 6,
+      "loadMs": 66,
+      "fcpMs": 48,
+      "lcpMs": 136,
+      "scriptCount": 28,
+      "scriptEncodedBytes": 328166,
+      "browserRequests": 57,
+      "browserApi": [
+        "/api/billing/invoices",
+        "/api/user/writing-activity",
+        "/api/billing/status",
+        "/api/profile"
+      ],
+      "httpErrors": [],
+      "fixtureRequests": [
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "writing_records"
+        ],
+        [
+          "POST",
+          "rpc/get_membership_access_state"
+        ],
+        [
+          "GET",
+          "profiles"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ],
+        [
+          "GET",
+          "/auth/v1/user"
+        ]
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "route": "/history",
+      "ms": 85,
+      "requestsToPaint": 1,
+      "sameDocument": true
+    },
+    {
+      "route": "/analytics",
+      "ms": 82,
+      "requestsToPaint": 2,
+      "sameDocument": true
+    },
+    {
+      "route": "/study-plan",
+      "ms": 84,
+      "requestsToPaint": 1,
+      "sameDocument": true
+    },
+    {
+      "route": "/practice",
+      "ms": 84,
+      "requestsToPaint": 1,
+      "sameDocument": true
+    },
+    {
+      "route": "/history",
+      "ms": 82,
+      "requestsToPaint": 0,
+      "sameDocument": true
+    }
+  ],
+  "lifecycle": {
+    "editMs": 29,
+    "freezeMs": 4000,
+    "resumeMs": 10,
+    "textPreserved": true,
+    "timerBefore": "20:00",
+    "timerAfter": "19:55",
+    "draftWritesBefore": 0,
+    "draftWritesAfter": 1
+  },
+  "dialog": {
+    "openMs": 72,
+    "initialFocusInside": true,
+    "focusRestored": true,
+    "dismissesOnEscape": true
+  },
+  "charts": [
+    {
+      "file": "line_chart-line-population-desktop.png",
+      "renderer": "line",
+      "sha256": "3b60f22461c5e723b1398e252c30a7d5191e0cc7338cbd6fbd28180a52dcd9af",
+      "viewport": 714,
+      "content": 714,
+      "tabIndex": -1,
+      "tableRows": 0,
+      "svgCount": 1
+    },
+    {
+      "file": "bar_chart-bar-expenditure-desktop.png",
+      "renderer": "bar",
+      "sha256": "245ed209a60ea1bb674c5f3b12f0ebabfde03a88359b7fa225339c536a328da0",
+      "viewport": 714,
+      "content": 714,
+      "tabIndex": -1,
+      "tableRows": 0,
+      "svgCount": 1
+    },
+    {
+      "file": "pie_chart-pie-household-desktop.png",
+      "renderer": "pie",
+      "sha256": "d7c754057161b300acf163de04cf13a32af47db3439fd4190f4fcbcf54e22f3e",
+      "viewport": 714,
+      "content": 714,
+      "tabIndex": -1,
+      "tableRows": 0,
+      "svgCount": 1
+    },
+    {
+      "file": "table-table-living-cost-desktop.png",
+      "renderer": "table",
+      "sha256": "24066975128292450c8e26fb86285954af9acbc3597966325d942795b37a3087",
+      "viewport": 714,
+      "content": 714,
+      "tabIndex": -1,
+      "tableRows": 5,
+      "svgCount": 0
+    },
+    {
+      "file": "mixed_charts-mixed-bar-pie-retail-desktop.png",
+      "renderer": "mixed",
+      "sha256": "cb1835756ab9a2ac21c1919617d3a7fe49ba0446d9ba54b03985d43b622d7fba",
+      "viewport": 714,
+      "content": 714,
+      "tabIndex": -1,
+      "tableRows": 0,
+      "svgCount": 2
+    },
+    {
+      "file": "mixed_charts-mixed-line-table-enrollment-desktop.png",
+      "renderer": "mixed",
+      "sha256": "4079c268058e1e457fc196622a17c35f6f86deb72d3c1903cb62325d5b436f83",
+      "viewport": 714,
+      "content": 714,
+      "tabIndex": -1,
+      "tableRows": 4,
+      "svgCount": 1
+    },
+    {
+      "file": "mixed_charts-mixed-bar-line-exports-desktop.png",
+      "renderer": "mixed",
+      "sha256": "df4d99eb9e9ae5916325806e162ff6b7da7c2898f65c4771c1800bda0c413268",
+      "viewport": 714,
+      "content": 714,
+      "tabIndex": -1,
+      "tableRows": 0,
+      "svgCount": 2
+    },
+    {
+      "file": "process-process-water-desktop.png",
+      "renderer": "process",
+      "sha256": "00184e72a477db92f3e2e58a089a35236b3ee8cbd2ff9e022865720d138a6cbf",
+      "viewport": 714,
+      "content": 714,
+      "tabIndex": -1,
+      "tableRows": 0,
+      "svgCount": 5
+    },
+    {
+      "file": "process-process-recycling-desktop.png",
+      "renderer": "process",
+      "sha256": "daaa05cd4674d229dcdc3bb5842985037f45d76c353ebb97d93a3dd9b6ed2019",
+      "viewport": 714,
+      "content": 714,
+      "tabIndex": -1,
+      "tableRows": 0,
+      "svgCount": 5
+    },
+    {
+      "file": "process-process-brick-desktop.png",
+      "renderer": "process",
+      "sha256": "8a0941679f58ab4b9d1488c4ee3515ef272e506971f3f9abb13dacfd12258a55",
+      "viewport": 714,
+      "content": 714,
+      "tabIndex": -1,
+      "tableRows": 0,
+      "svgCount": 5
+    },
+    {
+      "file": "map-map-river-crossing-desktop.png",
+      "renderer": "map",
+      "sha256": "9dfad67dcf755733ce0fa9202e43e3bfae1ea4efe8fb35593f0b36034bac0a26",
+      "viewport": 714,
+      "content": 714,
+      "tabIndex": -1,
+      "tableRows": 0,
+      "svgCount": 3
+    },
+    {
+      "file": "floor_plan-map-river-crossing-desktop.png",
+      "renderer": "map",
+      "sha256": "9dfad67dcf755733ce0fa9202e43e3bfae1ea4efe8fb35593f0b36034bac0a26",
+      "viewport": 714,
+      "content": 714,
+      "tabIndex": -1,
+      "tableRows": 0,
+      "svgCount": 3
+    },
+    {
+      "file": "before_after-map-river-crossing-desktop.png",
+      "renderer": "map",
+      "sha256": "9dfad67dcf755733ce0fa9202e43e3bfae1ea4efe8fb35593f0b36034bac0a26",
+      "viewport": 714,
+      "content": 714,
+      "tabIndex": -1,
+      "tableRows": 0,
+      "svgCount": 3
+    },
+    {
+      "file": "dynamic_chart-line-temperature-desktop.png",
+      "renderer": "line",
+      "sha256": "8c69266b9c364fcc0b5fce865ff92c440623ae3b77ea71cce7d4708850786dc0",
+      "viewport": 714,
+      "content": 714,
+      "tabIndex": -1,
+      "tableRows": 0,
+      "svgCount": 1
+    },
+    {
+      "file": "static_comparison-bar-coffee-desktop.png",
+      "renderer": "bar",
+      "sha256": "d7dbdbcdb682a7631684ebb62f2ffe8ed50876f36b39ffb1f8ec0ce1f50c31d8",
+      "viewport": 714,
+      "content": 714,
+      "tabIndex": -1,
+      "tableRows": 0,
+      "svgCount": 1
+    },
+    {
+      "file": "line_chart-line-population-mobile.png",
+      "renderer": "line",
+      "sha256": "b7e11149637e1e9c269fd7240cb71737ccf2c7d7dbe261399df9e315021d5ecd",
+      "viewport": 316,
+      "content": 480,
+      "tabIndex": 0,
+      "tableRows": 0,
+      "svgCount": 1
+    },
+    {
+      "file": "bar_chart-bar-expenditure-mobile.png",
+      "renderer": "bar",
+      "sha256": "fbfd595a8fef19367ac5777ef9b00e7542f1b6e7dc7abdd406230e288cd9a37d",
+      "viewport": 316,
+      "content": 480,
+      "tabIndex": 0,
+      "tableRows": 0,
+      "svgCount": 1
+    },
+    {
+      "file": "pie_chart-pie-household-mobile.png",
+      "renderer": "pie",
+      "sha256": "466a1e78d181ee4f56ccea79b2ab62a7bceea8a5df6c35fa50ca1d5d90095431",
+      "viewport": 316,
+      "content": 400,
+      "tabIndex": 0,
+      "tableRows": 0,
+      "svgCount": 1
+    },
+    {
+      "file": "table-table-living-cost-mobile.png",
+      "renderer": "table",
+      "sha256": "86b9a6d87fda0bcb2b73b968e77f7dfb17ab97bd3242772fc0455e2a44730c83",
+      "viewport": 316,
+      "content": 672,
+      "tabIndex": 0,
+      "tableRows": 5,
+      "svgCount": 0
+    },
+    {
+      "file": "mixed_charts-mixed-bar-pie-retail-mobile.png",
+      "renderer": "mixed",
+      "sha256": "bb466f36e5c9ee56fab86114f2f1be88d6676a6623f6e009ce7a502a1926ae16",
+      "viewport": 316,
+      "content": 470,
+      "tabIndex": 0,
+      "tableRows": 0,
+      "svgCount": 2
+    },
+    {
+      "file": "mixed_charts-mixed-line-table-enrollment-mobile.png",
+      "renderer": "mixed",
+      "sha256": "8ab1c9b034f635bc55e5ccf6e9f49901d658a82848c050cafaaa2d58586c51c1",
+      "viewport": 316,
+      "content": 470,
+      "tabIndex": 0,
+      "tableRows": 4,
+      "svgCount": 1
+    },
+    {
+      "file": "mixed_charts-mixed-bar-line-exports-mobile.png",
+      "renderer": "mixed",
+      "sha256": "6e280d9888eb16f88649fa7990985c6ce743e159de9730d771c8defa5e3e91dc",
+      "viewport": 316,
+      "content": 470,
+      "tabIndex": 0,
+      "tableRows": 0,
+      "svgCount": 2
+    },
+    {
+      "file": "process-process-water-mobile.png",
+      "renderer": "process",
+      "sha256": "e6cdcbdd946058374fb6db1b65af44d2e1900e2e407d833131f2da9b5e1fee65",
+      "viewport": 316,
+      "content": 520,
+      "tabIndex": 0,
+      "tableRows": 0,
+      "svgCount": 5
+    },
+    {
+      "file": "process-process-recycling-mobile.png",
+      "renderer": "process",
+      "sha256": "a114902f0879f26706f4b01fe7a3c8f5fddde6ae78c589dd177cfe17190355ae",
+      "viewport": 316,
+      "content": 520,
+      "tabIndex": 0,
+      "tableRows": 0,
+      "svgCount": 5
+    },
+    {
+      "file": "process-process-brick-mobile.png",
+      "renderer": "process",
+      "sha256": "3b66bd39128b15edd239d92954ae30e13ee32c68892cb1004bb5436f58f8b14a",
+      "viewport": 316,
+      "content": 520,
+      "tabIndex": 0,
+      "tableRows": 0,
+      "svgCount": 5
+    },
+    {
+      "file": "map-map-river-crossing-mobile.png",
+      "renderer": "map",
+      "sha256": "dde242a61fd4bef80c8eba3f21adb29671cf9bc1993bf58289c10dc2e1466de3",
+      "viewport": 316,
+      "content": 520,
+      "tabIndex": 0,
+      "tableRows": 0,
+      "svgCount": 3
+    },
+    {
+      "file": "floor_plan-map-river-crossing-mobile.png",
+      "renderer": "map",
+      "sha256": "dde242a61fd4bef80c8eba3f21adb29671cf9bc1993bf58289c10dc2e1466de3",
+      "viewport": 316,
+      "content": 520,
+      "tabIndex": 0,
+      "tableRows": 0,
+      "svgCount": 3
+    },
+    {
+      "file": "before_after-map-river-crossing-mobile.png",
+      "renderer": "map",
+      "sha256": "dde242a61fd4bef80c8eba3f21adb29671cf9bc1993bf58289c10dc2e1466de3",
+      "viewport": 316,
+      "content": 520,
+      "tabIndex": 0,
+      "tableRows": 0,
+      "svgCount": 3
+    },
+    {
+      "file": "dynamic_chart-line-temperature-mobile.png",
+      "renderer": "line",
+      "sha256": "0ba3e65bd228e83bb7aa20a7d7f645b7491f9b0ec65f8e22db7ab9b98bc243b8",
+      "viewport": 316,
+      "content": 480,
+      "tabIndex": 0,
+      "tableRows": 0,
+      "svgCount": 1
+    },
+    {
+      "file": "static_comparison-bar-coffee-mobile.png",
+      "renderer": "bar",
+      "sha256": "5be264970cdc7236444e25fb78909c4c05b8bd5eca5a54a0960f79900b1ca768",
+      "viewport": 316,
+      "content": 480,
+      "tabIndex": 0,
+      "tableRows": 0,
+      "svgCount": 1
+    }
+  ],
+  "differences": [],
+  "errors": [
+    "error: Connecting to 'http://127.0.0.1:47330/auth/v1/user' violates the following Content Security Policy directive: \"connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.stripe.com https://*.link.com\". The action has been blocked.",
+    "error: Fetch API cannot load http://127.0.0.1:47330/auth/v1/user. Refused to connect because it violates the document's Content Security Policy.",
+    "error: TypeError: Failed to fetch\n    at http://127.0.0.1:47331/_next/static/chunks/957-77af7b8e801225d7.js:59:15756\n    at u (http://127.0.0.1:47331/_next/static/chunks/957-77af7b8e801225d7.js:59:7255)\n    at h (http://127.0.0.1:47331/_next/static/chunks/957-77af7b8e801225d7.js:59:6785)\n    at http://127.0.0.1:47331/_next/static/chunks/cdd7432e-d942939fc6ec5470.js:1:26260\n    at tR._useSession (http://127.0.0.1:47331/_next/static/chunks/cdd7432e-d942939fc6ec5470.js:1:24420)\n    at async tR._getUser (http://127.0.0.1:47331/_next/static/chunks/cdd7432e-d942939fc6ec5470.js:1:26083)\n    at async tR.getUser (http://127.0.0.1:47331/_next/static/chunks/cdd7432e-d942939fc6ec5470.js:1:25877)"
+  ],
+  "publicSiteExitCode": 0,
+  "platform": "darwin/arm64",
+  "browser": "159.0.8154.6"
+}

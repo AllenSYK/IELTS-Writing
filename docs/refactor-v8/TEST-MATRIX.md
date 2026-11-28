@@ -1,0 +1,39 @@
+# 模块 00 · 测试矩阵
+
+2026-11-28 实测工作树。外部浏览器服务使用明确标记且与生产隔离的测试数据。构建和浏览器运行在无环境文件的临时副本。 [架构和版本](ARCHITECTURE.md)
+
+| 检查 | 实际结果 | 覆盖 |
+| --- | --- | --- |
+| `npm run ci` | 通过 | 旧地图协议检查，TypeScript，ESLint 0 error/4 warnings，30 个测试文件共 323 passed、0 failed、0 skipped |
+| `npm run build` | 通过 | Next 16.2.9 Webpack，编译 11.6 s，TypeScript 5.1 s；构建使用 WASM SWC 回退 |
+| `npm run migration:check` | 失败 | 静态后台检查第 120 行仍要求旧激活码 reveal 处理器，当前路由转出退役处理，详见 R12 |
+| `npm run test:e2e` | 通过 | 兼容重定向、匿名权限、单独模考分数和标注、跨设备草稿、General Training 和错误状态、指定学习任务、两次批改及草稿清理、分析标签和隐私操作 |
+| `npm run test:e2e:notebook` | 通过 | 筛选、归档、返回原报告、历史回填、生成练习/复习、API 错误与重试、重复请求去重、桌面及 390px 手机 |
+| `tests/e2e/public-site.mjs` | 通过 | 官网及六个专题，HTTP、抓取、无 JS、键盘跳转、响应式、SEO、主题、动效及会员登录跳转 |
+| `tests/audit/browser-baseline.mjs` | 通过 | 15 固定图表样本、30 张图、逐字节对比一致。12 路由 × 3 次冷上下文，5 次客户端切页、草稿弹窗 Esc 和焦点、编辑、冻结恢复、计时与回环同步 |
+| 生产数据库目录 | 只读核实 | 表、字段、约束、外键、索引、触发器、角色权限、RLS、RPC、Storage、版本和真题汇总 |
+| `supabase test db --local` | 阻塞 | 连接 `127.0.0.1:54322` 被拒绝。隔离临时目录尝试 `supabase start`，Docker daemon 不可用。10 个事务 SQL 文件尚未执行 |
+| `npm run test:license-e2e` | 未执行 | 历史激活流程与当前 410 契约冲突，脚本需要外部账户和写入，已通过现行会员测试及匿名浏览器覆盖 |
+| 邮件、短信、模型、Stripe Sandbox | 未执行外部交易 | 源码与本地测试覆盖核心配置、签名、异常、幂等、试用权益、输出及权限。真实 AI/PDF 和支付沙箱场景需后续授权范围 |
+| 性能 | 有本地基线 | 本地固定后端、中位数和分次原始数据，系统睡眠、真实数据时延及生产网络待测 |
+
+现有 ESLint warnings 为真题分类的 `BATCH_TIMEOUT_MS`、任务 start 的 `z`、规划刷新 `JobStatus`、上传类型中的 `_index`。本机缺少 `@next/swc-darwin-arm64`，Next 降级到 WASM，构建依然通过。测试命令报告 Node 实验 loader 提示。 [问题清单](ISSUES.md) [性能基线](PERFORMANCE-BASELINE.md)
+
+## 复跑浏览器基线
+
+以仓库根目录为当前目录，创建干净临时目录。回环端口 47330 和 47331 可用时，复用工作区已安装依赖。需要浏览器时在临时目录运行 `npx playwright install chromium`。新测试仅供本地审计，独立于 CI 的现有单元测试。
+
+```sh
+repo_dir="$PWD"
+audit_dir="$(mktemp -d)"
+rsync -a app components emails lib public stores tests scripts supabase package.json package-lock.json next.config.mjs next-env.d.ts tsconfig.json proxy.ts "$audit_dir/"
+ln -s "$repo_dir/node_modules" "$audit_dir/node_modules"
+cd "$audit_dir"
+NEXT_TELEMETRY_DISABLED=1 \
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:47330 \
+NEXT_PUBLIC_SUPABASE_ANON_KEY=local-fixture-anon \
+SUPABASE_SERVICE_ROLE_KEY=local-fixture-service npm run build
+AUDIT_PUBLIC_SMOKE=1 node tests/audit/browser-baseline.mjs "$audit_dir/result" "$repo_dir/docs/refactor-v8/evidence/task1"
+```
+
+浏览器脚本可省略第二个目录参数来做独立采样。输出含图片、浏览器结果 JSON 和本地日志。在同 Chromium、操作系统、系统字体和像素比例下比较快照。其他已有 E2E 可在同样隔离的副本分别运行。测试命令的外部服务边界见 [数据库基线](DATABASE-BASELINE.md) 和 [图表保护](TASK1-PROTECTION.md)。

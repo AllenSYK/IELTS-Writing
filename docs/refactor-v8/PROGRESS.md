@@ -9,3 +9,11 @@
 - 浏览器图表回归、真实数据库集成测试、付费 AI 调用和真实支付测试本次未执行。业务代码、API、迁移和算法参数均未更改。生产部署和推送均未执行。
 
 后续模块记录范围、状态、提交、验证证据、回归结果、依赖与风险。跨模块事项同步登记至 [DECISIONS.md](DECISIONS.md)。
+
+## 2026-11-28 · 模块 00 部分完成
+
+- 已交付 [架构](ARCHITECTURE.md)、[业务映射](BASELINE.md)、[数据库](DATABASE-BASELINE.md)、[Task 1 保护](TASK1-PROTECTION.md)、[性能](PERFORMANCE-BASELINE.md)、[测试矩阵](TEST-MATRIX.md)、[问题](ISSUES.md)、[依赖](MODULE-DEPENDENCIES.md)、[设计现状](DESIGN-SYSTEM.md) 和 [发布验收](RELEASE-CHECKLIST.md)。总控仍以已落库规范为准。
+- 42 个页面、95 个 API 路由已列入源码索引。生产读取核实 155 条已发布题目、33 条当前可见，3 条未见图表数据的 Academic Task 1 均隐藏，另有 91 条 Task 2 考试日期集中于 1 月 1 日。记录 R01 RPC 授权偏差、R02 迁移版本差异及 R03 PDF 基线缺口。
+- 323 项测试、类型检查、两组既有业务 E2E、官网 E2E 和构建通过。Lint 有 4 条已有 warnings。后台静态迁移检查在旧 reveal 断言处失败。Task 1 30 张图复跑一致，浏览器测量覆盖 12 个主要页面、客户端切换与标签页冻结恢复。
+- 现有 10 个 SQL 事务脚本因本机缺少可用 Supabase/Docker 仍待运行，PDF 真实原入口和生产 Git SHA 待确认。功能、API、算法和生产数据原样，测试通过的范围见各份证据。仅提交模块 00 文档与测试夹具，生产写入、真实收费、推送和部署均未执行。
+- 后续模块等待用户指定。

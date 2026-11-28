@@ -1,0 +1,1268 @@
+[
+  {
+    "renderer": "line",
+    "question": {
+      "id": "audit-line_chart-line-population",
+      "taskType": "task1",
+      "title": "Academic Task 1 - Line Chart",
+      "promptLead": "The line graph below shows the population growth of three major cities from 2000 to 2020.",
+      "promptDetail": "Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+      "durationMinutes": 20,
+      "wordTarget": 150,
+      "questionType": "line_chart",
+      "trainingType": "academic",
+      "generatedSource": "local-template",
+      "chartSpec": {
+        "kind": "line",
+        "title": "Population Growth of Major Cities (2000-2020)",
+        "xAxis": {
+          "label": "Year",
+          "categories": [
+            "2000",
+            "2005",
+            "2010",
+            "2015",
+            "2020"
+          ]
+        },
+        "yAxis": {
+          "label": "Population",
+          "unit": "million"
+        },
+        "series": [
+          {
+            "id": "tokyo",
+            "name": "Tokyo",
+            "values": [
+              34.4,
+              35.6,
+              36.8,
+              37.9,
+              39.1
+            ]
+          },
+          {
+            "id": "london",
+            "name": "London",
+            "values": [
+              7.3,
+              7.8,
+              8.2,
+              8.7,
+              9
+            ]
+          },
+          {
+            "id": "newyork",
+            "name": "New York",
+            "values": [
+              8,
+              8.2,
+              8.4,
+              8.6,
+              8.8
+            ]
+          }
+        ],
+        "legend": true
+      }
+    }
+  },
+  {
+    "renderer": "bar",
+    "question": {
+      "id": "audit-bar_chart-bar-expenditure",
+      "taskType": "task1",
+      "title": "Academic Task 1 - Bar Chart",
+      "promptLead": "The bar chart below shows government expenditure on education and healthcare in five countries in 2020.",
+      "promptDetail": "Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+      "durationMinutes": 20,
+      "wordTarget": 150,
+      "questionType": "bar_chart",
+      "trainingType": "academic",
+      "generatedSource": "local-template",
+      "chartSpec": {
+        "kind": "bar",
+        "title": "Government Expenditure on Education and Healthcare (2020)",
+        "subtitle": "Percentage of GDP",
+        "xAxis": {
+          "label": "Country",
+          "categories": [
+            "USA",
+            "UK",
+            "Germany",
+            "Japan",
+            "Brazil"
+          ]
+        },
+        "yAxis": {
+          "label": "Expenditure",
+          "unit": "% of GDP"
+        },
+        "series": [
+          {
+            "id": "education",
+            "name": "Education",
+            "values": [
+              5.4,
+              5.2,
+              4.6,
+              3.4,
+              6.1
+            ]
+          },
+          {
+            "id": "healthcare",
+            "name": "Healthcare",
+            "values": [
+              16.8,
+              10.2,
+              11.7,
+              10.9,
+              9.6
+            ]
+          }
+        ],
+        "legend": true
+      }
+    }
+  },
+  {
+    "renderer": "pie",
+    "question": {
+      "id": "audit-pie_chart-pie-household",
+      "taskType": "task1",
+      "title": "Academic Task 1 - Pie Chart",
+      "promptLead": "The pie chart below shows how an average household in a European country allocates its monthly income.",
+      "promptDetail": "Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+      "durationMinutes": 20,
+      "wordTarget": 150,
+      "questionType": "pie_chart",
+      "trainingType": "academic",
+      "generatedSource": "local-template",
+      "chartSpec": {
+        "kind": "pie",
+        "title": "Average Household Monthly Expenditure",
+        "pieData": [
+          {
+            "label": "Housing & Utilities",
+            "value": 32
+          },
+          {
+            "label": "Food & Groceries",
+            "value": 22
+          },
+          {
+            "label": "Transport",
+            "value": 15
+          },
+          {
+            "label": "Healthcare",
+            "value": 10
+          },
+          {
+            "label": "Education",
+            "value": 8
+          },
+          {
+            "label": "Entertainment",
+            "value": 7
+          },
+          {
+            "label": "Other",
+            "value": 6
+          }
+        ],
+        "legend": true
+      }
+    }
+  },
+  {
+    "renderer": "table",
+    "question": {
+      "id": "audit-table-table-living-cost",
+      "taskType": "task1",
+      "title": "Academic Task 1 - Table",
+      "promptLead": "The table below shows the average cost of living in five major cities in 2024.",
+      "promptDetail": "Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+      "durationMinutes": 20,
+      "wordTarget": 150,
+      "questionType": "table",
+      "trainingType": "academic",
+      "generatedSource": "local-template",
+      "chartSpec": {
+        "kind": "table",
+        "title": "Average Monthly Cost of Living (2024)",
+        "subtitle": "US dollars per month",
+        "tableData": {
+          "columns": [
+            "City",
+            "Rent (1-bed)",
+            "Groceries",
+            "Transport",
+            "Utilities",
+            "Total"
+          ],
+          "rows": [
+            [
+              "Singapore",
+              2200,
+              450,
+              120,
+              150,
+              2920
+            ],
+            [
+              "London",
+              2000,
+              380,
+              180,
+              200,
+              2760
+            ],
+            [
+              "New York",
+              2800,
+              420,
+              130,
+              180,
+              3530
+            ],
+            [
+              "Tokyo",
+              1100,
+              350,
+              100,
+              120,
+              1670
+            ],
+            [
+              "Sydney",
+              1800,
+              400,
+              150,
+              170,
+              2520
+            ]
+          ]
+        },
+        "source": "Numbeo Cost of Living Index (illustrative)"
+      }
+    }
+  },
+  {
+    "renderer": "mixed",
+    "question": {
+      "id": "audit-mixed_charts-mixed-bar-pie-retail",
+      "taskType": "task1",
+      "title": "Academic Task 1 - Mixed Chart",
+      "promptLead": "The charts below show the revenue of a retail company by region in 2024 and the percentage distribution of its operating costs in the same year.",
+      "promptDetail": "Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+      "durationMinutes": 20,
+      "wordTarget": 150,
+      "questionType": "mixed_charts",
+      "trainingType": "academic",
+      "generatedSource": "local-template",
+      "chartSpec": {
+        "kind": "mixed",
+        "title": "Retail Company Revenue and Operating Costs (2024)",
+        "charts": [
+          {
+            "chartType": "bar",
+            "title": "Revenue by Region",
+            "xAxis": {
+              "label": "Region",
+              "categories": [
+                "North America",
+                "Europe",
+                "Asia",
+                "South America"
+              ]
+            },
+            "yAxis": {
+              "label": "Revenue",
+              "unit": "$ million"
+            },
+            "series": [
+              {
+                "id": "revenue",
+                "name": "Revenue",
+                "type": "bar",
+                "values": [
+                  128,
+                  96,
+                  112,
+                  54
+                ]
+              }
+            ],
+            "units": "$ million",
+            "legend": true
+          },
+          {
+            "chartType": "pie",
+            "title": "Distribution of Operating Costs",
+            "pieData": [
+              {
+                "label": "Staff",
+                "value": 38
+              },
+              {
+                "label": "Property",
+                "value": 24
+              },
+              {
+                "label": "Marketing",
+                "value": 18
+              },
+              {
+                "label": "Logistics",
+                "value": 12
+              },
+              {
+                "label": "Other",
+                "value": 8
+              }
+            ],
+            "units": "%",
+            "legend": true
+          }
+        ],
+        "legend": true
+      }
+    }
+  },
+  {
+    "renderer": "mixed",
+    "question": {
+      "id": "audit-mixed_charts-mixed-line-table-enrollment",
+      "taskType": "task1",
+      "title": "Academic Task 1 - Mixed Chart",
+      "promptLead": "The line chart below shows total university enrolment in Australia from 2015 to 2025, while the table gives the proportion of international students at four universities in 2025.",
+      "promptDetail": "Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+      "durationMinutes": 20,
+      "wordTarget": 150,
+      "questionType": "mixed_charts",
+      "trainingType": "academic",
+      "generatedSource": "local-template",
+      "chartSpec": {
+        "kind": "mixed",
+        "title": "University Enrolment in Australia",
+        "charts": [
+          {
+            "chartType": "line",
+            "title": "Total University Enrolment (2015-2025)",
+            "xAxis": {
+              "label": "Year",
+              "categories": [
+                "2015",
+                "2017",
+                "2019",
+                "2021",
+                "2023",
+                "2025"
+              ]
+            },
+            "yAxis": {
+              "label": "Students",
+              "unit": "thousands"
+            },
+            "series": [
+              {
+                "id": "enrolment",
+                "name": "Total enrolment",
+                "type": "line",
+                "values": [
+                  1400,
+                  1500,
+                  1560,
+                  1480,
+                  1600,
+                  1680
+                ]
+              }
+            ],
+            "units": "thousands",
+            "legend": true
+          },
+          {
+            "chartType": "table",
+            "title": "International Students by University (2025)",
+            "tableData": {
+              "columns": [
+                "University",
+                "International students"
+              ],
+              "rows": [
+                [
+                  "University A",
+                  "34%"
+                ],
+                [
+                  "University B",
+                  "29%"
+                ],
+                [
+                  "University C",
+                  "25%"
+                ],
+                [
+                  "University D",
+                  "18%"
+                ]
+              ]
+            },
+            "units": "%",
+            "legend": false
+          }
+        ],
+        "legend": true
+      }
+    }
+  },
+  {
+    "renderer": "mixed",
+    "question": {
+      "id": "audit-mixed_charts-mixed-bar-line-exports",
+      "taskType": "task1",
+      "title": "Academic Task 1 - Mixed Chart",
+      "promptLead": "The charts below show the volume and unit price of a country's agricultural exports between 2016 and 2024.",
+      "promptDetail": "Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+      "durationMinutes": 20,
+      "wordTarget": 150,
+      "questionType": "mixed_charts",
+      "trainingType": "academic",
+      "generatedSource": "local-template",
+      "chartSpec": {
+        "kind": "mixed",
+        "title": "Agricultural Export Performance (2016-2024)",
+        "charts": [
+          {
+            "chartType": "bar",
+            "title": "Export Volume",
+            "xAxis": {
+              "label": "Year",
+              "categories": [
+                "2016",
+                "2018",
+                "2020",
+                "2022",
+                "2024"
+              ]
+            },
+            "yAxis": {
+              "label": "Volume",
+              "unit": "million tonnes"
+            },
+            "series": [
+              {
+                "id": "volume",
+                "name": "Export volume",
+                "type": "bar",
+                "values": [
+                  42,
+                  48,
+                  45,
+                  55,
+                  60
+                ]
+              }
+            ],
+            "units": "million tonnes",
+            "legend": true
+          },
+          {
+            "chartType": "line",
+            "title": "Average Unit Price",
+            "xAxis": {
+              "label": "Year",
+              "categories": [
+                "2016",
+                "2018",
+                "2020",
+                "2022",
+                "2024"
+              ]
+            },
+            "yAxis": {
+              "label": "Price",
+              "unit": "$ per tonne"
+            },
+            "series": [
+              {
+                "id": "price",
+                "name": "Unit price",
+                "type": "line",
+                "values": [
+                  280,
+                  310,
+                  350,
+                  420,
+                  390
+                ]
+              }
+            ],
+            "units": "$ per tonne",
+            "legend": true
+          }
+        ],
+        "legend": true
+      }
+    }
+  },
+  {
+    "renderer": "process",
+    "question": {
+      "id": "audit-process-process-water",
+      "taskType": "task1",
+      "title": "Academic Task 1 - Process Diagram",
+      "promptLead": "The diagram below illustrates how rainwater is collected and treated for household use in a coastal town.",
+      "promptDetail": "Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+      "durationMinutes": 20,
+      "wordTarget": 150,
+      "questionType": "process",
+      "trainingType": "academic",
+      "generatedSource": "local-template",
+      "processSpec": {
+        "dataVersion": "process-v2",
+        "title": "Rainwater Collection and Treatment",
+        "orientation": "auto",
+        "isCyclic": false,
+        "steps": [
+          {
+            "id": "collect",
+            "title": "Collection",
+            "description": "Rainwater is collected from rooftops via gutters"
+          },
+          {
+            "id": "filter",
+            "title": "Filtration",
+            "description": "Water passes through sand and gravel filters"
+          },
+          {
+            "id": "store",
+            "title": "Storage",
+            "description": "Filtered water is stored in underground tanks"
+          },
+          {
+            "id": "treat",
+            "title": "Treatment",
+            "description": "UV light and chlorine are used to purify the water"
+          },
+          {
+            "id": "test",
+            "title": "Testing",
+            "description": "Water quality is tested daily"
+          },
+          {
+            "id": "supply",
+            "title": "Supply",
+            "description": "Clean water is pumped to households"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "renderer": "process",
+    "question": {
+      "id": "audit-process-process-recycling",
+      "taskType": "task1",
+      "title": "Academic Task 1 - Process Diagram",
+      "promptLead": "The diagram below shows the process of recycling plastic bottles.",
+      "promptDetail": "Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+      "durationMinutes": 20,
+      "wordTarget": 150,
+      "questionType": "process",
+      "trainingType": "academic",
+      "generatedSource": "local-template",
+      "processSpec": {
+        "dataVersion": "process-v2",
+        "title": "Plastic Bottle Recycling",
+        "orientation": "auto",
+        "isCyclic": false,
+        "steps": [
+          {
+            "id": "collect",
+            "title": "Collection",
+            "description": "Used bottles are collected from recycling bins"
+          },
+          {
+            "id": "sort",
+            "title": "Sorting",
+            "description": "Bottles are sorted by plastic type using sensors"
+          },
+          {
+            "id": "clean",
+            "title": "Cleaning",
+            "description": "Labels are removed and bottles are washed"
+          },
+          {
+            "id": "shred",
+            "title": "Shredding",
+            "description": "Bottles are shredded into small flakes"
+          },
+          {
+            "id": "melt",
+            "title": "Melting",
+            "description": "Flakes are melted and formed into pellets"
+          },
+          {
+            "id": "produce",
+            "title": "Production",
+            "description": "Pellets are used to make new products"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "renderer": "process",
+    "question": {
+      "id": "audit-process-process-brick",
+      "taskType": "task1",
+      "title": "Academic Task 1 - Process Diagram",
+      "promptLead": "The diagram below illustrates the stages in the production of bricks.",
+      "promptDetail": "Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+      "durationMinutes": 20,
+      "wordTarget": 150,
+      "questionType": "process",
+      "trainingType": "academic",
+      "generatedSource": "local-template",
+      "processSpec": {
+        "dataVersion": "process-v2",
+        "title": "Brick Manufacturing",
+        "orientation": "auto",
+        "isCyclic": false,
+        "steps": [
+          {
+            "id": "dig",
+            "title": "Excavation",
+            "description": "Clay is dug from the ground"
+          },
+          {
+            "id": "mix",
+            "title": "Mixing",
+            "description": "Clay is mixed with water and sand"
+          },
+          {
+            "id": "mould",
+            "title": "Moulding",
+            "description": "The mixture is pressed into brick shapes"
+          },
+          {
+            "id": "dry",
+            "title": "Drying",
+            "description": "Bricks are dried in a kiln at high temperature"
+          },
+          {
+            "id": "cool",
+            "title": "Cooling",
+            "description": "Bricks are slowly cooled to prevent cracking"
+          },
+          {
+            "id": "pack",
+            "title": "Packaging",
+            "description": "Finished bricks are stacked for delivery"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "renderer": "map",
+    "question": {
+      "id": "audit-map-map-river-crossing",
+      "taskType": "task1",
+      "title": "Academic Task 1 - Map",
+      "promptLead": "The maps below show a river crossing area in 1968 and in the present day, together with plans for future development.",
+      "promptDetail": "Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+      "durationMinutes": 20,
+      "wordTarget": 150,
+      "questionType": "map",
+      "trainingType": "academic",
+      "generatedSource": "local-template",
+      "mapSpec": {
+        "title": "River Crossing Area Development",
+        "dataVersion": "map-v2",
+        "beforeLabel": "1968",
+        "afterLabel": "Now and Future",
+        "panels": [
+          {
+            "id": "panel-1968",
+            "title": "1968",
+            "features": [
+              {
+                "type": "river",
+                "x": 220,
+                "y": 0,
+                "width": 105,
+                "height": 480,
+                "path": "M220 0 C205 80 235 150 215 240 C200 320 230 400 215 480 L310 480 C325 390 300 310 320 225 C340 140 310 70 325 0 Z"
+              },
+              {
+                "type": "road",
+                "x": 0,
+                "y": 250,
+                "width": 220,
+                "height": 4,
+                "style": "current"
+              },
+              {
+                "type": "ferry",
+                "x": 205,
+                "y": 240,
+                "width": 25,
+                "height": 30
+              },
+              {
+                "type": "forest",
+                "x": 25,
+                "y": 40,
+                "width": 150,
+                "height": 130,
+                "treeCount": 8
+              },
+              {
+                "type": "housing",
+                "x": 350,
+                "y": 45,
+                "rows": 3,
+                "columns": 3
+              }
+            ]
+          },
+          {
+            "id": "panel-now-future",
+            "title": "Now and Future",
+            "features": [
+              {
+                "type": "river",
+                "x": 220,
+                "y": 0,
+                "width": 105,
+                "height": 480,
+                "path": "M220 0 C205 80 235 150 215 240 C200 320 230 400 215 480 L310 480 C325 390 300 310 320 225 C340 140 310 70 325 0 Z"
+              },
+              {
+                "type": "road",
+                "x": 0,
+                "y": 235,
+                "width": 520,
+                "height": 4,
+                "style": "current"
+              },
+              {
+                "type": "bridge",
+                "x": 220,
+                "y": 228,
+                "width": 90,
+                "height": 14
+              },
+              {
+                "type": "car_park",
+                "x": 25,
+                "y": 40,
+                "width": 90,
+                "height": 70,
+                "label": "Car park"
+              },
+              {
+                "type": "car_park",
+                "x": 25,
+                "y": 135,
+                "width": 145,
+                "height": 85,
+                "label": "Car park"
+              },
+              {
+                "type": "building_row",
+                "x": 120,
+                "y": 45,
+                "rows": 3,
+                "columns": 5,
+                "units": 5
+              },
+              {
+                "type": "housing",
+                "x": 365,
+                "y": 45,
+                "rows": 3,
+                "columns": 3
+              },
+              {
+                "type": "housing",
+                "x": 375,
+                "y": 270,
+                "rows": 2,
+                "columns": 3
+              },
+              {
+                "type": "footpath",
+                "x": 15,
+                "y": 330,
+                "path": "M15 330 C100 350 200 370 350 380 C400 385 450 390 500 390",
+                "style": "future"
+              },
+              {
+                "type": "church",
+                "x": 335,
+                "y": 380,
+                "planned": true
+              },
+              {
+                "type": "car_park",
+                "x": 410,
+                "y": 360,
+                "width": 95,
+                "height": 65,
+                "planned": true,
+                "label": "Car park (planned)"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "renderer": "map",
+    "question": {
+      "id": "audit-floor_plan-map-river-crossing",
+      "taskType": "task1",
+      "title": "Academic Task 1 - Map",
+      "promptLead": "The maps below show a river crossing area in 1968 and in the present day, together with plans for future development.",
+      "promptDetail": "Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+      "durationMinutes": 20,
+      "wordTarget": 150,
+      "questionType": "floor_plan",
+      "trainingType": "academic",
+      "generatedSource": "local-template",
+      "mapSpec": {
+        "title": "River Crossing Area Development",
+        "dataVersion": "map-v2",
+        "beforeLabel": "1968",
+        "afterLabel": "Now and Future",
+        "panels": [
+          {
+            "id": "panel-1968",
+            "title": "1968",
+            "features": [
+              {
+                "type": "river",
+                "x": 220,
+                "y": 0,
+                "width": 105,
+                "height": 480,
+                "path": "M220 0 C205 80 235 150 215 240 C200 320 230 400 215 480 L310 480 C325 390 300 310 320 225 C340 140 310 70 325 0 Z"
+              },
+              {
+                "type": "road",
+                "x": 0,
+                "y": 250,
+                "width": 220,
+                "height": 4,
+                "style": "current"
+              },
+              {
+                "type": "ferry",
+                "x": 205,
+                "y": 240,
+                "width": 25,
+                "height": 30
+              },
+              {
+                "type": "forest",
+                "x": 25,
+                "y": 40,
+                "width": 150,
+                "height": 130,
+                "treeCount": 8
+              },
+              {
+                "type": "housing",
+                "x": 350,
+                "y": 45,
+                "rows": 3,
+                "columns": 3
+              }
+            ]
+          },
+          {
+            "id": "panel-now-future",
+            "title": "Now and Future",
+            "features": [
+              {
+                "type": "river",
+                "x": 220,
+                "y": 0,
+                "width": 105,
+                "height": 480,
+                "path": "M220 0 C205 80 235 150 215 240 C200 320 230 400 215 480 L310 480 C325 390 300 310 320 225 C340 140 310 70 325 0 Z"
+              },
+              {
+                "type": "road",
+                "x": 0,
+                "y": 235,
+                "width": 520,
+                "height": 4,
+                "style": "current"
+              },
+              {
+                "type": "bridge",
+                "x": 220,
+                "y": 228,
+                "width": 90,
+                "height": 14
+              },
+              {
+                "type": "car_park",
+                "x": 25,
+                "y": 40,
+                "width": 90,
+                "height": 70,
+                "label": "Car park"
+              },
+              {
+                "type": "car_park",
+                "x": 25,
+                "y": 135,
+                "width": 145,
+                "height": 85,
+                "label": "Car park"
+              },
+              {
+                "type": "building_row",
+                "x": 120,
+                "y": 45,
+                "rows": 3,
+                "columns": 5,
+                "units": 5
+              },
+              {
+                "type": "housing",
+                "x": 365,
+                "y": 45,
+                "rows": 3,
+                "columns": 3
+              },
+              {
+                "type": "housing",
+                "x": 375,
+                "y": 270,
+                "rows": 2,
+                "columns": 3
+              },
+              {
+                "type": "footpath",
+                "x": 15,
+                "y": 330,
+                "path": "M15 330 C100 350 200 370 350 380 C400 385 450 390 500 390",
+                "style": "future"
+              },
+              {
+                "type": "church",
+                "x": 335,
+                "y": 380,
+                "planned": true
+              },
+              {
+                "type": "car_park",
+                "x": 410,
+                "y": 360,
+                "width": 95,
+                "height": 65,
+                "planned": true,
+                "label": "Car park (planned)"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "renderer": "map",
+    "question": {
+      "id": "audit-before_after-map-river-crossing",
+      "taskType": "task1",
+      "title": "Academic Task 1 - Map",
+      "promptLead": "The maps below show a river crossing area in 1968 and in the present day, together with plans for future development.",
+      "promptDetail": "Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+      "durationMinutes": 20,
+      "wordTarget": 150,
+      "questionType": "before_after",
+      "trainingType": "academic",
+      "generatedSource": "local-template",
+      "mapSpec": {
+        "title": "River Crossing Area Development",
+        "dataVersion": "map-v2",
+        "beforeLabel": "1968",
+        "afterLabel": "Now and Future",
+        "panels": [
+          {
+            "id": "panel-1968",
+            "title": "1968",
+            "features": [
+              {
+                "type": "river",
+                "x": 220,
+                "y": 0,
+                "width": 105,
+                "height": 480,
+                "path": "M220 0 C205 80 235 150 215 240 C200 320 230 400 215 480 L310 480 C325 390 300 310 320 225 C340 140 310 70 325 0 Z"
+              },
+              {
+                "type": "road",
+                "x": 0,
+                "y": 250,
+                "width": 220,
+                "height": 4,
+                "style": "current"
+              },
+              {
+                "type": "ferry",
+                "x": 205,
+                "y": 240,
+                "width": 25,
+                "height": 30
+              },
+              {
+                "type": "forest",
+                "x": 25,
+                "y": 40,
+                "width": 150,
+                "height": 130,
+                "treeCount": 8
+              },
+              {
+                "type": "housing",
+                "x": 350,
+                "y": 45,
+                "rows": 3,
+                "columns": 3
+              }
+            ]
+          },
+          {
+            "id": "panel-now-future",
+            "title": "Now and Future",
+            "features": [
+              {
+                "type": "river",
+                "x": 220,
+                "y": 0,
+                "width": 105,
+                "height": 480,
+                "path": "M220 0 C205 80 235 150 215 240 C200 320 230 400 215 480 L310 480 C325 390 300 310 320 225 C340 140 310 70 325 0 Z"
+              },
+              {
+                "type": "road",
+                "x": 0,
+                "y": 235,
+                "width": 520,
+                "height": 4,
+                "style": "current"
+              },
+              {
+                "type": "bridge",
+                "x": 220,
+                "y": 228,
+                "width": 90,
+                "height": 14
+              },
+              {
+                "type": "car_park",
+                "x": 25,
+                "y": 40,
+                "width": 90,
+                "height": 70,
+                "label": "Car park"
+              },
+              {
+                "type": "car_park",
+                "x": 25,
+                "y": 135,
+                "width": 145,
+                "height": 85,
+                "label": "Car park"
+              },
+              {
+                "type": "building_row",
+                "x": 120,
+                "y": 45,
+                "rows": 3,
+                "columns": 5,
+                "units": 5
+              },
+              {
+                "type": "housing",
+                "x": 365,
+                "y": 45,
+                "rows": 3,
+                "columns": 3
+              },
+              {
+                "type": "housing",
+                "x": 375,
+                "y": 270,
+                "rows": 2,
+                "columns": 3
+              },
+              {
+                "type": "footpath",
+                "x": 15,
+                "y": 330,
+                "path": "M15 330 C100 350 200 370 350 380 C400 385 450 390 500 390",
+                "style": "future"
+              },
+              {
+                "type": "church",
+                "x": 335,
+                "y": 380,
+                "planned": true
+              },
+              {
+                "type": "car_park",
+                "x": 410,
+                "y": 360,
+                "width": 95,
+                "height": 65,
+                "planned": true,
+                "label": "Car park (planned)"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "renderer": "line",
+    "question": {
+      "id": "audit-dynamic_chart-line-temperature",
+      "taskType": "task1",
+      "title": "Academic Task 1 - Line Chart",
+      "promptLead": "The line graph below shows average monthly temperatures in two cities over a twelve-month period.",
+      "promptDetail": "Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+      "durationMinutes": 20,
+      "wordTarget": 150,
+      "questionType": "dynamic_chart",
+      "trainingType": "academic",
+      "generatedSource": "local-template",
+      "chartSpec": {
+        "kind": "line",
+        "title": "Average Monthly Temperatures",
+        "xAxis": {
+          "label": "Month",
+          "categories": [
+            "Jan",
+            "Feb",
+            "Mar",
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov",
+            "Dec"
+          ]
+        },
+        "yAxis": {
+          "label": "Temperature",
+          "unit": "°C"
+        },
+        "series": [
+          {
+            "id": "sydney",
+            "name": "Sydney",
+            "values": [
+              26,
+              26,
+              24,
+              22,
+              18,
+              16,
+              15,
+              16,
+              19,
+              22,
+              24,
+              25
+            ]
+          },
+          {
+            "id": "moscow",
+            "name": "Moscow",
+            "values": [
+              -6,
+              -4,
+              2,
+              10,
+              17,
+              21,
+              23,
+              22,
+              15,
+              7,
+              1,
+              -4
+            ]
+          }
+        ],
+        "legend": true
+      }
+    }
+  },
+  {
+    "renderer": "bar",
+    "question": {
+      "id": "audit-static_comparison-bar-coffee",
+      "taskType": "task1",
+      "title": "Academic Task 1 - Bar Chart",
+      "promptLead": "The bar chart below shows coffee consumption per capita in six countries in 2022.",
+      "promptDetail": "Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+      "durationMinutes": 20,
+      "wordTarget": 150,
+      "questionType": "static_comparison",
+      "trainingType": "academic",
+      "generatedSource": "local-template",
+      "chartSpec": {
+        "kind": "bar",
+        "title": "Coffee Consumption Per Capita (2022)",
+        "xAxis": {
+          "label": "Country",
+          "categories": [
+            "Finland",
+            "Netherlands",
+            "Sweden",
+            "Germany",
+            "Brazil",
+            "USA"
+          ]
+        },
+        "yAxis": {
+          "label": "Consumption",
+          "unit": "kg per year"
+        },
+        "series": [
+          {
+            "id": "consumption",
+            "name": "Annual Consumption",
+            "values": [
+              12,
+              8.4,
+              8.2,
+              7.2,
+              6.1,
+              4.9
+            ]
+          }
+        ],
+        "legend": false
+      }
+    }
+  }
+]
