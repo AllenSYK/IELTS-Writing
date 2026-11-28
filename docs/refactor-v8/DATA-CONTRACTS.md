@@ -1,0 +1,17 @@
+# 数据协议
+
+本页索引当前工作区可核实的类型、校验和迁移。各模块在此记录实际变更及兼容方式。生产数据库的已应用迁移须另行核验。
+
+| 边界 | 当前依据 |
+| --- | --- |
+| 通用题目与 Task 1 图表输入 | [WritingQuestion](../../lib/ielts-questions.ts)、[图表 schema 与渲染分派](../../lib/task1-chart-schema.ts)、[地图校验](../../lib/validators/mapSchema.ts)、[流程图 schema](../../lib/process-schema-v2.ts) |
+| 真题 | [真题迁移](../../supabase/migrations/20260623120000_study_plans_and_past_papers.sql)、[真题适配](../../lib/past-paper-practice.ts) |
+| 作文记录、批改和草稿 | [记录与批改类型](../../lib/writing-record-types.ts)、[记录持久化](../../lib/writing-record-persistence.ts)、[草稿迁移](../../supabase/migrations/20260621100700_draft_limits_and_full_test_drafts.sql) |
+| 学习规划与错题 | [规划类型](../../lib/study-plan-types.ts)、[规划迁移](../../supabase/migrations/20260623120000_study_plans_and_past_papers.sql)、[错题类型](../../lib/error-notebook-types.ts) |
+| 会员权益与订单 | [现有支付与账单规则](../stripe-billing.md) |
+
+初始化时工作区尚未提交的协议变更包括会员权益、自适应学习规划、AI 题库与领用记录、草稿同步和错题复习原子写入。对应迁移分别为 `20261104041614_admin_membership_entitlements.sql`、`20261109201950_adaptive_study_planner.sql`、`20261113053629_ai_writing_question_bank.sql`、`20261126013750_protect_learning_data_and_draft_sync.sql` 和 `20261126054527_save_error_review_atomically.sql`。后续模块开工前重新核实这些迁移的状态。
+
+Task 1 新题库通过适配器产出现有 `Task1Visual` 接收的 `chartType`、`chartSpec`、`mapSpec` 或 `processSpec`，并校验对应类型。历史题目、原有生成逻辑以及绘制组件内部继续使用现有协议。
+
+数据库以仓库迁移和 [Supabase 测试](../../supabase/tests/)为本地核对依据。改动需明确影响的旧数据、调用方、用户归属检查、RLS、管理员权限及安全前向修复路径。
