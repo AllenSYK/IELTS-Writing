@@ -77,3 +77,16 @@ AUDIT_PUBLIC_SMOKE=1 node tests/audit/browser-baseline.mjs "$audit_dir/result" "
 | 外部验收 | 完整 Supabase 栈、Stripe Sandbox、真实供应商及物理触屏未执行。 |
 
 [模块交付与复跑](MODULE-03.md) · [机器证据](evidence/module03-verification.json)
+
+## 2026-11-28 · 模块 04
+
+| 检查 | 结果 |
+| --- | --- |
+| 工作区 CI | 类型、旧地图守卫和 337 项测试通过。ESLint 0 错误及 3 条既有警告。 |
+| 独立提交候选 | 类型检查和 21 项题库、草稿及 AI 网关用例通过。 |
+| PostgreSQL 17.12 | 应用录入迁移及 6 项依赖迁移。验证上传归属、来源授权、分批审批、跨批复现、回滚恢复、复合筛选、355 条以上随机分页及双连接审批。 |
+| Chromium | 390px 练习配置、模考、私有文字和 TXT 上传、图片识别结果夹具、真题筛选、管理员预览审批和回滚恢复。 |
+| 构建和旧业务 | 回环的生产构建、公开站点、学习、错题两套 E2E。额度拒绝后仍保留写作内容及草稿。 |
+| Task 1 | 32 个源/共享文件与开工指纹一致，两处练习适配接入。15 个样本的 30 张截图逐字节一致，冻结后计时及草稿恢复。 |
+
+沿用上文回环构建。用 `MODULE04_ONLY=1 node tests/audit/browser-baseline.mjs "$audit_dir/module04"` 单独回放浏览器，或设置 `MODULE04_BROWSER=1 AUDIT_PUBLIC_SMOKE=1` 连同基线运行。数据库命令为 `node tests/audit/module04-postgres.mjs <embedded-postgres 安装目录>`。浏览器使用本地 Supabase HTTP 夹具，OCR 图片采用固定识别结果。 [机器证据](evidence/module04-verification.json)

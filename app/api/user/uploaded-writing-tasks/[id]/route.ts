@@ -2,6 +2,12 @@ import { json } from '@/lib/http'
 import { createSupabaseServerClient, createSupabaseServiceRoleClient } from '@/lib/supabase/server'
 import { getCurrentSupabaseUser } from '@/lib/web-license/auth'
 
+import { confirmUpload } from './confirm'
+
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  return confirmUpload(request, (await params).id)
+}
+
 const UploadBucket = 'writing-task-uploads'
 
 export async function GET(_: Request, context: { params: Promise<{ id: string }> }) {

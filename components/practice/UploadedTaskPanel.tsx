@@ -1,259 +1,190 @@
 'use client'
 
 import Image from 'next/image'
-import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react'
-import { MaterialIcon } from '@/components/app-ui'
-import { validateImageUpload } from '@/lib/uploaded-writing-task'
+import { useRef, useState, type FormEvent } from 'react'
+import { Task1Visual } from '@/components/task1/Task1Visual'
+import { Button } from '@/components/ui/controls'
+import type { RecognizedQuestion } from '@/lib/question-bank/private-upload'
+import { buildUploadedWritingQuestion, UploadMaxBytes } from '@/lib/uploaded-writing-task'
+import styles from './practice.module.css'
 
-type UploadStatus = 'idle' | 'selected' | 'processing' | 'error'
-
+type Entry = 'file' | 'text'
 type ParseResponse = {
   success?: boolean
-  taskType?: 'task1_academic' | 'task1_general_letter' | 'task2'
-  parseStatus?: 'complete' | 'partial'
   customTaskId?: string
-  redirectUrl?: string
-  error?: {
-    code?: string
-    message?: string
-    requestId?: string
-  }
+  preview?: RecognizedQuestion
+  error?: { message?: string }
 }
 
-const progressStages = [
-  { title: '正在上传', detail: '正在校验并安全保存题目图片…' },
-  { title: '正在识别题目', detail: '正在定位试题区域并自动判断 Task 类型…' },
-  { title: '正在复原图表', detail: '正在提取题目文字、图表结构和可读数据…' },
-  { title: '正在创建练习', detail: '正在将识别结果保存到你的账号…' },
-  { title: '即将进入写作', detail: '练习已创建，正在打开对应写作页面…' }
-] as const
-
-const errorMessages: Record<string, string> = {
-  VISION_MODEL_NOT_CONFIGURED: '图片识别服务尚未配置，请稍后再试。',
-  VISION_MODEL_IMAGE_INPUT_UNSUPPORTED: '当前配置的图片识别模型暂时无法处理图片。',
-  VISION_SERVICE_QUOTA_EXHAUSTED: '图片识别服务额度暂时不足，请稍后再试。',
-  SIGNED_IMAGE_UNAVAILABLE: '题目图片暂时无法提供给识别服务，请直接重试。',
-  TASK_IMAGE_PARSE_FAILED: '图片识别服务暂时不可用，请稍后直接重试。',
-  MODEL_RESPONSE_INVALID: '识别结果格式异常，请直接重新识别。',
-  TASK_NOT_RECOGNIZED: '未识别到 IELTS 写作题目，请检查图片后重新上传。',
-  TASK_IMAGE_TOO_UNCLEAR: '题目关键信息无法辨认，请换一张更清晰的图片。',
-  CUSTOM_TASK_CREATE_FAILED: '题目已识别，但创建写作练习失败，请直接重试。'
+const taskLabels = {
+  task1_academic: 'Academic Task 1',
+  task1_general_letter: 'General Training Task 1',
+  task2: 'Task 2'
 }
-
-function formatBytes(bytes: number) {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
-
-function createRequestId() {
-  if (typeof crypto.randomUUID === 'function') return `parse_${crypto.randomUUID().replaceAll('-', '')}`
-  return `parse_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`
-}
-
-function wait(milliseconds: number) {
-  return new Promise((resolve) => window.setTimeout(resolve, milliseconds))
-}
+const typesOfVisual = { line: '折线图', bar: '柱状图', pie: '饼图', table: '表格', process: '流程图', map: '地图' }
 
 export function UploadedTaskPanel() {
-  const inputRef = useRef<HTMLInputElement>(null)
-  const inFlightRef = useRef(false)
-  const progressTimersRef = useRef<number[]>([])
+  const [entry, setEntry] = useState<Entry>('file')
+  const [allowReview, setAllowReview] = useState(false)
   const [file, setFile] = useState<File | null>(null)
-  const [previewUrl, setPreviewUrl] = useState('')
-  const [status, setStatus] = useState<UploadStatus>('idle')
-  const [progressStage, setProgressStage] = useState(0)
-  const [error, setError] = useState('')
-  const [dragging, setDragging] = useState(false)
+  const [preview, setPreview] = useState<{ id: string; question: RecognizedQuestion }>()
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const requestId = useRef<string>(undefined)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const previewHeading = useRef<HTMLHeadingElement>(null)
+  const textFile = file?.name.toLowerCase().endsWith('.txt') ?? false
+  const useText = entry === 'text' || textFile
+  const visual = preview?.question.taskType === 'task1_academic'
+    ? buildUploadedWritingQuestion({ uploadId: preview.id, result: preview.question }) : null
 
-  useEffect(() => () => {
-    if (previewUrl.startsWith('blob:')) URL.revokeObjectURL(previewUrl)
-    progressTimersRef.current.forEach((timer) => window.clearTimeout(timer))
-  }, [previewUrl])
-
-  function clearProgressTimers() {
-    progressTimersRef.current.forEach((timer) => window.clearTimeout(timer))
-    progressTimersRef.current = []
-  }
-
-  async function validateAndSelect(nextFile: File | null) {
-    if (!nextFile || inFlightRef.current) return
-    setError('')
-    try {
-      const bytes = new Uint8Array(await nextFile.arrayBuffer())
-      validateImageUpload({
-        name: nextFile.name,
-        reportedMimeType: nextFile.type,
-        size: nextFile.size,
-        bytes
-      })
-      if (previewUrl.startsWith('blob:')) URL.revokeObjectURL(previewUrl)
-      setFile(nextFile)
-      setPreviewUrl(URL.createObjectURL(nextFile))
-      setStatus('selected')
-      setProgressStage(0)
-    } catch (caught) {
-      setFile(null)
-      setStatus('error')
-      setError(caught instanceof Error ? caught.message : '图片无法读取，请更换后重试。')
-    }
-  }
-
-  function removeUpload() {
-    if (inFlightRef.current) return
-    clearProgressTimers()
-    if (previewUrl.startsWith('blob:')) URL.revokeObjectURL(previewUrl)
-    setFile(null)
-    setPreviewUrl('')
-    setStatus('idle')
-    setProgressStage(0)
-    setError('')
-    if (inputRef.current) inputRef.current.value = ''
-  }
-
-  async function parseImage() {
-    if (!file || inFlightRef.current) return
-    inFlightRef.current = true
-    setError('')
-    setStatus('processing')
-    setProgressStage(0)
-    clearProgressTimers()
-    progressTimersRef.current = [
-      window.setTimeout(() => setProgressStage(1), 650),
-      window.setTimeout(() => setProgressStage(2), 2_400)
-    ]
-
-    const form = new FormData()
-    form.set('requestId', createRequestId())
-    form.set('file', file)
-
-    try {
-      const response = await fetch('/api/ai/parse-uploaded-writing-task', {
-        method: 'POST',
-        body: form,
-        cache: 'no-store'
-      })
-      const data = await response.json().catch(() => ({})) as ParseResponse
-      if (!response.ok || !data.success || !data.customTaskId || !data.redirectUrl) {
-        const fallback = data.error?.code ? errorMessages[data.error.code] : ''
-        throw new Error(fallback || data.error?.message || '题目图片识别失败，请直接重试。')
-      }
-
-      clearProgressTimers()
-      setProgressStage(3)
-      await wait(220)
-      setProgressStage(4)
-      await wait(180)
-      window.location.assign(data.redirectUrl)
-    } catch (caught) {
-      clearProgressTimers()
-      setStatus('error')
-      setError(caught instanceof Error ? caught.message : '题目图片识别失败，请直接重试。')
-    } finally {
-      inFlightRef.current = false
-    }
-  }
-
-  function handleFileInput(event: ChangeEvent<HTMLInputElement>) {
-    void validateAndSelect(event.target.files?.[0] ?? null)
-  }
-
-  function handleDrop(event: DragEvent<HTMLButtonElement>) {
+  async function recognize(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setDragging(false)
-    void validateAndSelect(event.dataTransfer.files?.[0] ?? null)
+    if (busy) return
+    setMessage('')
+    const form = new FormData(event.currentTarget)
+    if (entry === 'file' && (!file || file.size > (textFile ? 64_000 : UploadMaxBytes))) {
+      setMessage(textFile ? '请选择不超过 64 KB 的 UTF-8 TXT 文件。' : '请选择不超过 10 MB 的题目图片。')
+      return
+    }
+    setBusy(true)
+    try {
+      requestId.current ??= typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID() : `upload-${Date.now()}-${Math.random().toString(36).slice(2)}`
+      form.set('requestId', requestId.current)
+      const response = await fetch('/api/ai/parse-uploaded-writing-task', { method: 'POST', body: form })
+      const data = await response.json() as ParseResponse
+      if (!response.ok || !data.success || !data.customTaskId || !data.preview) throw new Error(data.error?.message || '题目识别失败，请重试。')
+      setPreview({ id: data.customTaskId, question: data.preview })
+      requestAnimationFrame(() => previewHeading.current?.focus())
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : '题目读取失败，请重试。')
+    } finally {
+      setBusy(false)
+    }
   }
 
-  const busy = status === 'processing'
-  const currentStage = progressStages[progressStage]
+  async function confirm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!preview || busy) return
+    const fields = new FormData(event.currentTarget)
+    setBusy(true)
+    setMessage('')
+    try {
+      const response = await fetch(`/api/user/uploaded-writing-tasks/${preview.id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          questionText: fields.get('questionText'),
+          allowReview: fields.has('allowReview'),
+          sourceUrl: fields.get('sourceUrl') || undefined
+        })
+      })
+      const data = await response.json() as { redirectUrl?: string; message?: string }
+      if (!response.ok || !data.redirectUrl) throw new Error(data.message || '练习创建失败，请重试。')
+      window.location.assign(data.redirectUrl)
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : '练习创建失败，请重试。')
+      setBusy(false)
+    }
+  }
 
   return (
-    <section className="custom-task-panel" aria-labelledby="custom-task-title">
-      <div className="custom-task-heading">
-        <div>
-          <p className="ui-label">自定义练习</p>
-          <h3 id="custom-task-title">上传自己的题目</h3>
-          <p>上传 IELTS 写作题目图片，系统会自动判断 Task 类型、复原可读视觉材料，并直接进入写作。</p>
-        </div>
-      </div>
-
-      {!file ? (
-        <button
-          type="button"
-          className={`custom-task-dropzone ${dragging ? 'is-dragging' : ''}`}
-          onClick={() => inputRef.current?.click()}
-          onDragEnter={(event) => {
-            event.preventDefault()
-            setDragging(true)
-          }}
-          onDragOver={(event) => event.preventDefault()}
-          onDragLeave={() => setDragging(false)}
-          onDrop={handleDrop}
-        >
-          <span className="custom-task-upload-icon"><MaterialIcon name="add_photo_alternate" size={28} /></span>
-          <strong>点击选择或拖拽题目图片</strong>
-          <span>支持 PNG、JPG/JPEG、WebP；单张最大 10 MB。图片可包含边框、相册界面、浏览器 UI 或杂乱背景。</span>
-        </button>
-      ) : (
-        <div className="custom-task-workspace">
-          <div className="custom-task-preview">
-            <Image
-              src={previewUrl}
-              alt="待识别的 IELTS 写作题目"
-              width={720}
-              height={480}
-              unoptimized
-              style={{ width: '100%', height: 'auto' }}
-            />
-          </div>
-          <div className="custom-task-details">
-            <div className="custom-task-file">
-              <span><MaterialIcon name="image" size={20} /></span>
-              <div>
-                <strong>{file.name}</strong>
-                <small>{formatBytes(file.size)} · 自动判断 Task 1 / Task 2</small>
-              </div>
-              <button type="button" onClick={removeUpload} disabled={busy} aria-label="删除或更换图片">
-                <MaterialIcon name="delete" size={18} />
-              </button>
+    <section className={styles.panel} aria-label="上传题目">
+      {preview ? (
+        <form className={styles.form} aria-labelledby="upload-preview" method="POST"
+          action={`/api/user/uploaded-writing-tasks/${preview.id}`} onSubmit={confirm}>
+          <h2 id="upload-preview" ref={previewHeading} tabIndex={-1}>核对题目 · {taskLabels[preview.question.taskType]}</h2>
+          {entry === 'file' && !textFile && (
+            <div className="custom-task-preview">
+              <Image unoptimized src={`/api/user/uploaded-writing-tasks/${preview.id}/image`}
+                width={600} height={300} alt="你上传的原题图片" />
             </div>
-
-            {status === 'selected' || status === 'error' ? (
-              <button
-                className="ui-primary-button custom-task-primary"
-                type="button"
-                disabled={busy}
-                onClick={() => void parseImage()}
-              >
-                <MaterialIcon name="document_scanner" size={18} />
-                上传并识别
-              </button>
-            ) : null}
-
-            {busy ? (
-              <div className="custom-task-progress" role="status" aria-live="polite">
-                <span className="custom-task-spinner" />
-                <div>
-                  <strong>{currentStage.title}</strong>
-                  <span>{currentStage.detail}</span>
-                </div>
-              </div>
-            ) : null}
+          )}
+          <label className="custom-task-editor">
+            <span>题目正文</span>
+            <textarea name="questionText" required minLength={20} maxLength={16_000} rows={8} defaultValue={preview.question.questionText} />
+          </label>
+          {preview.question.taskType !== 'task2' && preview.question.visuals.length > 0 && (
+            <details>
+              <summary>核对已识别图表 · {preview.question.visuals.map((item) => typesOfVisual[item.kind]).join('、')}</summary>
+              {visual && <Task1Visual chartType={visual.questionType} chartSpec={visual.chartSpec}
+                processSpec={visual.processSpec} mapSpec={visual.mapSpec} />}
+            </details>
+          )}
+          {preview.question.parseStatus === 'partial' && <p>识别结果包含待核对内容，请参照原题。</p>}
+          {preview.question.uncertainties.length > 0 && (
+            <ul>{preview.question.uncertainties.map((item, i) => <li key={i}>
+              {typeof item === 'string' ? item : `${item.location} · ${item.message}`}
+            </li>)}</ul>
+          )}
+          <details>
+            <summary>申请公开收录（可选）</summary>
+            <fieldset className={styles.group}>
+              <legend>公开收录授权</legend>
+              <label>
+                <input type="checkbox" name="allowReview" checked={allowReview} onChange={(event) => setAllowReview(event.target.checked)} />
+                我有权授权平台审核这份题目及附件，并在通过版权检查后公开收录。
+              </label>
+              <label className="custom-task-editor">
+                <span>来源网址</span>
+                <input type="url" name="sourceUrl" maxLength={2048} disabled={!allowReview || busy} />
+              </label>
+            </fieldset>
+          </details>
+          <div className={styles.actions}>
+            <Button variant="secondary" disabled={busy} onClick={() => {
+              requestId.current = undefined
+              setMessage('')
+              setPreview(undefined)
+              setAllowReview(false)
+              setFile(null)
+            }}>返回重新选择</Button>
+            <Button type="submit" busy={busy}>确认并开始写作</Button>
           </div>
-        </div>
+        </form>
+      ) : (
+        <form className={styles.form} aria-label="选择或输入题目" method="POST"
+          action="/api/ai/parse-uploaded-writing-task" encType="multipart/form-data" onSubmit={recognize}
+          onChange={() => { requestId.current = undefined }}>
+          <fieldset className={styles.group} disabled={busy}>
+            <legend>题目来源</legend>
+            <div className={styles.choices}>
+              <label><input type="radio" name="entry" checked={entry === 'file'} onChange={() => setEntry('file')} /> 图片或文件</label>
+              <label><input type="radio" name="entry" checked={entry === 'text'} onChange={() => { setEntry('text'); setFile(null) }} /> 粘贴文字</label>
+            </div>
+          </fieldset>
+          {entry === 'file' ? (
+            <label className={`custom-task-editor ${styles.dropzone}`}
+              onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
+                event.preventDefault()
+                if (!busy && inputRef.current && event.dataTransfer.files.length === 1) {
+                  inputRef.current.files = event.dataTransfer.files
+                  setFile(inputRef.current.files[0])
+                  requestId.current = undefined
+                }
+              }}>
+              <span>题目文件（PNG、JPEG、WebP 或 UTF-8 TXT，可拖放）</span>
+              <input ref={inputRef} type="file" name="file" required disabled={busy} accept="image/png,image/jpeg,image/webp,.txt,text/plain"
+                onChange={(event) => setFile(event.currentTarget.files?.[0] ?? null)} />
+            </label>
+          ) : (
+            <label className="custom-task-editor">
+              <span>题目正文</span>
+              <textarea name="text" required disabled={busy} minLength={20} maxLength={16_000} rows={8} />
+            </label>
+          )}
+          {useText && <label className="custom-task-editor">
+            <span>题目类型（Academic Task 1 请上传含图表的图片）</span>
+            <select name="taskType" disabled={busy}>
+              <option value="task2">{taskLabels.task2}</option>
+              <option value="task1_general_letter">{taskLabels.task1_general_letter}</option>
+            </select>
+          </label>}
+          <div><Button type="submit" busy={busy}>{useText ? '校验题目' : '识别题目'}</Button></div>
+        </form>
       )}
-
-      <input
-        ref={inputRef}
-        className="sr-only"
-        type="file"
-        accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
-        onChange={handleFileInput}
-      />
-      {error ? <p className="custom-task-error" role="alert">{error}</p> : null}
-      <p className="custom-task-security">
-        <MaterialIcon name="lock" size={15} />
-        图片和自定义练习仅绑定当前账号；原图保存在私有空间，用于 Task 1 写作时核对。
-      </p>
+      <div role="status">{message}</div>
     </section>
   )
 }

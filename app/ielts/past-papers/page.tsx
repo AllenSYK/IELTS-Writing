@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
+import { safeSourceUrl } from '@/lib/question-bank/source-metadata'
 import { fetchJson } from '@/lib/api/client'
 import { useRouteState } from '@/lib/use-route-state'
 import { ErrorState } from '@/components/ui/controls'
@@ -45,6 +46,7 @@ type Filters = {
   examSession: string
   examMode: string
   completeness: string
+  region: string
   examDateFrom: string
   examDateTo: string
 }
@@ -61,6 +63,7 @@ const defaultFilters: Filters = {
   examSession: 'all',
   examMode: 'all',
   completeness: 'all',
+  region: '',
   examDateFrom: '',
   examDateTo: ''
 }
@@ -69,7 +72,7 @@ function countActiveFilters(filters: Filters): number {
   let count = 0
   for (const [key, val] of Object.entries(filters)) {
     if (key === 'search') { if (val) count++ }
-    else if (val !== 'all' && val !== '') count++
+    else if (val && val !== 'all') count++
   }
   return count
 }
@@ -135,6 +138,7 @@ export default function PastPapersPage() {
     if (filters.examSession !== 'all') params.set('examSession', filters.examSession)
     if (filters.examMode !== 'all') params.set('examMode', filters.examMode)
     if (filters.completeness !== 'all') params.set('completeness', filters.completeness)
+    if (filters.region) params.set('region', filters.region)
     if (filters.examDateFrom) params.set('examDateFrom', filters.examDateFrom)
     if (filters.examDateTo) params.set('examDateTo', filters.examDateTo)
 
@@ -325,6 +329,11 @@ export default function PastPapersPage() {
               <FilterSelect label="年份" value={filters.year} onChange={(v) => updateFilter('year', v)}
                 options={[{ value: 'all', label: '全部年份' }, ...yearOptions]} />
 
+              <label>
+                <span>考试地区 </span>
+                <input type="text" value={filters.region ?? ''} maxLength={100}
+                  onChange={(e) => updateFilter('region', e.target.value)} />
+              </label>
               <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <span style={{ fontSize: 12, color: 'var(--on-surface-variant)' }}>考试日期从</span>
                 <input
@@ -425,17 +434,6 @@ function FilterSelect({ label, value, onChange, options }: { label: string; valu
   )
 }
 
-function formatDisplayDate(item: PastPaperListItem): string {
-  // Prefer real exam_date, then displayPublishedAt, then createdAt
-  const dateStr = item.examDate || item.displayPublishedAt || item.createdAt
-  if (!dateStr) return ''
-  const parts = dateStr.split('-')
-  if (parts.length >= 2) {
-    return `${parts[0]}年${parseInt(parts[1])}月`
-  }
-  return dateStr
-}
-
 function getFrequencyDisplay(item: PastPaperListItem): { label: string; source: string } | null {
   // Use appearanceFrequency if available, fall back to frequencyLevel
   if (item.appearanceFrequency) {
@@ -466,7 +464,11 @@ function PaperCard({ item }: { item: PastPaperListItem }) {
   const session = getSessionDisplay(item)
   const taskLabel = item.taskType === 'task1_academic' || item.taskType === 'task1_general' ? 'Task 1' : item.taskType === 'task2' ? 'Task 2' : '完整套题'
   const completenessLabel = item.completeness ? CompletenessLabels[item.completeness as QuestionCompleteness] : null
-  const displayDate = formatDisplayDate(item)
+  const sourceUrl = safeSourceUrl(item.sourceUrl)
+  const indexedAt = (item.displayPublishedAt || item.createdAt)?.slice(0, 10)
+  const sourceLabel = item.sourceType === 'official' && item.sourceReliability !== 'confirmed'
+    ? '官方材料（待核实）' : PastPaperSourceTypeLabels[item.sourceType]
+  const occurrences = item.occurrences || []
 
   const isIncomplete = item.completeness === 'partial' || item.completeness === 'summary_only' || item.completeness === 'missing'
   const canPractice = !isIncomplete || item.taskType === 'task2'
@@ -482,7 +484,7 @@ function PaperCard({ item }: { item: PastPaperListItem }) {
               {freq.source && <span style={{ fontSize: 10, opacity: 0.7, marginLeft: 3 }}>({freq.source})</span>}
             </span>
           )}
-          {item.sourceType && <span className="ui-label">{PastPaperSourceTypeLabels[item.sourceType as keyof typeof PastPaperSourceTypeLabels] ?? item.sourceType}</span>}
+          {item.sourceType && <span className="ui-label">{sourceLabel ?? item.sourceType}</span>}
         </div>
         {completenessLabel && (
           <span className="task-badge" style={{ fontSize: 11, background: isIncomplete ? 'var(--error-container)' : undefined, color: isIncomplete ? 'var(--on-error-container)' : undefined }}>
@@ -493,10 +495,10 @@ function PaperCard({ item }: { item: PastPaperListItem }) {
 
       {/* Exam info row */}
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8, fontSize: 12, color: 'var(--on-surface-variant)' }}>
-        {displayDate && (
+        {item.examDate && (
           <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
             <MaterialIcon name="event" size={13} />
-            收录于 {displayDate}
+            考试日期 <time dateTime={item.examDate}>{item.examDate}</time>
           </span>
         )}
         {session && (
@@ -515,6 +517,34 @@ function PaperCard({ item }: { item: PastPaperListItem }) {
           <span>{item.examRegion}</span>
         )}
       </div>
+
+      <p className="ui-label">
+        {sourceUrl ? <a href={sourceUrl} target="_blank" rel="noreferrer">{item.sourceName || '来源资料'}</a> : item.sourceName}
+        {item.sourceDate && <> · 分享日期 <time dateTime={item.sourceDate}>{item.sourceDate}</time></>}
+        {indexedAt && <> · 收录日期 <time dateTime={indexedAt}>{indexedAt}</time></>}
+      </p>
+      {occurrences.length > 0 && (
+        <details>
+          <summary>{occurrences.length} 条考试出现记录</summary>
+          <ul>{occurrences.map((occurrence, index) => (
+            <li key={index}>
+              {occurrence.examDate ? <time dateTime={occurrence.examDate}>{occurrence.examDate}</time>
+                : occurrence.examYear ? `${occurrence.examYear} 年` : '考试日期待核查'}
+              {[occurrence.examCountry, occurrence.examRegion, occurrence.examCity,
+                occurrence.examSession !== 'unknown' && ExamSessionLabels[occurrence.examSession],
+                occurrence.examMode !== 'unknown' && ExamModeLabels[occurrence.examMode]].filter(Boolean).map((part) => ` · ${part}`)}
+              <ul>{occurrence.sources.map((source, sourceIndex) => {
+                const url = safeSourceUrl(source.sourceUrl)
+                const label = PastPaperSourceTypeLabels[source.sourceType]
+                return <li key={sourceIndex}>
+                  {url ? <a href={url} target="_blank" rel="noreferrer">{label}</a> : label}
+                  {source.sourceDate && <> · 分享日期 <time dateTime={source.sourceDate}>{source.sourceDate}</time></>}
+                </li>
+              })}</ul>
+            </li>
+          ))}</ul>
+        </details>
+      )}
 
       <h3 className="ui-title-md" style={{ marginBottom: 6, lineHeight: 1.4 }}>{item.title || '未命名题目'}</h3>
       <p className="ui-body-md" style={{ marginBottom: 8, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>

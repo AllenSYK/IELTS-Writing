@@ -1,4 +1,4 @@
-import { convertVisualDataToSpecs } from '@/lib/task1-chart-schema'
+import { adaptPastPaperVisuals, validateImportedVisuals } from '@/lib/question-bank/visuals'
 
 export type PastPaperReadinessSource = {
   taskType: string
@@ -17,10 +17,13 @@ const task2DirectivePattern = /(?:\?|do you agree|to what extent|discuss (?:both
 
 function hasRenderableTask1Visual(source: PastPaperReadinessSource) {
   if (!source.task1VisualData || !source.task1VisualTypes?.length) return false
+  if (source.task1VisualData.format === 'question-bank-v1') {
+    return validateImportedVisuals(source.task1VisualData, source.task1VisualTypes).length === 0
+  }
   try {
-    const specs = convertVisualDataToSpecs(
+    const specs = adaptPastPaperVisuals(
       source.task1VisualTypes,
-      source.task1VisualData,
+      source.task1VisualData ?? null,
       'Task 1'
     )
     return Boolean(specs.chartSpec || specs.processSpec || specs.mapSpec)

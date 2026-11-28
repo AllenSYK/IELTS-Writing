@@ -1,358 +1,173 @@
 'use client'
 
-import { useMemo, useState, type ReactNode } from 'react'
-import { GlassPanel, MaterialIcon } from '@/components/app-ui'
+import Link from 'next/link'
+import { Upload } from 'lucide-react'
+import { useState, useSyncExternalStore, type ReactNode } from 'react'
+import { GlassPanel } from '@/components/app-ui'
+import { Button } from '@/components/ui/controls'
+import { DraftManager } from '@/components/practice/DraftManager'
+import { CenteredDialog } from '@/components/ui/CenteredDialog'
+import { useUserSession } from '@/components/auth/UserSessionProvider'
+import { userScopedStorageKey } from '@/lib/user-storage'
+import { normalizePromptSelection } from '@/lib/prompt-request-selection'
 import {
   DefaultPromptSelection,
   Task1ChartLabels,
-  type Task1ChartType,
+  Task1ChartTypes,
   Task1SubtypeLabels,
   Task2EssayLabels,
-  type Task2EssayType,
+  Task2EssayTypes,
   Task2TopicLabels,
-  type Task2Topic,
+  Task2Topics,
   searchParamsForSelection,
   selectedTask1SubtypeOptions,
   type PromptSelection
 } from '@/lib/writing-options'
 import type { WritingTaskType } from '@/lib/writing-records'
-import { useUserSession } from '@/components/auth/UserSessionProvider'
-import { userScopedStorageKey } from '@/lib/user-storage'
-import { UploadedTaskPanel } from '@/components/practice/UploadedTaskPanel'
-import { DraftManager } from '@/components/practice/DraftManager'
-import { CenteredDialog } from '@/components/ui/CenteredDialog'
+import styles from './practice.module.css'
 
-type ModeCard = {
-  mode: WritingTaskType
-  icon: string
-  minutes: string
-  title: string
-  subtitle: string
-  words: string
-  action: string
-  primary?: boolean
-  featured?: boolean
-  recommended?: boolean
-}
+type Mode = { mode: WritingTaskType; title: string; minutes: string; words: string; recommended?: boolean }
 
-function buildHref(mode: WritingTaskType, selection: PromptSelection) {
-  const params = searchParamsForSelection(mode, selection)
-  const query = params.toString()
-  return `/write/${mode}${query ? `?${query}` : ''}`
-}
-
-const primaryTask1Types: Task1ChartType[] = ['random', 'line_chart', 'bar_chart', 'pie_chart', 'table', 'process', 'map', 'mixed_charts']
-const advancedTask1Types: Task1ChartType[] = ['floor_plan', 'dynamic_chart', 'static_comparison', 'before_after']
-const primaryTask2Types: Task2EssayType[] = ['random', 'agree_disagree', 'discussion_opinion', 'advantages_disadvantages', 'problem_solution']
-const advancedTask2Types: Task2EssayType[] = ['outweigh', 'cause_solution', 'two_part', 'positive_negative', 'direct_question']
-const primaryTopics: Task2Topic[] = ['random', 'education', 'technology', 'environment', 'society', 'health', 'work', 'culture']
-const advancedTopics: Task2Topic[] = ['government', 'globalization', 'media_advertising', 'transport', 'urban_development', 'crime', 'family', 'teenagers']
-
-const compactLabels: Partial<Record<Task1ChartType | Task2EssayType | Task2Topic | PromptSelection['task1Subtype'], string>> = {
-  random: '随机',
-  discussion_opinion: '讨论双方',
-  advantages_disadvantages: '优缺点',
-  problem_solution: '问题与解决',
-  cause_solution: '原因与解决',
-  two_part: '双问题',
-  positive_negative: '积极/消极',
-  direct_question: '直接问题',
-  floor_plan: '平面图',
-  mixed_charts: '组合图',
-  dynamic_chart: '动态图',
-  static_comparison: '静态对比',
-  before_after: '前后对比',
-  media_advertising: '媒体广告',
-  urban_development: '城市发展',
-  globalization: '全球化',
-  government: '政府',
-  teenagers: '青少年'
-}
-
-function compactLabel<T extends string>(value: T, label: string) {
-  return compactLabels[value as keyof typeof compactLabels] ?? label
-}
-
-function Chip({
-  selected,
-  label,
-  title,
-  onClick
-}: {
-  selected: boolean
-  label: string
-  title?: string
-  onClick: () => void
+function Options<T extends string>({ name, values, labels, value, onChange }: {
+  name: string
+  values: readonly T[]
+  labels: Record<T, string>
+  value: T
+  onChange: (value: T) => void
 }) {
-  return (
-    <button className={`choice-chip ${selected ? 'is-active' : ''}`} type="button" title={title} aria-pressed={selected} onClick={onClick}>
-      {selected ? <MaterialIcon name="check" size={15} /> : null}
-      {label}
-    </button>
-  )
+  return <div className={styles.choices}>
+    {values.map((option) => (
+      <label className={styles.choice} key={option}>
+        <input type="radio" name={name} value={option} checked={option === value} onChange={() => onChange(option)} />
+        <span>{labels[option]}</span>
+      </label>
+    ))}
+  </div>
 }
 
-function PracticeSettingRow({
-  title,
-  description,
-  children
-}: {
-  title: string
-  description: string
-  children: ReactNode
-}) {
-  return (
-    <section className="practice-setting-row" aria-label={title}>
-      <div className="practice-setting-copy">
-        <h3>{title}</h3>
-        <p>{description}</p>
-      </div>
-      <div className="practice-setting-control">{children}</div>
-    </section>
-  )
+function Group({ label, children }: { label: string; children: ReactNode }) {
+  return <fieldset className={styles.group}><legend>{label}</legend>{children}</fieldset>
+}
+
+const task2EssayAdvanced = ['outweigh', 'cause_solution', 'two_part', 'positive_negative', 'direct_question'] as const
+const task2TopicAdvanced = ['government', 'globalization', 'media_advertising', 'transport', 'urban_development', 'crime', 'family', 'teenagers'] as const
+const task2Essays = Task2EssayTypes.filter((type) => !(task2EssayAdvanced as readonly string[]).includes(type))
+const task2Topics = Task2Topics.filter((topic) => !(task2TopicAdvanced as readonly string[]).includes(topic))
+
+function subscribeSelection() {
+  return () => {}
+}
+
+function readSelection(key: string | null) {
+  try { return key ? window.sessionStorage.getItem(key) ?? '' : '' } catch { return '' }
+}
+
+function fromStorage(value: string) {
+  try { return value ? normalizePromptSelection(JSON.parse(value)) : DefaultPromptSelection } catch { return DefaultPromptSelection }
 }
 
 export function WritingModeSelector({
-  modes,
-  initialDraftsOpen = false,
-  initialDraftTab = 'task1'
+  modes, initialDraftsOpen = false, initialDraftTab = 'task1'
 }: {
-  modes: ModeCard[]
+  modes: readonly Mode[]
   initialDraftsOpen?: boolean
   initialDraftTab?: WritingTaskType
 }) {
   const { userId } = useUserSession()
-  const [selection, setSelection] = useState<PromptSelection>(() => {
-    if (typeof window === 'undefined' || !userId) return DefaultPromptSelection
+  const storageKey = userId ? userScopedStorageKey('ielts-writing-prompt-selection-v1', userId) : null
+  const persisted = useSyncExternalStore(subscribeSelection, () => readSelection(storageKey), () => '')
+  const [local, setLocal] = useState<{ key: string | null; value: PromptSelection }>()
+  const selection = local && local.key === storageKey ? local.value : fromStorage(persisted)
+  const [activeMode, setActiveMode] = useState<WritingTaskType>(
+    () => modes.find((mode) => mode.recommended)?.mode ?? 'task2'
+  )
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const mode = modes.find((item) => item.mode === activeMode)
+  const task1Subtypes = selectedTask1SubtypeOptions(selection.task1ChartType)
+  const modeLabels = Object.fromEntries(modes.map((item) => [item.mode, item.title])) as Record<WritingTaskType, string>
+  const params = searchParamsForSelection(activeMode, selection).toString()
+  const href = `/write/${activeMode}${params ? `?${params}` : ''}`
+
+  function update(patch: Partial<PromptSelection>) {
+    const next = normalizePromptSelection({ ...selection, ...patch })
+    setLocal({ key: storageKey, value: next })
     try {
-      return { ...DefaultPromptSelection, ...JSON.parse(window.sessionStorage.getItem(userScopedStorageKey('ielts-writing-prompt-selection-v1', userId)) || '{}') }
+      if (storageKey) window.sessionStorage.setItem(storageKey, JSON.stringify(next))
     } catch {
-      return DefaultPromptSelection
+      // In-memory configuration remains available.
     }
-  })
-  const [showAdvanced, setShowAdvanced] = useState(false)
-  const [activeMode, setActiveMode] = useState<WritingTaskType>('task2')
-  const [pendingMode, setPendingMode] = useState<WritingTaskType | null>(null)
-
-  const task1SubtypeOptions = useMemo(() => selectedTask1SubtypeOptions(selection.task1ChartType), [selection.task1ChartType])
-
-  function updateSelection(patch: Partial<PromptSelection>) {
-    setSelection((current) => {
-      const next = {
-        ...current,
-        ...patch,
-        task1Subtype: patch.task1ChartType && !(selectedTask1SubtypeOptions(patch.task1ChartType) as readonly string[]).includes(current.task1Subtype) ? 'random' : (patch.task1Subtype ?? current.task1Subtype)
-      }
-      if (userId) {
-        try {
-          const storageKey = userScopedStorageKey('ielts-writing-prompt-selection-v1', userId)
-          window.sessionStorage.setItem(storageKey, JSON.stringify(next))
-        } catch {
-          // Keep the in-memory selection usable when storage is blocked or full.
-        }
-      }
-      return next
-    })
   }
 
   return (
     <>
-      <div className="mode-grid">
-        {modes.map((mode) => (
-          <a
-            key={mode.mode}
-            className={`mode-card-trigger mode-card ui-glass ui-glass-1 ui-hover-glow ui-clickable-card ${mode.featured ? 'is-featured' : ''} ${mode.recommended ? 'is-recommended' : ''}`}
-            href={buildHref(mode.mode, selection)}
-            aria-label={`开始 ${mode.title}`}
-          >
-            <span className="mode-card-header">
-              <span className="mode-icon">
-                <MaterialIcon name={mode.icon} filled={mode.featured} size={28} />
-              </span>
-              {mode.minutes ? (
-                <span className="mode-badge">
-                  <MaterialIcon name="schedule" size={16} />
-                  <span className="ui-label">{mode.minutes}</span>
-                </span>
-              ) : null}
-            </span>
-            <span className="mode-card-title">{mode.title}</span>
-            <span className="mode-subtitle">
-              {mode.subtitle.includes('+') ? (
-                <>
-                  Task 1 <MaterialIcon name="add" size={14} /> Task 2
-                </>
-              ) : (
-                mode.subtitle
-              )}
-            </span>
-            <span className="mode-card-footer">
-              <span className="mode-meta">
-                <MaterialIcon name="description" size={18} />
-                {mode.words}
-              </span>
-              <span className={mode.featured ? 'ui-dark-button' : mode.primary ? 'ui-primary-button' : 'ui-secondary-button'}>
-                {mode.action}
-              </span>
-            </span>
-          </a>
-        ))}
+      <div className={styles.entries}>
+        <Link className="ui-secondary-button" href="/practice/upload"><Upload size={16} aria-hidden />上传题目</Link>
+        <DraftManager initialOpen={initialDraftsOpen} initialTab={initialDraftTab} />
       </div>
-
-      <a className="draft-entry-button" href="/ielts/past-papers">
-        <span className="draft-entry-icon">
-          <MaterialIcon name="auto_stories" size={22} />
-        </span>
-        <span>
-          <strong>真题题库</strong>
-          <small>浏览高频、次高频及不同题型的雅思写作真题</small>
-        </span>
-        <MaterialIcon name="arrow_forward" size={18} />
-      </a>
-
-      <DraftManager initialOpen={initialDraftsOpen} initialTab={initialDraftTab} />
-
-      <GlassPanel level={2} className="prompt-choice-panel">
-        <div className="settings-section-header">
-          <div>
-            <h2 className="ui-title-md">练习设置</h2>
-            <p className="ui-body-md">先选择练习模式并配置题目偏好，再点击下方“开始练习”；上方卡片为使用当前设置的快速开始入口。</p>
+      <GlassPanel className={styles.panel}>
+        <h2 className="ui-title-md" id="ai-practice-heading">AI 出题</h2>
+        <form className={styles.form} aria-labelledby="ai-practice-heading" action={`/write/${activeMode}`} onSubmit={(event) => {
+          event.preventDefault()
+          setConfirmOpen(true)
+        }}>
+          <Group label="练习模式">
+            <Options name="mode" values={modes.map((item) => item.mode)} labels={modeLabels} value={activeMode} onChange={setActiveMode} />
+          </Group>
+          <div className={styles.tasks}>
+            {activeMode !== 'task2' && (
+              <section className={styles.task} aria-labelledby="practice-task1">
+                <h3 id="practice-task1">Task 1</h3>
+                <Group label="图表类型">
+                  <Options name="task1Chart" values={Task1ChartTypes} labels={Task1ChartLabels} value={selection.task1ChartType}
+                    onChange={(task1ChartType) => update({ task1ChartType })} />
+                </Group>
+                {task1Subtypes.length > 1 && (
+                  <Group label="图表子类">
+                    <Options name="task1Subtype" values={task1Subtypes} labels={Task1SubtypeLabels} value={selection.task1Subtype}
+                      onChange={(task1Subtype) => update({ task1Subtype })} />
+                  </Group>
+                )}
+              </section>
+            )}
+            {activeMode !== 'task1' && (
+              <section className={styles.task} aria-labelledby="practice-task2">
+                <h3 id="practice-task2">Task 2</h3>
+                <Group label="议论文题型">
+                  <Options name="task2Essay" values={task2Essays} labels={Task2EssayLabels} value={selection.task2EssayType}
+                    onChange={(task2EssayType) => update({ task2EssayType })} />
+                  <details open={(task2EssayAdvanced as readonly string[]).includes(selection.task2EssayType) || undefined}>
+                    <summary>更多题型</summary>
+                    <Options name="task2Essay" values={task2EssayAdvanced} labels={Task2EssayLabels} value={selection.task2EssayType}
+                      onChange={(task2EssayType) => update({ task2EssayType })} />
+                  </details>
+                </Group>
+                <Group label="议论文主题">
+                  <Options name="task2Topic" values={task2Topics} labels={Task2TopicLabels} value={selection.task2Topic}
+                    onChange={(task2Topic) => update({ task2Topic })} />
+                  <details open={(task2TopicAdvanced as readonly string[]).includes(selection.task2Topic) || undefined}>
+                    <summary>更多主题</summary>
+                    <Options name="task2Topic" values={task2TopicAdvanced} labels={Task2TopicLabels} value={selection.task2Topic}
+                      onChange={(task2Topic) => update({ task2Topic })} />
+                  </details>
+                </Group>
+              </section>
+            )}
           </div>
-          <div className="prompt-choice-actions">
-            <button className="ui-secondary-button" type="button" onClick={() => setShowAdvanced((value) => !value)}>
-              <MaterialIcon name={showAdvanced ? 'expand_less' : 'tune'} size={18} />
-              {showAdvanced ? '收起高级' : '高级选项'}
-            </button>
-            <button className="ui-secondary-button" type="button" onClick={() => updateSelection(DefaultPromptSelection)}>
-              <MaterialIcon name="casino" size={18} />
-              全部随机
-            </button>
+          <div className={styles.actions}>
+            <span>{mode?.minutes} · {mode?.words}</span>
+            <Button type="button" variant="secondary" onClick={() => update(DefaultPromptSelection)}>全部随机</Button>
+            <Button type="submit">开始练习</Button>
           </div>
-        </div>
-
-        <div className="prompt-choice-list">
-          <PracticeSettingRow title="练习模式" description="选择单项练习或完整 60 分钟模考；下方只展示该模式相关的设置。">
-            <div className="choice-chip-row">
-              {modes.map((mode) => (
-                <Chip
-                  key={mode.mode}
-                  selected={activeMode === mode.mode}
-                  label={mode.title}
-                  onClick={() => setActiveMode(mode.mode)}
-                />
-              ))}
-            </div>
-          </PracticeSettingRow>
-
-          {activeMode !== 'task2' ? (
-            <PracticeSettingRow title="Task 1 题型" description="指定图表、地图或流程题；未选择时将随机生成。当前为学术类图表写作。">
-              <div className="practice-setting-control-stack">
-                <div className="choice-chip-row">
-                  {[...primaryTask1Types, ...(showAdvanced ? advancedTask1Types : [])].map((type) => (
-                    <Chip
-                      key={type}
-                      selected={selection.task1ChartType === type}
-                      label={compactLabel(type, Task1ChartLabels[type])}
-                      title={type === 'mixed_charts' ? '组合图表会同时包含两种或多种数据呈现方式。' : undefined}
-                      onClick={() => updateSelection({ task1ChartType: selection.task1ChartType === type ? 'random' : type })}
-                    />
-                  ))}
-                </div>
-                {task1SubtypeOptions.length > 1 ? (
-                  <div className="choice-chip-row is-subtype">
-                    {task1SubtypeOptions.map((type) => (
-                      <Chip
-                        key={type}
-                        selected={selection.task1Subtype === type}
-                        label={compactLabel(type, Task1SubtypeLabels[type])}
-                        onClick={() => updateSelection({ task1Subtype: selection.task1Subtype === type ? 'random' : type })}
-                      />
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            </PracticeSettingRow>
-          ) : null}
-
-          {activeMode !== 'task1' ? (
-            <PracticeSettingRow title="Task 2 题型" description="选择议论文问题结构，保留所有子问题要求。">
-              <div className="choice-chip-row">
-                {[...primaryTask2Types, ...(showAdvanced ? advancedTask2Types : [])].map((type) => (
-                  <Chip
-                    key={type}
-                    selected={selection.task2EssayType === type}
-                    label={compactLabel(type, Task2EssayLabels[type])}
-                    onClick={() => updateSelection({ task2EssayType: selection.task2EssayType === type ? 'random' : type })}
-                  />
-                ))}
-              </div>
-            </PracticeSettingRow>
-          ) : null}
-
-          {activeMode !== 'task1' ? (
-            <PracticeSettingRow title="Task 2 主题" description="选择练习主题；高级选项包含更多常见考试领域。">
-              <div className="choice-chip-row">
-                {[...primaryTopics, ...(showAdvanced ? advancedTopics : [])].map((topic) => (
-                  <Chip
-                    key={topic}
-                    selected={selection.task2Topic === topic}
-                    label={compactLabel(topic, Task2TopicLabels[topic])}
-                    onClick={() => updateSelection({ task2Topic: selection.task2Topic === topic ? 'random' : topic })}
-                  />
-                ))}
-              </div>
-            </PracticeSettingRow>
-          ) : null}
-        </div>
-
-        <div className="practice-start-bar">
-          <p className="ui-body-md">
-            将开始：{modes.find((mode) => mode.mode === activeMode)?.title}
-            （{activeMode === 'mock' ? '60 分钟' : activeMode === 'task1' ? '20 分钟' : '40 分钟'}）
-          </p>
-          <button className="ui-primary-button" type="button" onClick={() => setPendingMode(activeMode)}>
-            开始练习
-          </button>
-        </div>
-
-        <UploadedTaskPanel />
+        </form>
       </GlassPanel>
-
-      <CenteredDialog
-        open={pendingMode !== null}
-        title={`开始${pendingMode === 'mock' ? '完整模考' : pendingMode === 'task1' ? 'Task 1' : 'Task 2'}练习？`}
-        description="确认后将按当前练习设置准备题目。"
-        className="practice-start-confirm-dialog"
-        onClose={() => setPendingMode(null)}
-        footer={(
-          <>
-            <button className="ui-secondary-button" type="button" onClick={() => setPendingMode(null)}>
-              取消
-            </button>
-            <button
-              className="ui-primary-button"
-              type="button"
-              onClick={() => {
-                const mode = pendingMode
-                setPendingMode(null)
-                if (mode) window.location.assign(buildHref(mode, selection))
-              }}
-            >
-              确认开始
-            </button>
-          </>
-        )}
-      >
-        <div className="practice-start-summary">
-          <span>
-            <MaterialIcon name="schedule" size={18} />
-            {pendingMode === 'mock' ? '60 分钟' : pendingMode === 'task1' ? '20 分钟' : '40 分钟'}
-          </span>
-          <span>
-            <MaterialIcon name="description" size={18} />
-            {pendingMode === 'mock' ? 'Task 1 + Task 2' : pendingMode === 'task1' ? Task1ChartLabels[selection.task1ChartType] : Task2EssayLabels[selection.task2EssayType]}
-          </span>
-        </div>
+      <CenteredDialog open={confirmOpen} title={`开始${mode?.title ?? ''}练习？`} onClose={() => setConfirmOpen(false)}
+        footer={<>
+          <Button variant="secondary" onClick={() => setConfirmOpen(false)}>取消</Button>
+          <Link className="ui-primary-button" href={href} prefetch={false}>确认开始</Link>
+        </>}>
+        <p>{mode?.minutes} · {mode?.words}</p>
+        {activeMode !== 'task2' && <p>Task 1 · {Task1ChartLabels[selection.task1ChartType]}{task1Subtypes.length > 1 && ` · ${Task1SubtypeLabels[selection.task1Subtype]}`}</p>}
+        {activeMode !== 'task1' && <p>Task 2 · {Task2EssayLabels[selection.task2EssayType]} · {Task2TopicLabels[selection.task2Topic]}</p>}
       </CenteredDialog>
     </>
   )

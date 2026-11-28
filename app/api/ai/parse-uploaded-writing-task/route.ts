@@ -1,3 +1,4 @@
+import { getLearningTransferRestriction } from '@/lib/privacy-consents-server'
 import { withAiOperation } from '@/lib/ai-gateway'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
@@ -13,12 +14,12 @@ import { json } from '@/lib/http'
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/server'
 import { parseUploadedWritingTask } from '@/lib/uploaded-writing-task-ai'
 import {
-  UploadedWritingTaskResultSchema,
-  buildUploadedWritingQuestion,
   validateImageUpload,
   type UploadedWritingTaskResult
 } from '@/lib/uploaded-writing-task'
 import { requireActiveWebLicense } from '@/lib/web-license/auth'
+
+import { readRecognizedQuestion, recognizeTextQuestion, UploadedTextType } from '@/lib/question-bank/private-upload'
 
 export const maxDuration = 300
 
@@ -51,10 +52,6 @@ function writingMode(result: Exclude<UploadedWritingTaskResult, { taskType: 'unk
   return result.taskType === 'task2' ? 'task2' as const : 'task1' as const
 }
 
-function redirectUrl(uploadId: string, result: Exclude<UploadedWritingTaskResult, { taskType: 'unknown' }>) {
-  return `/write/${writingMode(result)}?customTask=${encodeURIComponent(uploadId)}`
-}
-
 function successResponse(input: {
   uploadId: string
   result: Exclude<UploadedWritingTaskResult, { taskType: 'unknown' }>
@@ -67,7 +64,7 @@ function successResponse(input: {
     taskType: input.result.taskType,
     parseStatus: input.result.parseStatus,
     customTaskId: input.uploadId,
-    redirectUrl: redirectUrl(input.uploadId, input.result),
+    preview: input.result,
     requestId: input.requestId
   })
 }
@@ -84,11 +81,6 @@ async function cleanupExpiredUploads(service: ReturnType<typeof createSupabaseSe
   if ((data ?? []).length > 0) {
     await service.from('writing_task_uploads').delete().in('id', (data ?? []).map((row) => row.id))
   }
-}
-
-function parsedUsableResult(value: unknown) {
-  const parsed = UploadedWritingTaskResultSchema.safeParse(value)
-  return parsed.success && parsed.data.taskType !== 'unknown' ? parsed.data : null
 }
 
 function normalizedParseStatus(result: Exclude<UploadedWritingTaskResult, { taskType: 'unknown' }>) {
@@ -132,19 +124,30 @@ export async function POST(request: Request) {
     requestId = parsedMeta.requestId
     const files = form.getAll('file')
     const file = files[0]
-    if (files.length !== 1 || !(file instanceof File)) {
-      throw new UploadedTaskFlowError('TASK_IMAGE_PARSE_FAILED', '请选择一张题目图片。', 400)
+    const text = form.get('text')
+    const textFile = file instanceof File && /\.txt$/i.test(file.name)
+    const image = file instanceof File && !textFile ? file : null
+    if (files.length > 1 || (!image && !textFile && typeof text !== 'string') || (file && typeof text === 'string')) {
+      throw new UploadedTaskFlowError('INVALID_UPLOAD', '请选择一份题目文件，或输入题目文字。', 400)
+    }
+    if (image) {
+      const restriction = await getLearningTransferRestriction(check.user.id)
+      if (restriction) {
+        const detail = await restriction.json() as { code: string; message: string }
+        return errorResponse(detail.code, detail.message, requestId, restriction.status)
+      }
     }
     await cleanupExpiredUploads(service, check.user.id)
 
-    const { data: existingRequest } = await service
+    const { data: existingRequest, error: lookupError } = await service
       .from('writing_task_uploads')
       .select('id, status, parse_result, confirmed_question, storage_path')
       .eq('user_id', check.user.id)
       .eq('request_id', requestId)
       .maybeSingle()
-    const existingResult = parsedUsableResult(existingRequest?.parse_result)
-    if (existingRequest?.id && existingRequest.status === 'confirmed' && existingRequest.confirmed_question && existingResult) {
+    if (lookupError) throw lookupError
+    const existingResult = readRecognizedQuestion(existingRequest?.parse_result)
+    if (existingRequest?.id && ['parsed', 'confirmed'].includes(existingRequest.status) && existingResult) {
       return successResponse({
         uploadId: existingRequest.id,
         result: existingResult,
@@ -177,35 +180,42 @@ export async function POST(request: Request) {
       throw new UploadedTaskFlowError('TASK_IMAGE_PARSE_FAILED', '上传过于频繁，请十分钟后再试。', 429)
     }
 
-    const bytes = new Uint8Array(await file.arrayBuffer())
+    if (!image) {
+      let raw: FormDataEntryValue | null = text
+      if (textFile && file instanceof File && file.size <= 64_000) {
+        try { raw = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()) } catch { raw = null }
+      }
+      if (typeof raw !== 'string') throw new UploadedTaskFlowError('INVALID_TEXT', '请选择不超过 64 KB 的 UTF-8 TXT 文件。', 400)
+      let result
+      try {
+        result = recognizeTextQuestion(UploadedTextType.parse(form.get('taskType')), raw)
+      } catch (error) {
+        throw new UploadedTaskFlowError('INVALID_TEXT', error instanceof z.ZodError
+          ? '请输入 20 至 16,000 字符的题目并选择题目类型。'
+          : error instanceof Error ? error.message : '无法读取这份题目。', 422)
+      }
+      const id = crypto.randomUUID()
+      const { error } = await service.from('writing_task_uploads').insert({
+        id, user_id: check.user.id, request_id: requestId, status: 'parsed',
+        task_type: writingMode(result), original_file_name: textFile && file instanceof File ? safeFileName(file.name) : null,
+        mime_type: 'text/plain', file_extension: 'txt', file_size: Buffer.byteLength(raw), original_text: raw,
+        content_hash: createHash('sha256').update(raw).digest('hex'), parse_result: result
+      })
+      if (error?.code === '23505') return errorResponse('DUPLICATE_REQUEST', '请求已提交，请重试以取回预览。', requestId, 409)
+      if (error) throw error
+      return successResponse({ uploadId: id, result, requestId, cached: false })
+    }
+
+    const bytes = new Uint8Array(await image.arrayBuffer())
     const inspected = validateImageUpload({
-      name: file.name,
-      reportedMimeType: file.type,
-      size: file.size,
-      bytes
+      name: image.name, reportedMimeType: image.type, size: image.size, bytes
     })
     const contentHash = createHash('sha256').update(bytes).digest('hex')
-
-    const { data: cached } = await service
-      .from('writing_task_uploads')
-      .select('id, parse_result, confirmed_question')
-      .eq('user_id', check.user.id)
-      .eq('content_hash', contentHash)
-      .eq('status', 'confirmed')
-      .not('storage_path', 'is', null)
-      .gt('expires_at', new Date().toISOString())
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle()
-    const cachedResult = parsedUsableResult(cached?.parse_result)
-    if (cached?.id && cached.confirmed_question && cachedResult) {
-      return successResponse({
-        uploadId: cached.id,
-        result: cachedResult,
-        requestId,
-        cached: true
-      })
-    }
+    const { data: cached } = await service.from('writing_task_uploads')
+      .select('parse_result, model').eq('user_id', check.user.id).eq('content_hash', contentHash)
+      .in('status', ['parsed', 'confirmed']).gt('expires_at', new Date().toISOString())
+      .order('created_at', { ascending: false }).limit(1).maybeSingle()
+    const cachedResult = readRecognizedQuestion(cached?.parse_result)
 
     uploadId = crypto.randomUUID()
     storagePath = `${check.user.id}/${uploadId}.${inspected.extension}`
@@ -224,10 +234,10 @@ export async function POST(request: Request) {
       request_id: requestId,
       task_type: 'unknown',
       status: 'processing',
-      original_file_name: safeFileName(file.name),
+      original_file_name: safeFileName(image.name),
       mime_type: inspected.mimeType,
       file_extension: inspected.extension,
-      file_size: file.size,
+      file_size: image.size,
       pixel_width: inspected.width,
       pixel_height: inspected.height,
       content_hash: contentHash,
@@ -235,83 +245,62 @@ export async function POST(request: Request) {
     })
     if (rowError) throw rowError
 
-    const { data: signed, error: signedError } = await service.storage
-      .from(UploadBucket)
-      .createSignedUrl(storagePath, 5 * 60)
-    if (signedError || !signed?.signedUrl || !signed.signedUrl.startsWith('http')) {
-      throw new UploadedTaskFlowError(
-        'SIGNED_IMAGE_UNAVAILABLE',
-        '题目图片暂时无法提供给识别服务，请重试。',
-        502
-      )
+    const recognized = cachedResult
+      ? { result: cachedResult, model: cached?.model ?? null }
+      : await recognizeImage(storagePath, check)
+
+    async function recognizeImage(path: string, access: Extract<Awaited<ReturnType<typeof requireActiveWebLicense>>, { ok: true }>) {
+      const { data: signed, error: signedError } = await service.storage
+        .from(UploadBucket)
+        .createSignedUrl(path, 5 * 60)
+      if (signedError || !signed?.signedUrl || !signed.signedUrl.startsWith('http')) {
+        throw new UploadedTaskFlowError(
+          'SIGNED_IMAGE_UNAVAILABLE',
+          '题目图片暂时无法提供给识别服务，请重试。',
+          502
+        )
+      }
+
+      const visionConfig = await getEffectiveVisionAiConfig()
+      aiUsageModel = visionConfig.model
+      aiRequestAttempted = true
+      const parsed = await withAiOperation({ userId: access.user.id, request, eligible: true, eligibleUntil: access.activation.expires_at, operationId: requestId }, () => parseUploadedWritingTask({
+        signedImageUrl: signed.signedUrl,
+        requestId,
+        primaryConfig: visionConfig
+      }))
+      aiUsageModel = parsed.model
+      await recordAiUsage({
+        check: access,
+        action: 'recognize_image',
+        inputCharacters: 0,
+        result: parsed.result,
+        model: parsed.model
+      })
+      aiUsageRecorded = true
+      return parsed
     }
 
-    const visionConfig = await getEffectiveVisionAiConfig()
-    aiUsageModel = visionConfig.model
-    aiRequestAttempted = true
-    const parsed = await withAiOperation({ userId: check.user.id, request, eligible: true, eligibleUntil: check.activation.expires_at, operationId: requestId }, () => parseUploadedWritingTask({
-      signedImageUrl: signed.signedUrl,
-      requestId,
-      primaryConfig: visionConfig
-    }))
-    aiUsageModel = parsed.model
-    await recordAiUsage({
-      check,
-      action: 'recognize_image',
-      inputCharacters: 0,
-      result: parsed.result,
-      model: parsed.model
-    })
-    aiUsageRecorded = true
-
-    if (parsed.result.taskType === 'unknown') {
-      const unclear = parsed.result.reason !== 'not_ielts_writing_task'
+    if (recognized.result.taskType === 'unknown') {
+      const unclear = recognized.result.reason !== 'not_ielts_writing_task'
       throw new UploadedTaskFlowError(
         unclear ? 'TASK_IMAGE_TOO_UNCLEAR' : 'TASK_NOT_RECOGNIZED',
-        parsed.result.message,
+        recognized.result.message,
         422
       )
     }
 
-    const finalResult = parsed.result.taskType === 'task2'
-      ? {
-          ...parsed.result,
-          parseStatus: normalizedParseStatus(parsed.result)
-        }
+    const finalResult = recognized.result.taskType === 'task2'
+      ? { ...recognized.result, parseStatus: normalizedParseStatus(recognized.result) }
       : {
-          ...parsed.result,
-          parseStatus: normalizedParseStatus(parsed.result),
+          ...recognized.result,
+          parseStatus: normalizedParseStatus(recognized.result),
           sourceImagePath: `/api/user/uploaded-writing-tasks/${uploadId}/image`
         }
-    const question = buildUploadedWritingQuestion({ uploadId, result: finalResult })
-    const mode = writingMode(finalResult)
-    const { error: updateError } = await service
-      .from('writing_task_uploads')
-      .update({
-        status: 'confirmed',
-        task_type: mode,
-        parse_result: finalResult,
-        confirmed_question: question,
-        confirmed_at: new Date().toISOString(),
-        model: parsed.model,
-        error_code: null
-      })
-      .eq('id', uploadId)
-      .eq('user_id', check.user.id)
-    if (updateError) {
-      throw new UploadedTaskFlowError(
-        'CUSTOM_TASK_CREATE_FAILED',
-        '题目已识别，但创建写作练习失败，请重试。',
-        500
-      )
-    }
-
-    console.info('[uploaded-task-parse]', {
-      requestId,
-      model: parsed.model,
-      taskType: finalResult.taskType,
-      parseStatus: finalResult.parseStatus
-    })
+    const { error: updateError } = await service.from('writing_task_uploads')
+      .update({ status: 'parsed', task_type: writingMode(finalResult), parse_result: finalResult, model: recognized.model })
+      .eq('id', uploadId).eq('user_id', check.user.id).eq('status', 'processing').select('id').single()
+    if (updateError) throw new UploadedTaskFlowError('CUSTOM_TASK_CREATE_FAILED', '题目已识别，但预览保存失败，请重试。', 500)
 
     return successResponse({
       uploadId,

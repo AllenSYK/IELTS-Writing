@@ -12,6 +12,7 @@ const routeMeta: Array<{ match: (pathname: string) => boolean; title: string }> 
   { match: (pathname) => ['/dashboard', '/billing'].includes(pathname), title: '会员中心' },
   { match: (pathname) => pathname.startsWith('/study-plan/errors'), title: '错题本' },
   { match: (pathname) => pathname.startsWith('/study-plan'), title: '学习规划' },
+  { match: (pathname) => pathname === '/practice/upload', title: '上传题目' },
   { match: (pathname) => pathname === '/practice', title: '写作练习' },
   { match: (pathname) => pathname.startsWith('/ielts'), title: '雅思真题' },
   { match: (pathname) => pathname.startsWith('/history'), title: '历史记录' },

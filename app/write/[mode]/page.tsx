@@ -74,7 +74,7 @@ import {
   type ManagedDraftData,
   type SingleDraftData
 } from '@/lib/writing-drafts'
-import { toUserFacingError, toUserFacingMessage } from '@/lib/error-utils'
+import { toUserFacingMessage } from '@/lib/error-utils'
 import { createDraftSaveQueue, type DraftSaveOutcome } from '@/lib/writing-draft-save'
 
 type MockTaskType = Exclude<WritingTaskType, 'mock'>
@@ -675,23 +675,16 @@ export default function WritePage() {
               }
             }
           }
-          if (!question && uploadedTaskId) {
-            try {
-              const response = await fetch(`/api/user/uploaded-writing-tasks/${encodeURIComponent(uploadedTaskId)}`, {
-                cache: 'no-store'
-              })
-              const data = await response.json() as { success?: boolean; question?: unknown; message?: string }
-              if (!response.ok || !data.success) throw new Error(data.message || '自定义题目读取失败')
-              question = normalizeGeneratedQuestion(data.question)
-            } catch (caught) {
-              // Log technical error but don't block writing
-              console.error('[custom-task-load]', caught)
-              // Non-core error: show toast instead of blocking banner
-              const userError = toUserFacingError(caught, 'custom-task-load')
-              pushToast({ kind: 'warning', title: userError.title, message: userError.message })
-            }
-          }
           if (!question) question = questionFromDraftTask(singleDraft.task, taskType)
+          if (!question && uploadedTaskId) {
+            const response = await fetch(`/api/user/uploaded-writing-tasks/${encodeURIComponent(uploadedTaskId)}`, {
+              cache: 'no-store'
+            })
+            const data = await response.json() as { success?: boolean; question?: unknown; message?: string }
+            if (!response.ok || !data.success) throw new Error(data.message || '自定义题目读取失败')
+            question = normalizeGeneratedQuestion(data.question)
+            if (question.taskType !== taskType) throw new Error('上传题目类型与当前写作任务不一致。')
+          }
           if (!question) {
             question = restoredEssay ? defaultQuestionFor(taskType, selection) : await generateInitialQuestion(taskType, selection)
           }

@@ -1,0 +1,103 @@
+{
+  "module": "04",
+  "date": "2026-11-28",
+  "startCommit": "23fa203a82b63818d051cf6a6687a7a1a952f760",
+  "status": "partially verified",
+  "ci": {
+    "testsPassed": 337,
+    "eslintErrors": 0,
+    "existingEslintWarnings": 3,
+    "focusedAfterFinalEditsPassed": 49
+  },
+  "isolatedCommitCandidate": {
+    "typecheck": "passed",
+    "targetedTestsPassed": 21
+  },
+  "productionBuildWithLoopbackConfig": "passed",
+  "postgres": {
+    "version": "17.12",
+    "migrationsApplied": 7,
+    "tests": [
+      "Upload RLS and owner-only confirmation",
+      "Review rejection preserves private practice",
+      "Publication by chunk and retry",
+      "Canonical deduplication, occurrences and source evidence",
+      "All browse filters, pagination beyond 300 records and years",
+      "Archival, restoration and immutable versions",
+      "Two PostgreSQL connections approve the same question concurrently"
+    ]
+  },
+  "browser": {
+    "engine": "Chromium 159.0.8154.6",
+    "network": "loopback backend; OCR fixture",
+    "publicSite": "passed",
+    "module04": {
+      "mock": {
+        "independentParameters": true,
+        "backendDraw": true,
+        "randomResolved": true,
+        "editor": true,
+        "clock": true,
+        "mobile": true
+      },
+      "text": {
+        "confirmationRequired": true,
+        "directPersonalPractice": true,
+        "noPublicOptIn": true
+      },
+      "textFile": {
+        "preview": true,
+        "authorization": true,
+        "featureSaved": true
+      },
+      "image": {
+        "recognitionFixture": true,
+        "originalImagePreview": true,
+        "chartPreview": true,
+        "chartInEditor": true
+      },
+      "browse": {
+        "sourceAndExamDates": true,
+        "regionFilter": true,
+        "adminApiDenied": true
+      },
+      "admin": {
+        "realRoutes": true,
+        "filePreview": true,
+        "approval": true,
+        "rollback": true,
+        "restore": true
+      }
+    }
+  },
+  "otherE2E": {
+    "learning": "passed",
+    "errorNotebook": "passed",
+    "quotaRejectionRetainsDraft": "passed"
+  },
+  "task1": {
+    "sourceFilesCompared": 34,
+    "sourceFilesUnchanged": 32,
+    "adapterChanges": [
+      "lib/past-paper-practice.ts",
+      "lib/past-paper-readiness.ts"
+    ],
+    "visualSamples": 15,
+    "screenshotsMatchedByteForByte": 30,
+    "timerBeforeFrozenTab": "20:00",
+    "timerAfterResume": "19:55",
+    "draftWritesAfterResume": 1,
+    "originalTextPreserved": true
+  },
+  "pending": [
+    "Live OCR and prompt provider in an isolated environment",
+    "Full Supabase Auth and Storage environment",
+    "External real question corpus"
+  ],
+  "production": {
+    "deployed": false,
+    "databaseWrite": false,
+    "payment": false,
+    "pushed": false
+  }
+}

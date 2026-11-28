@@ -3,7 +3,7 @@ import {
   type Task2QuestionType,
   type WritingQuestion
 } from '@/lib/ielts-questions'
-import { convertVisualDataToSpecs } from '@/lib/task1-chart-schema'
+import { adaptPastPaperVisuals } from '@/lib/question-bank/visuals'
 import { normalizeTask1ChartType } from '@/lib/writing-options'
 import { pastPaperPracticeReadiness } from '@/lib/past-paper-readiness'
 
@@ -37,7 +37,7 @@ function task2QuestionType(value: string | null | undefined): Task2QuestionType 
     : 'opinion'
 }
 
-function promptParts(source: PastPaperPracticeSource, isTask1: boolean) {
+function promptParts(source: PastPaperPracticeSource) {
   const lines = source.questionText
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -45,7 +45,7 @@ function promptParts(source: PastPaperPracticeSource, isTask1: boolean) {
   return {
     promptLead: lines[0] || source.title,
     promptDetail: lines.slice(1).join('\n')
-      || (isTask1
+      || (source.taskType === 'task1_academic'
         ? 'Summarise the information by selecting and reporting the main features, and make comparisons where relevant.'
         : '')
   }
@@ -56,7 +56,7 @@ export function writingQuestionFromPastPaper(source: PastPaperPracticeSource): W
   if (!readiness.ready) throw new Error(readiness.message)
 
   const isTask1 = source.taskType.includes('task1')
-  const parts = promptParts(source, isTask1)
+  const parts = promptParts(source)
 
   if (!isTask1) {
     return {
@@ -71,7 +71,21 @@ export function writingQuestionFromPastPaper(source: PastPaperPracticeSource): W
     }
   }
 
-  const specs = convertVisualDataToSpecs(
+  if (source.taskType === 'task1_general') {
+    return {
+      id: source.id,
+      taskType: 'task1',
+      title: source.title,
+      ...parts,
+      durationMinutes: 20,
+      wordTarget: 150,
+      questionType: 'letter',
+      trainingType: 'general',
+      generatedSource: 'static-bank'
+    }
+  }
+
+  const specs = adaptPastPaperVisuals(
     source.task1VisualTypes ?? [],
     source.task1VisualData ?? null,
     source.title
@@ -90,7 +104,7 @@ export function writingQuestionFromPastPaper(source: PastPaperPracticeSource): W
     durationMinutes: 20,
     wordTarget: 150,
     questionType,
-    trainingType: source.taskType.includes('general') ? 'general' : 'academic',
+    trainingType: 'academic',
     generatedSource: 'static-bank',
     chartSpec: specs.chartSpec,
     processSpec: specs.processSpec,

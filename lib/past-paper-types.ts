@@ -114,12 +114,32 @@ export type PastPaperQuestion = {
   randomSortKey: number | null
 }
 
+export type PastPaperOccurrence = {
+  examDate: string | null
+  examYear: number | null
+  examSession: ExamSession
+  examMode: ExamMode
+  examCountry: string | null
+  examRegion: string | null
+  examCity: string | null
+  sources: Array<{
+    sourceDate: string | null
+    sourceUrl: string
+    sourceType: PastPaperSourceType
+    reliability: SourceReliability
+  }>
+}
+
 export type PastPaperListItem = Pick<
   PastPaperQuestion,
   'id' | 'status' | 'taskType' | 'title' | 'summary' | 'sourceType' | 'sourceName' | 'sourceYear' |
   'frequencyLevel' | 'difficulty' | 'task1VisualTypes' | 'task2QuestionType' | 'topics' | 'createdAt' |
   'examDate' | 'examSession' | 'examMode' | 'examRegion' | 'completeness' | 'primaryTopic' | 'secondaryTopics'
 > & {
+  sourceDate?: string | null
+  sourceUrl?: string | null
+  sourceReliability?: SourceReliability | null
+  occurrences?: PastPaperOccurrence[]
   displayPublishedAt?: string | null
   examSessionLabel?: string | null
   examSessionSource?: string

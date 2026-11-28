@@ -43,3 +43,10 @@ Task 1 新题库通过适配器产出现有 `Task1Visual` 接收的 `chartType`�
 - ai_quota_open、ai_quota_claim_call 和 ai_quota_close 共用账号事务锁。网关账本保存 operation、分调用上限、结算与对账标记。ai_quota_award_referral、ai_quota_revoke_referral 提供模块 08 所需预算事务。
 - GET /api/user/ai-quota 只返回认证用户本人的比例和时间。后台 GET/POST /api/admin/ai-quota 经管理员授权及可信来源校验。新数据库表启用 RLS，表和 RPC 仅授予服务角色。
 - 两项既有 POST 可同时接收 Task 1/2 的 tasks 数组并返回对应 results。每项可分别成功或失败，单任务契约继续有效。 [入口](MODULE-03.md)
+
+## 2026-11-28 · 模块 04 题目录入
+
+- 上传识别返回 `preview`、`customTaskId` 和识别状态。确认使用 `POST /api/user/uploaded-writing-tasks/[id]`，接收核对后的文字、可选审核授权和来源网址。用户凭原有 `GET` 读取已确认题目。私人文件仍在用户所属路径，TXT 文字与图片元数据存于拥有者的上传记录。识别时的模型输出和用户确认后的题干均可审计。
+- `question_upload_candidates` 存储授权、上传及来源引用、识别原件、题型、已知主题、完整度、特征、重复检测和审核状态。批次和投稿信息仅授予服务角色。对应 API 校验当前管理员以及可信请求来源。
+- `question_bank_batches` 与 `question_bank_lines` 保存批次、来源行、原始资料、规范化结果、特征、预览差异和审批结果。已收录题用现有 `past_paper_questions.id`。新题保存特征向量且保护其内容版本。 `question_exam_occurrences` 与批次证据表保留同题复现、多个报道来源及回滚轨迹。
+- `past_paper_questions.task1_visual_data` 可携带 `question-bank-v1` 包装。读端适配至现有 chart、map、process 和练习题类型。旧表数据继续经原先转换器进入同一图表。 `task1_general` 映射到 `task1` 的信件练习。

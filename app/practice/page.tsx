@@ -13,34 +13,23 @@ const focusLabels: Record<PracticeFocus, { title: string; description: string; i
 const modes = [
   {
     mode: 'task1',
-    icon: 'bar_chart',
     minutes: '20 分钟',
     title: 'Task 1',
-    subtitle: '学术类图表写作',
     words: '至少 150 词',
-    action: '开始',
     focuses: ['task', 'lexical', 'cohesion'] as PracticeFocus[]
   },
   {
     mode: 'task2',
-    icon: 'edit_document',
     minutes: '40 分钟',
     title: 'Task 2',
-    subtitle: '议论文写作',
     words: '至少 250 词',
-    action: '开始',
-    primary: true,
     focuses: ['grammar', 'lexical', 'cohesion', 'task'] as PracticeFocus[]
   },
   {
     mode: 'mock',
-    icon: 'timer',
     minutes: '60 分钟',
     title: '完整模考',
-    subtitle: 'Task 1 + Task 2',
     words: '至少 400 词',
-    action: '开始测试',
-    featured: true,
     focuses: ['grammar', 'lexical', 'cohesion', 'task'] as PracticeFocus[]
   }
 ] as const

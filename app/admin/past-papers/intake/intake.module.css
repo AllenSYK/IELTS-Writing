@@ -1,0 +1,67 @@
+.layout,
+.panel,
+.form,
+.line,
+.fields {
+  display: grid;
+  gap: var(--space-3, 12px);
+  min-inline-size: 0;
+}
+
+.layout {
+  padding-block-end: var(--space-6, 24px);
+}
+
+.panel {
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.panel h2,
+.line h3 {
+  margin: 0;
+}
+
+.rows {
+  display: grid;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.line {
+  border-block-start: 1px solid var(--outline-variant);
+  padding-block: var(--space-3, 12px);
+  overflow-wrap: anywhere;
+}
+
+.line summary {
+  cursor: pointer;
+  inline-size: fit-content;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 8px);
+}
+
+.fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+
+.form label {
+  display: grid;
+  gap: var(--space-1, 4px);
+  min-inline-size: 0;
+}
+
+.line pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-block: var(--space-2, 8px);
+}
+
+.line input[type="checkbox"] {
+  margin-inline-end: var(--space-2, 8px);
+}

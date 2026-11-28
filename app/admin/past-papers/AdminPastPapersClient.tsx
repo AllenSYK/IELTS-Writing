@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import useSWR from 'swr'
 import { useSearchParams } from 'next/navigation'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
@@ -136,7 +137,8 @@ export function AdminPastPapersClient() {
     <main className="admin-section" data-main-content tabIndex={-1}>
       <AdminPageHeader eyebrow="PAST PAPERS" title="真题题库" description="管理 IELTS 真题、AI 分析和发布。"
         actions={
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <Link className="admin-secondary-button" href="/admin/past-papers/intake">题库导入与审核</Link>
             <button className="admin-secondary-button" type="button" onClick={() => setShowImport(true)}>导入机经</button>
             <button className="admin-secondary-button" type="button" onClick={() => setShowClassify(true)}>AI 一键自动分类</button>
             <button className="admin-primary-button" type="button" onClick={() => setShowCreate(true)}>新增真题</button>

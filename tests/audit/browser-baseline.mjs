@@ -6,6 +6,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { basename, join, resolve } from 'node:path'
 import { chromium } from 'playwright'
+import { questionBankFixture, verifyModule04 } from './module04-browser.mjs'
 import { memberQuotaFixture, verifyQuotaSidebar } from './module03-browser.mjs'
 
 const appOrigin = 'http://127.0.0.1:47331'
@@ -19,8 +20,11 @@ assert.ok(!(await readdir('.')).some((file) => file === '.env' || (file.startsWi
 
 const fixtures = JSON.parse(await readFile(new URL('./task1-fixtures.json', import.meta.url), 'utf8'))
 const module01 = process.env.MODULE01_BROWSER === '1' || process.env.MODULE01_ONLY === '1'
+const module04 = process.env.MODULE04_BROWSER === '1' || process.env.MODULE04_ONLY === '1'
 const questions = new Map(fixtures.map(({ question }) => [question.id, question]))
 const actor = { id: '8fb7738d-2286-4435-8fb7-7a679c8ed228', email: 'audit@example.invalid', role: 'authenticated', aud: 'authenticated' }
+const adminActor = { ...actor, id: '00000000-0000-4000-8000-000000000047', email: 'fixture-admin@example.invalid' }
+const intakeFixture = questionBankFixture(fixtures, actor.id)
 const recordId = 'd004f33c-a7bb-4863-95b9-321b31421dc8'
 const recordDate = '2026-11-27T12:00:00Z'
 const essay = 'The table compares travel habits across five cities.'
@@ -39,6 +43,9 @@ const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url
 const claims = [encode({ alg: 'HS256', typ: 'JWT' }), encode({ ...actor, sub: actor.id, exp: expiry })].join('.')
 const token = claims + '.' + createHmac('sha256', 'local-fixture-only').update(claims).digest('base64url')
 const cookie = 'base64-' + encode({ access_token: token, refresh_token: 'fixture', expires_at: expiry, user: actor })
+const adminClaims = [encode({ alg: 'HS256', typ: 'JWT' }), encode({ ...adminActor, sub: adminActor.id, exp: expiry })].join('.')
+const adminToken = adminClaims + '.' + createHmac('sha256', 'local-fixture-only').update(adminClaims).digest('base64url')
+const adminCookie = 'base64-' + encode({ access_token: adminToken, refresh_token: 'fixture', expires_at: expiry, user: adminActor })
 
 const dbRequests = []
 const draftWrites = []
@@ -65,17 +72,28 @@ const fixture = createServer(async (request, response) => {
   }
   if (request.method === 'OPTIONS') return send(null, 204)
   if (url.pathname === '/auth/v1/user') {
+    if (module04 && request.headers.authorization === 'Bearer ' + adminToken) return send(adminActor)
     return request.headers.authorization === 'Bearer ' + token ? send(actor) : send({}, 401)
   }
+  if (module04 && await intakeFixture.handle(resource, request, url, send, row)) return
   if (resource === 'rpc/ai_quota_snapshot') return send((process.env.MODULE03_BROWSER === '1' || process.env.MODULE03_ONLY === '1') ? memberQuotaFixture : { state: 'legacy' })
-  if (resource === 'rpc/get_membership_access_state') return row({
-    profile_id: actor.id, profile_email: actor.email, profile_display_name: 'Audit',
-    profile_role: 'user', profile_license_status: 'active', profile_license_expires_at: date,
-    activation_id: actor.id, activation_license_id: actor.id, activation_email: actor.email,
-    activation_activated_at: '2026-11-01T00:00:00Z', activation_expires_at: date,
-    activation_status: 'active', license_id: actor.id,
-    license_plan: 'standard', license_status: 'active', license_expires_at: date, activation_source: 'admin_grant'
-  })
+  if (resource === 'rpc/get_membership_access_state') {
+    let identity = actor
+    if (module04) {
+      const chunks = []
+      for await (const chunk of request) chunks.push(chunk)
+      const query = JSON.parse(Buffer.concat(chunks))
+      if (query.p_user_id === adminActor.id) identity = adminActor
+    }
+    return row({
+      profile_id: identity.id, profile_email: identity.email, profile_display_name: 'Audit',
+      profile_role: identity === adminActor ? 'admin' : 'user', profile_license_status: 'active', profile_license_expires_at: date,
+      activation_id: identity.id, activation_license_id: identity.id, activation_email: identity.email,
+      activation_activated_at: '2026-11-01T00:00:00Z', activation_expires_at: date,
+      activation_status: 'active', license_id: identity.id,
+      license_plan: 'standard', license_status: 'active', license_expires_at: date, activation_source: 'admin_grant'
+    })
+  }
   if (resource === 'user_agreements') {
     return send([{ agreement_type: 'privacy', agreement_version: '2026-11-03', accepted_at: '2026-11-03T00:00:00Z' }])
   }
@@ -157,7 +175,10 @@ try {
     assert.ok(app.exitCode === null && attempt < 49, 'Local production build did not start')
     await new Promise((resolve) => setTimeout(resolve, 200))
   }
-  if (process.env.MODULE03_ONLY === '1') {
+  if (process.env.MODULE04_ONLY === '1') {
+    browser = await chromium.launch()
+    report.module04 = await verifyModule04({ browser, appOrigin, cookie, adminCookie, fixture: intakeFixture })
+  } else if (process.env.MODULE03_ONLY === '1') {
     await mkdir(output, { recursive: true })
     browser = await chromium.launch()
     report.module03 = await verifyQuotaSidebar({ browser, appOrigin, cookie, output })
@@ -307,6 +328,7 @@ try {
     const { verifyModule01 } = await import('./module01-browser.mjs')
     report.module01 = await verifyModule01({ appOrigin, dbOrigin, output, cookie, writer })
   }
+  if (module04) report.module04 = await verifyModule04({ browser, appOrigin, cookie, adminCookie, fixture: intakeFixture })
   if (process.env.MODULE03_BROWSER === '1') report.module03 = await verifyQuotaSidebar({ browser, appOrigin, cookie, output })
   }
 } finally {

@@ -11,13 +11,8 @@ import { generateWritingPromptWithAi } from '@/lib/writing-prompt-generation'
 import { recordAiUsage } from '@/lib/ai-usage'
 import { apiError, json } from '@/lib/http'
 import { requireActiveWebLicense } from '@/lib/web-license/auth'
-import {
-  DefaultPromptSelection,
-  normalizeTask1ChartType,
-  normalizeTask1Subtype,
-  normalizeTask2EssayType,
-  normalizeTask2Topic
-} from '@/lib/writing-options'
+import { randomInt } from 'node:crypto'
+import { normalizePromptSelection, resolvePromptRandomness } from '@/lib/prompt-request-selection'
 
 const ExcludePromptSchema = z.object({
   taskType: z.string().optional(),
@@ -105,13 +100,7 @@ export async function POST(request: Request) {
 function promptInput(body: z.infer<typeof GeneratePromptSchema>) {
   return {
     taskType: body.taskType,
-    selection: {
-      ...DefaultPromptSelection,
-      task1ChartType: normalizeTask1ChartType(body.selection.task1ChartType),
-      task1Subtype: normalizeTask1Subtype(body.selection.task1Subtype),
-      task2EssayType: normalizeTask2EssayType(body.selection.task2EssayType),
-      task2Topic: normalizeTask2Topic(body.selection.task2Topic)
-    },
+    selection: resolvePromptRandomness(body.taskType, normalizePromptSelection(body.selection), randomInt),
     excludePromptSummaries: body.excludePromptSummaries
   }
 }

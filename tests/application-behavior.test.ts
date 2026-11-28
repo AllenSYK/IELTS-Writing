@@ -487,8 +487,8 @@ test('legal pages share the current contact email, AI notice, and final terms ef
   assert.match(legalSections, /mailto:\$\{LegalContactEmail\}/)
 })
 
-test('practice settings include automatic uploaded-task recognition and direct writing navigation', async () => {
-  const [selector, uploadPanel, parseRoute, parser, aiProvider, writePage, migration, followupMigration, css] = await Promise.all([
+test('uploads have an independent entry and require confirmation before private writing', async () => {
+  const [selector, uploadPanel, parseRoute, parser, aiProvider, writePage, migration, followupMigration, uploadPage] = await Promise.all([
     readFile(new URL('../components/practice/WritingModeSelector.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../components/practice/UploadedTaskPanel.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../app/api/ai/parse-uploaded-writing-task/route.ts', import.meta.url), 'utf8'),
@@ -497,24 +497,20 @@ test('practice settings include automatic uploaded-task recognition and direct w
     readFile(new URL('../app/write/[mode]/page.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../supabase/migrations/20260620131332_custom_task_uploads_and_phone_profiles.sql', import.meta.url), 'utf8'),
     readFile(new URL('../supabase/migrations/20260621040923_automate_uploaded_task_recognition.sql', import.meta.url), 'utf8'),
-    readFile(new URL('../app/globals.css', import.meta.url), 'utf8')
+    readFile(new URL('../app/practice/upload/page.tsx', import.meta.url), 'utf8')
   ])
 
-  assert.match(selector, /function PracticeSettingRow/)
-  assert.match(selector, /practice-setting-row/)
-  assert.match(selector, /<UploadedTaskPanel/)
-  assert.match(css, /\.practice-setting-row\s*\{[\s\S]*?grid-template-columns:/)
-  assert.match(css, /@media \(max-width: 820px\)[\s\S]*?\.practice-setting-row,[\s\S]*?grid-template-columns:\s*1fr/)
+  assert.match(selector, /href="\/practice\/upload"/)
+  assert.doesNotMatch(selector, /<UploadedTaskPanel/)
+  assert.match(uploadPage, /<UploadedTaskPanel/)
   assert.match(uploadPanel, /image\/png,image\/jpeg,image\/webp/)
-  assert.match(uploadPanel, /自动判断 Task 1 \/ Task 2/)
+  assert.match(uploadPanel, /确认并开始写作/)
   assert.match(uploadPanel, /window\.location\.assign\(data\.redirectUrl\)/)
-  assert.doesNotMatch(uploadPanel, /确认题目|taskType.*setTaskType|form\.set\('taskType'/)
   assert.match(parseRoute, /requireActiveWebLicense/)
   assert.match(parseRoute, /validateImageUpload/)
   assert.match(parseRoute, /createSignedUrl/)
-  assert.match(parseRoute, /confirmed_question:\s*question/)
-  assert.match(parseRoute, /status:\s*'confirmed'/)
-  assert.match(parseRoute, /redirectUrl/)
+  assert.match(parseRoute, /status:\s*'parsed'/)
+  assert.doesNotMatch(parseRoute, /redirectUrl/)
   assert.match(parseRoute, /export const maxDuration = 300/)
   assert.match(parser, /responseMode:\s*'non-stream'/)
   assert.match(aiProvider, /executeAI\(config, messages, \{ \.\.\.options, stream: false \}\)/)
