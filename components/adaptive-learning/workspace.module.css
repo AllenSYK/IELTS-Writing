@@ -1,0 +1,278 @@
+.page {
+  width: 100%;
+  max-width: 1500px;
+  margin-inline: auto;
+}
+
+.header,
+.sectionHeader,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.header,
+.sectionHeader {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+.page h1,
+.page h2,
+.page h3 {
+  margin-block: 0 .5rem;
+}
+
+.header {
+  padding-block-end: 1.2rem;
+}
+
+.header h1 {
+  margin: 0;
+}
+
+.actions {
+  flex-wrap: wrap;
+}
+
+.summary,
+.section,
+.calendarLayout {
+  padding-block: 1.25rem;
+  border-block-start: 1px solid var(--outline-variant);
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: .75rem 1.2rem;
+  margin: 0;
+}
+
+.metrics dt,
+.meta {
+  color: var(--on-surface-variant);
+  font-size: .875rem;
+}
+
+.metrics dd {
+  margin: .25rem 0 0;
+  font: 400 clamp(1.25rem, 2.5vw, 2rem)/1.15 var(--font-display, Georgia, serif);
+  font-variant-numeric: tabular-nums;
+}
+
+.metrics small {
+  font: inherit;
+  font-size: .72em;
+}
+
+.calendarLayout,
+.analysisGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(15rem, 1fr);
+  gap: clamp(1rem, 3vw, 2rem);
+}
+
+.analysisGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.calendar table,
+.dataTable {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  text-align: center;
+}
+
+.calendar th,
+.calendar td {
+  border-block-end: 1px solid var(--outline-variant);
+  padding: .15rem;
+}
+
+.calendar th {
+  color: var(--on-surface-variant);
+  font-size: .8rem;
+  font-weight: 500;
+}
+
+.day {
+  inline-size: 100%;
+  min-block-size: clamp(2.75rem, 6vw, 4.25rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .18rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md, 10px);
+  color: var(--on-surface);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.day[data-outside] {
+  color: var(--on-surface-variant);
+}
+
+.day:hover,
+.day[aria-pressed="true"] {
+  background: var(--surface-container-high);
+}
+
+.day[aria-pressed="true"] {
+  border-color: var(--outline);
+}
+
+.day[aria-current="date"] time {
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.day:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.dot {
+  inline-size: .35rem;
+  block-size: .35rem;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.rest {
+  color: var(--on-surface-variant);
+  font-size: .62rem;
+}
+
+.dayPanel {
+  min-inline-size: 0;
+  padding-inline-start: clamp(.5rem, 2vw, 1.5rem);
+  border-inline-start: 1px solid var(--outline-variant);
+}
+
+.list,
+.statList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.task,
+.statList > div,
+.statList > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  border-block-end: 1px solid var(--outline-variant);
+  padding-block: .65rem;
+}
+
+.task {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+
+.task p {
+  margin-block: .25rem 0;
+}
+
+.statList dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.form {
+  display: grid;
+  gap: .75rem;
+}
+
+.form > label {
+  display: grid;
+  gap: .35rem;
+}
+
+.form input:not([type="checkbox"]),
+.form select,
+.range select {
+  min-block-size: 2.75rem;
+  max-inline-size: 100%;
+  padding: .45rem;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-md, 10px);
+  background: var(--surface);
+  color: var(--on-surface);
+  font: inherit;
+}
+
+.weekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1rem;
+}
+
+.weekdays label {
+  display: inline-flex;
+  min-block-size: 2.75rem;
+  align-items: center;
+  gap: .3rem;
+}
+
+.dataTable th,
+.dataTable td {
+  border-block-end: 1px solid var(--outline-variant);
+  padding-block: .55rem;
+}
+
+.trend {
+  display: flex;
+  align-items: end;
+  gap: 2px;
+  height: 5rem;
+  margin-block: .75rem;
+  border-block-end: 1px solid var(--outline);
+}
+
+.trend > div {
+  flex: 1;
+  min-width: 1px;
+  max-width: 1.5rem;
+  border-radius: 3px 3px 0 0;
+  background: var(--primary);
+}
+
+.section summary,
+.dayPanel summary {
+  cursor: pointer;
+  margin-block: .65rem;
+}
+
+@media (max-width: 900px) {
+  .calendarLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dayPanel {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--outline-variant);
+    padding-block-start: 1rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .analysisGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dataTable th {
+    font-size: .8rem;
+  }
+}

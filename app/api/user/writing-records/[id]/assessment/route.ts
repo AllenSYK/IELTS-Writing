@@ -1,3 +1,5 @@
+import { after } from 'next/server'
+import { drainAdaptiveLearning } from '@/lib/adaptive-learning/server'
 import { z } from 'zod'
 import { withAiOperation } from '@/lib/ai-gateway'
 import { AiProviderError, apiStatusForAiError } from '@/lib/ai-provider'
@@ -87,6 +89,7 @@ export async function POST(request: Request, { params }: Context) {
       .select(WritingRecordSelect).maybeSingle()
     if (saved.error) return json({ success: false, message: '新版批改未保存。' }, { status: 500 })
     if (!saved.data) return json({ success: false, message: '报告已更新，请刷新后重试。' }, { status: 409 })
+    after(() => drainAdaptiveLearning(check.user.id))
     return json({ success: true, record: writingRecordFromRow(saved.data as never) })
   } catch (caught) {
     if (caught instanceof AiProviderError) {

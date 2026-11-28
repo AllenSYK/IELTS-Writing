@@ -1,3 +1,6 @@
+import { after } from 'next/server'
+import { drainAdaptiveLearning } from '@/lib/adaptive-learning/server'
+import { getLearningTransferRestriction } from '@/lib/privacy-consents-server'
 import { json } from '@/lib/http'
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/server'
 import { requireActiveWebLicense } from '@/lib/web-license/auth'
@@ -26,7 +29,23 @@ export async function POST(
   if (!check.ok) return json({ success: false, message: check.message }, { status: check.status })
 
   const { id } = await params
+  const restriction = await getLearningTransferRestriction(check.user.id)
+  if (restriction) return restriction
+
   const service = createSupabaseServiceRoleClient()
+  const adaptive = await service.rpc('adaptive_learning_task', { p_user: check.user.id, p_id: id, p_action: 'writing' })
+  if (adaptive.error && !['PGRST202', '42883'].includes(adaptive.error.code)) {
+    return json({ success: false, message: '指定任务暂时无法打开，请重试。' }, { status: 503 })
+  }
+  if (adaptive.data?.status && adaptive.data.status !== 'missing') {
+    after(() => drainAdaptiveLearning(check.user.id))
+    if (adaptive.data.status !== 'ok') {
+      return json({ success: false, message: '学习任务已结束或题目已变更，请返回日历。' }, { status: 409 })
+    }
+    const assigned = adaptive.data.assignments
+    return json({ success: true, adaptive: true, timed: true, aiQuestions: { task1: assigned.task1?.question, task2: assigned.task2?.question } })
+  }
+
   const { data: task, error: taskError } = await service
     .from('study_plan_tasks')
     .select('id, task_type, writing_mode, question_id, question_source')

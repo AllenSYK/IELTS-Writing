@@ -1,0 +1,102 @@
+{
+  "date": "2026-11-28",
+  "algorithmVersion": "adaptive-writing-v2",
+  "baseCommit": "f980fc7d58df313b1f89f2ec55aaa57632a8cca4",
+  "ci": {
+    "tests": 357,
+    "pass": 357,
+    "fail": 0,
+    "skipped": 0,
+    "lintWarnings": 3,
+    "mapGuard": true
+  },
+  "build": {
+    "next": "16.2.9",
+    "runtime": "node22",
+    "integratedProductionBuild": true,
+    "stagedProductionBuild": true,
+    "swc": "WASM fallback"
+  },
+  "postgres": {
+    "version": "17.12",
+    "mode": "embedded local PostgreSQL",
+    "assertions": [
+      "PASS old scoring and skills, adaptive plan transaction, own evidence, bank filters and RLS",
+      "PASS parallel first settings, stale revision rejected, started writing task preserved"
+    ]
+  },
+  "browser": {
+    "chromium": "159.0.8154.6",
+    "platform": "darwin/arm64",
+    "integrated": {
+      "desktop": true,
+      "mobile": true,
+      "persisted": 5,
+      "previousPlanOnFailure": true,
+      "writingDraftResumed": true,
+      "errors": []
+    },
+    "staged": {
+      "desktop": true,
+      "mobile": true,
+      "persisted": 6,
+      "previousPlanOnFailure": true,
+      "writingDraftResumed": true,
+      "errors": []
+    },
+    "task1Images": 30,
+    "task1Differences": [],
+    "publicSmoke": true,
+    "artifacts": {
+      "adaptive-analysis-mobile.png": "95651d74aeb48eb5ac5a7350630b969c1ae0a338d78d256bbfc5d79cb24947af",
+      "adaptive-plan-desktop.png": "9d4e948cebebd3c720fab6c547f911fb2e55c868b2e2b6957a50945f184ec0d7",
+      "adaptive-plan-mobile.png": "f7ace60c0f08f43c7249989bec88b78a8e01cdb61cbeea180f9ea84a5ddba185"
+    }
+  },
+  "regressions": {
+    "learning": [
+      "PASS compatibility routes and anonymous API access",
+      "PASS independent mock scores, essays, and annotations",
+      "PASS General Training, cross-device draft recovery, and visible invalid-question state",
+      "PASS adaptive question snapshot restores the assigned prompt with untimed practice",
+      "PASS quota rejection retains editor and saved draft; one mock operation returns separate grading reports",
+      "PASS analytics labels match the five fixture records and Y-axis does not overlap",
+      "PASS signed-in consent withdrawal, typed confirmation, and deletion through the Next API"
+    ],
+    "notebook": [
+      "PASS persistent filters, clear and retry states, a single historical analysis action, incomplete practice blocked",
+      "PASS unchanged answer, consecutive practice, skipped item and knowledge review summary",
+      "PASS AI alternative accepted, upstream failure did not write, database failure retained answer, retry/duplicate did not regrade or inflate progress",
+      "PASS reference and self-assessment fallback stays separate from objective mastery",
+      "PASS report scope, source links, fresh generated exercise, archive and restore",
+      "PASS persistent failure/retry, zero-result reload, idempotent extraction, permanent report link",
+      "PASS historical list opens the original grading report and retains its notebook status",
+      "PASS desktop Chrome and 390px mobile viewport; first card top 362px, no horizontal overflow, action visible at reduced height",
+      "PASS automatic collection, manual retries, nonduplicated category, same-text analysis and explicit deletion",
+      "PASS never-collected state stays distinct from a filtered empty list"
+    ]
+  },
+  "replay": {
+    "data": "synthetic only",
+    "seed": 72831,
+    "result": {
+      "decisions": 1,
+      "matchedObservedAssignments": 1,
+      "gapMatch": 1,
+      "coverage": [
+        "two_part"
+      ],
+      "observedCompletion": 1,
+      "independent": 1,
+      "brier": 0.30250000000000005,
+      "repeatError": 1,
+      "comparableWritingPairs": 1,
+      "meanObservedWritingChange": 1
+    }
+  },
+  "pending": [
+    "consented anonymous production-like history",
+    "controlled outcomes and calibration",
+    "complete isolated Supabase stack"
+  ]
+}

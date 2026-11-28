@@ -71,3 +71,16 @@ Task 1 新题库通过适配器产出现有 `Task1Visual` 接收的 `chartType`�
 | 数据归属 | 写作记录和账户移除清理关联证据及材料化状态。若隔离栈已包含既有学习数据清除 RPC，新迁移保持原签名并一起清除专项提交、待绑定评估和状态。 |
 
 [迁移](../../supabase/migrations/20261128210347_skill_mastery.sql) · [用户工作台](../../app/study-plan/errors/skills)
+
+## 2026-11-28 · 模块 07 学习规划和分析
+
+| 范围 | 协议 |
+| --- | --- |
+| 规划事件与诊断 | `adaptive_learning_events` 用账号、类型和 UUID 去重。`adaptive_learning_state` 关联现有活动计划并记录应用序号、计算日和算法诊断。 |
+| 任务 | 沿用 `study_plans` 和 `study_plan_tasks`。新增任务算法版本及专项作答 ID。指定作文快照使用既有分题结构，稳定草稿 ID 归属任务。专项题干与答案存于 `adaptive_learning_drill_items`，只供服务角色读取。 |
+| 服务端事务 | `adaptive_learning_context` 按账号读评分、旧分项、技能、复习及日程。`adaptive_learning_library` 验证公共题的发布、可见和审核版本并限制私题归属。`commit_adaptive_learning` 在账号锁内验证事件序号、设置及任务时间戳，原子替换未开始的未来任务。`adaptive_learning_task` 开始本人指定写作或专项、恢复已有专项作答或跳过。 |
+| 用户 API | `GET /api/study-plan/adaptive` 提供本人计划、月历或只读分析。`POST` 保存目标、考试日、时间和学习日。`POST /api/study-plan/adaptive/tasks/[id]` 开始专项或跳过。写作任务继续走现有指定题入口。 |
+| 管理 API | `GET /api/admin/adaptive-learning?userId=…` 经现有管理员授权只读原始诊断。 |
+| 存量兼容 | 分项齐全的旧作文继续计入统计。旧计划活动行在更新时复用，已有任务保留真实状态。删除本人学习数据时，随计划或学习设置级联清理本模块记录。 |
+
+[迁移](../../supabase/migrations/20261128213959_adaptive_learning_v2.sql) [模块入口](MODULE-07.md)

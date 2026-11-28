@@ -106,3 +106,16 @@ AUDIT_PUBLIC_SMOKE=1 node tests/audit/browser-baseline.mjs "$audit_dir/result" "
 | 回归 | 隔离构建、旧学习与错题 E2E、公开页面、报告历史和打印视图通过。15 个 Task 1 样本 30 张截图逐字节一致，冻结恢复保留草稿和计时。 |
 
 仓库根目录运行 `npm run ci`。本地数据库用 `node tests/audit/module06-postgres.mjs <embedded-postgres 安装目录>`。沿用回环浏览器隔离构建，设置 `MODULE06_BROWSER=1 MODULE05_BROWSER=1 AUDIT_PUBLIC_SMOKE=1`。只跑模块 06 可设 `MODULE06_ONLY=1`，同时加 `MODULE06_AI=1` 用开发服务器测试回环模型。 [机器证据](evidence/module06-verification.json)
+
+## 2026-11-28 · 模块 07
+
+| 检查 | 本地结果 |
+| --- | --- |
+| `npm run ci` | 旧地图守卫、TypeScript、ESLint 和 357 项单元测试通过，ESLint 有 3 条既有警告。 |
+| `npm run build` | 工作区及独立暂存源码均可用回环配置构建，缺失本机 SWC 原生二进制时采用 WASM。 |
+| PostgreSQL 17.12 | 从所需基础迁移启动，核对旧评分/技能、新事务、事件去重、权限、审批过滤和两个连接的并发争用。 |
+| Chromium | 1440px 和 390px 月历、键盘设置及焦点、跨月、重试回退、专项完成、草稿续写、14 天默认范围及真数据变化。 |
+| 既有回归 | 学习流程、原错题本、公开页面通过。15 个 Task 1 样本的桌面与移动版本合计 30 张截图与原基线逐字节一致。 |
+| 时间顺序回放 | 固定种子合成验证通过，真实匿名历史与可比对照仍待验收。 |
+
+数据库复现用 `node tests/audit/module07-postgres.mjs <embedded-postgres 所在目录>`。浏览器沿用回环构建，设置 `MODULE07_ONLY=1` 单独验证新版入口，或设置 `MODULE07_BROWSER=1 AUDIT_PUBLIC_SMOKE=1` 运行完整回归。用 `node --experimental-strip-types --loader ./tests/alias-loader.mjs tests/audit/module07-replay.ts <匿名回放数据.json>` 评估按发生时点可得的评分版本和技能快照。概率及学习结果仅纳入确实有对应后续观察的样本。 [机器证据](evidence/module07-verification.json)

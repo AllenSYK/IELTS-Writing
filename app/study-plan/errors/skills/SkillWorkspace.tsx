@@ -24,7 +24,7 @@ async function fetchSkills<T>(url: string, body?: Record<string, unknown>): Prom
   })
 }
 
-export function SkillWorkspace({ record, attempt }: { record?: string; attempt?: string }) {
+export function SkillWorkspace({ record, attempt, skill, task }: { record?: string; attempt?: string; skill?: SkillId; task?: SkillTask }) {
   const { userId } = useUserSession()
   return <main className={`ui-page ${styles.main}`} data-main-content tabIndex={-1}>
     <div className={styles.workspace}>
@@ -36,13 +36,13 @@ export function SkillWorkspace({ record, attempt }: { record?: string; attempt?:
         <h1>写作专项与错题复习</h1>
         {record && <Link href={'/result?id=' + record}>查看本篇批改报告</Link>}
       </header>
-      {userId ? <WorkspaceContent key={userId + '/' + (record ?? '')} userId={userId} record={record} initialAttempt={attempt} />
+      {userId ? <WorkspaceContent key={[userId, record, skill, task].join('/')} userId={userId} record={record} initialAttempt={attempt} initialSkill={skill} initialTask={task} />
         : <p role="status">正在读取学习记录…</p>}
     </div>
   </main>
 }
 
-function WorkspaceContent({ userId, record, initialAttempt }: { userId: string; record?: string; initialAttempt?: string }) {
+function WorkspaceContent({ userId, record, initialAttempt, initialSkill, initialTask }: { userId: string; record?: string; initialAttempt?: string; initialSkill?: SkillId; initialTask?: SkillTask }) {
   const url = endpoint + (record ? '?record=' + record : '')
   const { data, error, mutate } = useSWR<SkillWorkspaceData>([url, userId], ([path]: [string, string]) => fetchSkills(path),
     { shouldRetryOnError: false })
@@ -52,8 +52,8 @@ function WorkspaceContent({ userId, record, initialAttempt }: { userId: string; 
     ([path]: [string, string]) => fetchSkills(path), { shouldRetryOnError: false, revalidateOnFocus: false })
   const active = session ?? restore.data?.session
   const [filter, setFilter] = useState('active')
-  const [languageTask, setLanguageTask] = useState<SkillTask>('task2')
-  const [kind, setKind] = useState<keyof typeof groups>('task1')
+  const [languageTask, setLanguageTask] = useState<SkillTask>(initialTask ?? 'task2')
+  const [kind, setKind] = useState<keyof typeof groups>(SkillsById.get(initialSkill ?? '')?.group ?? 'task1')
   const [failure, setFailure] = useState('')
   const [busy, setBusy] = useState(false)
   const pending = useRef(false)
@@ -157,7 +157,7 @@ function WorkspaceContent({ userId, record, initialAttempt }: { userId: string; 
         </label>}
       </div>
       <ul className={styles.rows}>
-        {WritingSkills.filter((skill) => skill.group === kind).map((skill) => <li className={styles.skill} key={skill.id}>
+        {WritingSkills.filter((skill) => skill.group === kind).map((skill) => <li className={styles.skill} key={skill.id} id={'skill-' + skill.id}>
           <div><strong>{skill.label}</strong><SkillStatus state={states.get(skill.id)} asOf={data?.asOf} /></div>
           <Button variant="secondary" disabled={busy} onClick={() => void start(skill.id, undefined, undefined, kind === 'language' ? languageTask : undefined)} aria-label={`练习 ${skill.label}`}>练习</Button>
         </li>)}

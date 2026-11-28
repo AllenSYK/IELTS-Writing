@@ -9,6 +9,7 @@ import { chromium } from 'playwright'
 import { questionBankFixture, verifyModule04 } from './module04-browser.mjs'
 import { scoringFixture, verifyModule05 } from './module05-browser.mjs'
 import { writingSkillsFixture, verifyModule06 } from './module06-browser.mjs'
+import { adaptiveFixture, verifyModule07 } from './module07-browser.mjs'
 import { memberQuotaFixture, verifyQuotaSidebar } from './module03-browser.mjs'
 
 const appOrigin = 'http://127.0.0.1:47331'
@@ -22,6 +23,7 @@ assert.ok(!(await readdir('.')).some((file) => file === '.env' || (file.startsWi
 
 const fixtures = JSON.parse(await readFile(new URL('./task1-fixtures.json', import.meta.url), 'utf8'))
 const module01 = process.env.MODULE01_BROWSER === '1' || process.env.MODULE01_ONLY === '1'
+const module07 = process.env.MODULE07_ONLY === '1' || process.env.MODULE07_BROWSER === '1'
 const module06Ai = process.env.MODULE06_AI === '1'
 const module06 = process.env.MODULE06_ONLY === '1' || process.env.MODULE06_BROWSER === '1'
 const module05 = process.env.MODULE05_ONLY === '1' || process.env.MODULE05_BROWSER === '1'
@@ -31,6 +33,7 @@ const actor = { id: '8fb7738d-2286-4435-8fb7-7a679c8ed228', email: 'audit@exampl
 const adminActor = { ...actor, id: '00000000-0000-4000-8000-000000000047', email: 'fixture-admin@example.invalid' }
 const intakeFixture = questionBankFixture(fixtures, actor.id)
 const recordId = 'd004f33c-a7bb-4863-95b9-321b31421dc8'
+const adaptive = adaptiveFixture(actor.id)
 const skillFixture = writingSkillsFixture(actor.id, adminActor.id, recordId)
 const recordDate = '2026-11-27T12:00:00Z'
 const essay = 'The table compares travel habits across five cities.'
@@ -82,6 +85,8 @@ const fixture = createServer(async (request, response) => {
     if ((module04 || module06) && request.headers.authorization === 'Bearer ' + adminToken) return send(adminActor)
     return request.headers.authorization === 'Bearer ' + token ? send(actor) : send({}, 401)
   }
+  if (module07 && await adaptive.handle(resource, request, url, send)) return
+  if (!module07 && ['rpc/adaptive_learning_context','rpc/adaptive_learning_task'].includes(resource)) return send({ code: 'PGRST202' }, 404)
   if (module04 && await intakeFixture.handle(resource, request, url, send, row)) return
   if (module06 && await skillFixture.handle(resource, request, url, send, row)) return
   if (module06Ai) {
@@ -102,7 +107,7 @@ const fixture = createServer(async (request, response) => {
     }
   }
   if (resource === 'rpc/ai_quota_snapshot') return send((process.env.MODULE03_BROWSER === '1' || process.env.MODULE03_ONLY === '1') ? memberQuotaFixture : { state: 'legacy' })
-  if (resource === 'rpc/get_membership_access_state') {
+  if (resource === 'rpc/get_membership_access_state' || module07 && resource === 'rpc/get_web_license_access_state') {
     let identity = actor
     if (module04 || module06) {
       const chunks = []
@@ -213,7 +218,12 @@ try {
     assert.ok(app.exitCode === null && attempt < (module06Ai ? 119 : 49), 'Local production build did not start')
     await new Promise((resolve) => setTimeout(resolve, 200))
   }
-  if (process.env.MODULE06_ONLY === '1') {
+  if (process.env.MODULE07_ONLY === '1') {
+    await mkdir(output, { recursive: true })
+    browser = await chromium.launch()
+    report.module07 = await verifyModule07({ browser, appOrigin, cookie, output, adaptive })
+    console.log('Verified module 07 planning and analytics.')
+  } else if (process.env.MODULE06_ONLY === '1') {
     await mkdir(output, { recursive: true })
     browser = await chromium.launch()
     report.module06 = await verifyModule06({ browser, appOrigin, cookie, output, recordId, adminCookie, exerciseAi: module06Ai })
@@ -374,6 +384,7 @@ try {
     const { verifyModule01 } = await import('./module01-browser.mjs')
     report.module01 = await verifyModule01({ appOrigin, dbOrigin, output, cookie, writer })
   }
+  if (module07) report.module07 = await verifyModule07({ browser, appOrigin, cookie, output, adaptive })
   if (module06) report.module06 = await verifyModule06({ browser, appOrigin, cookie, output, recordId, adminCookie, exerciseAi: module06Ai })
   if (module05) report.module05 = await verifyModule05({ browser, appOrigin, cookie, output, record })
   if (module04) report.module04 = await verifyModule04({ browser, appOrigin, cookie, adminCookie, fixture: intakeFixture })

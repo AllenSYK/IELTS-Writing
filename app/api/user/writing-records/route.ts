@@ -1,3 +1,5 @@
+import { after } from 'next/server'
+import { drainAdaptiveLearning } from '@/lib/adaptive-learning/server'
 import { z } from 'zod'
 import { json } from '@/lib/http'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
@@ -135,6 +137,7 @@ export async function POST(request: Request) {
   }
 
   const savedRecord = writingRecordFromRow(data as never) || normalized
+  after(() => drainAdaptiveLearning(user.id))
 
   fetch(`${new URL(request.url).origin}/api/study-plan/errors/extract`, {
     method: 'POST',

@@ -1,3 +1,5 @@
+import { after } from 'next/server'
+import { drainAdaptiveLearning } from '@/lib/adaptive-learning/server'
 import { z } from 'zod'
 import { assertTrustedAdminMutationRequest } from '@/lib/admin/trusted-origin'
 import { withAiOperation } from '@/lib/ai-gateway'
@@ -125,6 +127,7 @@ export async function POST(request: Request) {
         p_user: userId, p_attempt: input.id, p_lease: lease, p_result: outcome
       })
       if (finish.error) throw new Error('Drill settlement failed')
+      after(() => drainAdaptiveLearning(userId))
       return json({ session: drillSession(drill, { ...attempt, answer: input.answer, result: finish.data }) })
     } catch (error) {
       await db.rpc('release_writing_drill', { p_user: userId, p_attempt: input.id, p_lease: claim.data.lease })

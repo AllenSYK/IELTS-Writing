@@ -1,5 +1,7 @@
 'use client'
 
+import { Suspense } from 'react'
+import { AdaptiveWorkspace } from '@/components/adaptive-learning/Workspace'
 import { SegmentedControl } from '@/components/ui/controls'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ErrorDistributionBars } from '@/components/analytics/ErrorDistributionBars'
@@ -163,7 +165,7 @@ function AnalyticsSkeleton() {
 }
 
 export default function AnalyticsPage() {
-  return <AnalyticsContent />
+  return <Suspense fallback={<AnalyticsSkeleton />}><AdaptiveWorkspace view="analysis" legacy={<AnalyticsContent />} /></Suspense>
 }
 
 function AnalyticsContent() {

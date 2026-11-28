@@ -1,11 +1,13 @@
 'use client'
 
 import dynamic from 'next/dynamic'
+import { useSearchParams } from 'next/navigation'
+import { AdaptiveWorkspace } from '@/components/adaptive-learning/Workspace'
 import Link from 'next/link'
 import { useRouteState } from '@/lib/use-route-state'
 import { UserStorageSeparator } from '@/lib/user-storage'
 import { fetchJson } from '@/lib/api/client'
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import useSWR from 'swr'
 import { GlassPanel, MaterialIcon } from '@/components/app-ui'
 import { useToast } from '@/components/interaction-system'
@@ -299,6 +301,10 @@ function fetchPlan(): Promise<PlanData> {
 }
 
 export default function StudyPlanPage() {
+  return <Suspense fallback={<PageSkeleton variant="chart" />}><AdaptiveWorkspace view="plan" legacy={<LegacyStudyPlanPage />} /></Suspense>
+}
+
+function LegacyStudyPlanPage() {
   const { userId, status: authStatus } = useAuth()
   if (authStatus === 'unauthenticated') return (
     <main className="ui-page" data-main-content tabIndex={-1}>
@@ -311,6 +317,8 @@ export default function StudyPlanPage() {
 
 function StudyPlanWorkspace({ userId }: { userId: string }) {
   const { pushToast } = useToast()
+  const query = useSearchParams()
+  const [legacyTaskId, setLegacyTaskId] = useState(query.get('task'))
 
   const { data, error, mutate, isLoading } = useSWR(['study-plan', userId], fetchPlan, { revalidateOnReconnect: true })
 
@@ -326,7 +334,7 @@ function StudyPlanWorkspace({ userId }: { userId: string }) {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
   })
 
-  const [calendarMonth, setCalendarMonth] = useRouteState(userId, '/study-plan', 'month', currentMonth)
+  const [calendarMonth, setCalendarMonth] = useRouteState(userId, '/study-plan', 'month', query.get('month') || currentMonth)
   const studyJobKey = userId ? 'ielts-writing-study-plan-active-job' + UserStorageSeparator + userId : ''
   const analysisJobKey = userId ? 'ielts-writing-study-plan-active-analysis' + UserStorageSeparator + userId : ''
 
@@ -914,10 +922,10 @@ function StudyPlanWorkspace({ userId }: { userId: string }) {
           />
         )}
 
-        {selectedTask && (
+        {(selectedTask || plan?.tasks?.find((task) => task.id === legacyTaskId)) && (
           <TaskDetailDialog
-            task={selectedTask}
-            onClose={() => setSelectedTask(null)}
+            task={(selectedTask || plan?.tasks?.find((task) => task.id === legacyTaskId))!}
+            onClose={() => { setSelectedTask(null); setLegacyTaskId(null) }}
             onMutate={() => { void mutate() }}
           />
         )}

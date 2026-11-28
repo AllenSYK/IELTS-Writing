@@ -81,6 +81,7 @@ import { createDraftSaveQueue, type DraftSaveOutcome } from '@/lib/writing-draft
 type MockTaskType = Exclude<WritingTaskType, 'mock'>
 type MockEssays = Record<MockTaskType, string>
 type MockQuestions = Record<MockTaskType, WritingQuestion>
+type AssignedQuestions = Partial<MockQuestions> & { timed?: boolean }
 
 type SaveStatus = 'restoring' | 'idle' | 'saving' | 'saved' | 'offline' | 'error'
 type SubmitStatus = 'idle' | 'saving' | 'submitting' | 'organizing' | 'success' | 'error'
@@ -138,8 +139,8 @@ async function loadAssignedPracticeQuestion({
   studyPlanTaskId: string | null
   pastPaperId: string | null
   mode: WritingTaskType
-}): Promise<WritingQuestion | null> {
-  if (!studyPlanTaskId && !pastPaperId) return null
+}): Promise<AssignedQuestions> {
+  if (!studyPlanTaskId && !pastPaperId) return {}
 
   const endpoint = studyPlanTaskId
     ? `/api/study-plan/tasks/${encodeURIComponent(studyPlanTaskId)}/question`
@@ -152,14 +153,32 @@ async function loadAssignedPracticeQuestion({
     success?: boolean
     task?: { questionSource?: string }
     question?: unknown
+    aiQuestions?: Partial<Record<MockTaskType, unknown>>
+    adaptive?: boolean
+    timed?: boolean
     message?: string
   } | null
 
   if (!response.ok || !data?.success) {
     throw new Error(data?.message || '后台题库中的指定题目读取失败。')
   }
+  if (studyPlanTaskId && data.aiQuestions) {
+    const assigned: AssignedQuestions = { timed: data.timed }
+    for (const taskType of mockTaskOrder) {
+      if (!data.aiQuestions[taskType]) continue
+      const question = normalizeGeneratedQuestion(data.aiQuestions[taskType])
+      if (question.taskType !== taskType || (mode !== 'mock' && mode !== taskType)) {
+        throw new Error('后台题目类型与当前写作任务不一致。')
+      }
+      assigned[taskType] = question
+    }
+    if (data.adaptive && (mode === 'mock' ? !assigned.task1 || !assigned.task2 : !assigned[mode])) {
+      throw new Error('学习任务的题组不完整，请返回日历。')
+    }
+    return assigned
+  }
   if (!data.question) {
-    if (studyPlanTaskId && data.task?.questionSource !== 'question_bank') return null
+    if (studyPlanTaskId && data.task?.questionSource !== 'question_bank') return {}
     throw new Error('学习规划没有返回已绑定的后台题目。')
   }
 
@@ -167,7 +186,7 @@ async function loadAssignedPracticeQuestion({
   if (mode !== 'mock' && question.taskType !== mode) {
     throw new Error('后台题目类型与当前写作任务不一致。')
   }
-  return question
+  return { [question.taskType]: question }
 }
 
 function formatTime(seconds: number) {
@@ -500,9 +519,9 @@ export default function WritePage() {
           pastPaperId,
           mode
         })
-          .then((question) => ({ question, error: null as Error | null }))
+          .then((questions) => ({ questions, error: null as Error | null }))
           .catch((caught) => ({
-            question: null,
+            questions: {} as AssignedQuestions,
             error: caught instanceof Error ? caught : new Error('后台题库中的指定题目读取失败。')
           }))
         const sourceRecordPromise = recordId
@@ -514,6 +533,10 @@ export default function WritePage() {
         try {
           if (currentDraftId) {
             managedDraft = await fetchManagedDraft(userId, currentDraftId)
+            if (!managedDraft && studyPlanTaskId && currentDraftId === 'draft-plan-' + studyPlanTaskId && searchParams.get('newDraft') === '1') {
+              const created = await createManagedDraft(mode, requestedSelection, 'plan-' + studyPlanTaskId)
+              managedDraft = created.draft.draftData
+            }
             if (!managedDraft) throw new Error(DraftErrorMessages.DRAFT_NOT_FOUND)
           } else {
             const created = await createManagedDraft(mode, requestedSelection)
@@ -574,6 +597,7 @@ export default function WritePage() {
           const restoredTask2 = sourceRecord?.components?.task2?.essay || fullDraft.task2.essay
           const preparation = !sourceRecord && !restoredTask1 && !restoredTask2
             && !fullDraft.task1.questionId && !fullDraft.task2.questionId
+            && !assignedQuestionResult.questions.task1 && !assignedQuestionResult.questions.task2
             ? prepareInitialMock(selection) : null
 
 
@@ -611,6 +635,7 @@ export default function WritePage() {
               return restored
             }
             return questionFromDraftTask(fullDraft.task1, 'task1')
+              || assignedQuestionResult.questions.task1
               || (restoredTask1 ? fallback.task1 : preparation ? preparation.then(([first]) => first) : generateInitialQuestion('task1', selection))
           })()
 
@@ -634,6 +659,7 @@ export default function WritePage() {
               })
             }
             return questionFromDraftTask(fullDraft.task2, 'task2')
+              || assignedQuestionResult.questions.task2
               || (restoredTask2 ? fallback.task2 : preparation ? preparation.then(([, second]) => second) : generateInitialQuestion('task2', selection))
           })()
 
@@ -658,7 +684,7 @@ export default function WritePage() {
             ? managedDraft
             : initialManagedDraft(mode, selection) as SingleDraftData
           const restoredEssay = sourceRecord?.essay || singleDraft.task.essay
-          let question: WritingQuestion | null = assignedQuestionResult.question
+          let question: WritingQuestion | null = assignedQuestionResult.questions[taskType] ?? null
 
           if (sourceRecord) {
             question = restoreQuestionFromRecord(sourceRecord)
