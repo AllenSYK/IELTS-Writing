@@ -125,7 +125,7 @@ export default function HomePage() {
         <section className={styles.rubric} aria-labelledby="home-scoring">
           <div>
             <h2 id="home-scoring">雅思写作四项评分与反馈</h2>
-            <p>按评分维度找到下一篇作文最值得改的地方。AI 模拟估分供练习时参考。</p>
+            <p>按评分维度找到下一篇作文最值得改的地方。</p>
           </div>
           <dl>
             {criteria.map(({ name, detail }) => (

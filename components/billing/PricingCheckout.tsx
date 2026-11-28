@@ -133,7 +133,7 @@ export function PricingCheckout({ userId, prepaidReady, paypalReady, checkoutRes
       )}
       <p className="pricing-secure"><ShieldCheck size={15} aria-hidden="true" />付款由 Stripe 安全处理，确认到账后即可开始练习</p>
       <div className="pricing-checkout-links"><button type="button" disabled={Boolean(busy)} onClick={() => void run('refresh')}><RefreshCw size={14} className={busy === 'refresh' ? 'admin-spin' : ''} aria-hidden="true" />刷新会员状态</button>{!held && !existing ? <button type="button" disabled={Boolean(busy) || Boolean(loadError)} onClick={() => setTrialOpen(true)}>先免费体验</button> : null}</div>
-      <CenteredDialog open={trialOpen} title="先体验，再决定" description="每个账号可选择一种免费试用。免绑卡试用到期自动结束。" className="membership-access-dialog" onClose={() => { if (!busy) setTrialOpen(false) }}>
+      <CenteredDialog open={trialOpen} title="免费试用" className="membership-access-dialog" onClose={() => { if (!busy) setTrialOpen(false) }}>
         <TrialChoices status={data?.trial} loading={!data} busy={busy} consent={trialConsent} onConsent={setTrialConsent} onStart={(offer) => void startTrial(offer)} />
         {error ? <p role="alert" className="pricing-checkout-error">{error}</p> : null}
       </CenteredDialog>

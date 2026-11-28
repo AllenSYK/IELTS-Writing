@@ -5,6 +5,8 @@ export const essayReviewOffer = {
   path: '/pricing/essay-review'
 } as const
 
+export const essayReviewMetadata = { application: 'ielts-writing', service: 'essay_review' } as const
+
 export const essayReviewPrice = new Intl.NumberFormat('en-GB', {
   style: 'currency',
   currency: essayReviewOffer.currency

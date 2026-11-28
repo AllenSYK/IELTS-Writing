@@ -8,7 +8,7 @@ import { useUserSession } from '@/components/auth/UserSessionProvider'
 import {
   DraftErrorMessages,
   DraftLimits,
-  deleteManagedDraft,
+  deleteManagedDrafts,
   fetchDraftDeleteQuota,
   listDraftsLightweight,
   listLocalPendingDrafts,
@@ -67,6 +67,7 @@ function DraftCard({
         <div>
           <span className="task-badge">{taskLabel}</span>
           {record.localOnly ? <span className="task-badge">此设备 · 待同步</span> : null}
+          {record.pendingSync ? <span className="task-badge">本地修改待同步</span> : null}
           {record.sameContentAs ? <span className="task-badge">与较新草稿相同</span> : null}
           <h3 title={heading}>{heading}</h3>
           {wordCount !== null ? (
@@ -121,7 +122,8 @@ export function DraftManager({
   const [loading, setLoading] = useState(false)
   const [hasCloudCount, setHasCloudCount] = useState(false)
   const [loadError, setLoadError] = useState('')
-  const [pendingDelete, setPendingDelete] = useState<DraftListItem | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<DraftListItem[]>([])
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [deleting, setDeleting] = useState(false)
   const [quotaLoaded, setQuotaLoaded] = useState(false)
   const hasLoadedRef = useRef(false)
@@ -184,6 +186,8 @@ export function DraftManager({
     mock: drafts.filter((d) => d.taskType === 'mock' && !d.localOnly).length
   }
   const visibleDrafts = drafts.filter((d) => d.taskType === activeTab)
+  const selectedDrafts = visibleDrafts.filter((draft) => selectedIds.includes(draft.id))
+  const pendingCloudCount = pendingDelete.filter((draft) => !draft.localOnly).length
 
   async function continueDraft(record: DraftListItem) {
     setOpen(false)
@@ -191,20 +195,24 @@ export function DraftManager({
   }
 
   async function confirmDelete() {
-    if (!pendingDelete || !userId || deleting) return
+    if (!pendingDelete.length || !userId || deleting) return
     setDeleting(true)
     try {
-      if (pendingDelete.localOnly) {
-        removeLocalManagedDraft(userId, pendingDelete.id)
-      } else {
-        const payload = await deleteManagedDraft(userId, pendingDelete.id)
+      const cloudIds = pendingDelete.filter((draft) => !draft.localOnly).map((draft) => draft.id)
+      if (cloudIds.length) {
+        const payload = await deleteManagedDrafts(userId, cloudIds)
         setQuota(payload.quota)
       }
+      for (const draft of pendingDelete) {
+        if (draft.localOnly) removeLocalManagedDraft(userId, draft.id)
+      }
+      const deletedIds = new Set(pendingDelete.map((draft) => draft.id))
       loadRequestRef.current += 1
       setLoading(false)
-      setDrafts((current) => current.filter((d) => d.id !== pendingDelete.id))
-      if (!pendingDelete.localOnly) void loadDrafts(true)
-      setPendingDelete(null)
+      setDrafts((current) => current.filter((draft) => !deletedIds.has(draft.id)))
+      setSelectedIds([])
+      if (cloudIds.length) void loadDrafts(true)
+      setPendingDelete([])
       pushToast({
         kind: 'success',
         title: '草稿已删除'
@@ -222,7 +230,7 @@ export function DraftManager({
   }
 
   function handleDeleteClick(record: DraftListItem) {
-    setPendingDelete(record)
+    setPendingDelete([record])
     if (!record.localOnly) void loadQuota()
   }
 
@@ -236,7 +244,7 @@ export function DraftManager({
           <strong>草稿记录</strong>
           <small>查看尚未完成的 Task 1、Task 2 和完整模考</small>
         </span>
-        {hasCloudCount || drafts.length > 0 ? <span className="draft-entry-count">{drafts.length}</span> : null}
+        <span className="draft-entry-count" aria-label={hasCloudCount ? `${drafts.length} 份草稿` : '正在读取草稿数量'}>{hasCloudCount || drafts.length > 0 ? drafts.length : '…'}</span>
         <MaterialIcon name="arrow_forward" size={18} />
       </button>
 
@@ -257,7 +265,7 @@ export function DraftManager({
                 type="button"
                 role="tab"
                 aria-selected={activeTab === tab.id}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => { setActiveTab(tab.id); setSelectedIds([]) }}
               >
                 {tab.label}{hasCloudCount ? `（${counts[tab.id]}/${DraftLimits[tab.id]}）` : ''}
               </button>
@@ -266,8 +274,10 @@ export function DraftManager({
           {quotaLoaded ? <p className="draft-delete-quota">今日还可删除 {quota.remaining} 次</p> : null}
         </div>
 
-        {hasCloudCount && counts[activeTab] >= DraftLimits[activeTab] ? (
-          <p className="ui-body-md" role="status">此类别的云端草稿已满。你可以继续一份已有草稿，或删除一份后再保存新草稿。</p>
+        {hasCloudCount && counts[activeTab] >= Math.ceil(DraftLimits[activeTab] * 0.8) ? (
+          <p className="ui-body-md" role="status">{counts[activeTab] >= DraftLimits[activeTab]
+            ? '此类别的云端草稿已满。清理后可继续同步，本地待同步的作文仍可从列表恢复。'
+            : `此类别还可保存 ${DraftLimits[activeTab] - counts[activeTab]} 份云端草稿。`}</p>
         ) : null}
         {loading && !hasCloudCount ? (
           <div className="draft-dialog-state" role="status">
@@ -291,37 +301,48 @@ export function DraftManager({
         ) : null}
         {visibleDrafts.length ? (
           <div className="draft-list">
+            <button type="button" className="ui-secondary-button" disabled={!selectedDrafts.length} onClick={() => {
+              setPendingDelete(selectedDrafts)
+              if (selectedDrafts.some((draft) => !draft.localOnly)) void loadQuota()
+            }}>删除已选草稿{selectedDrafts.length ? `（${selectedDrafts.length}）` : ''}</button>
             {visibleDrafts.map((draft) => (
+              <div key={draft.id}>
+                <label>
+                  <input type="checkbox" checked={selectedIds.includes(draft.id)} onChange={(event) => {
+                    const checked = event.target.checked
+                    setSelectedIds((current) => checked ? [...current, draft.id] : current.filter((id) => id !== draft.id))
+                  }} /> 选择 {draft.title || '此草稿'}
+                </label>
               <DraftCard
-                key={draft.id}
                 record={draft}
                 deleteDisabled={!draft.localOnly && quota.remaining <= 0 && quotaLoaded}
                 onContinue={continueDraft}
                 onDelete={handleDeleteClick}
               />
+              </div>
             ))}
           </div>
         ) : null}
       </CenteredDialog>
 
       <CenteredDialog
-        open={Boolean(pendingDelete)}
-        title="删除这份草稿？"
-        description={pendingDelete?.localOnly ? '删除这份设备上的本地草稿后无法恢复。' : '删除后无法恢复，且会消耗今日一次删除额度。'}
+        open={pendingDelete.length > 0}
+        title={`删除 ${pendingDelete.length} 份草稿？`}
+        description={pendingCloudCount ? `删除后无法恢复，将使用今日 ${pendingCloudCount} 次云端删除额度。` : '删除此设备上的草稿后无法恢复。'}
         className="draft-delete-dialog"
         onClose={() => {
-          if (!deleting) setPendingDelete(null)
+          if (!deleting) setPendingDelete([])
         }}
         footer={(
           <>
-            <button className="ui-secondary-button" type="button" autoFocus disabled={deleting} onClick={() => setPendingDelete(null)}>
+            <button className="ui-secondary-button" type="button" autoFocus disabled={deleting} onClick={() => setPendingDelete([])}>
               取消
             </button>
             <AsyncButton
               className="danger-action-button"
               icon="delete"
               loading={deleting}
-              disabled={!pendingDelete?.localOnly && (!quotaLoaded || quota.remaining <= 0)}
+              disabled={pendingCloudCount > 0 && (!quotaLoaded || quota.remaining < pendingCloudCount)}
               onClick={() => void confirmDelete()}
             >
               确认删除
@@ -329,7 +350,7 @@ export function DraftManager({
           </>
         )}
       >
-        {!pendingDelete?.localOnly && quotaLoaded ? <p className="ui-body-md">这份草稿将从所有设备移除。今日还可删除 {quota.remaining} 次。</p> : null}
+        {pendingCloudCount > 0 && quotaLoaded ? <p className="ui-body-md">这份草稿将从所有设备移除。今日还可删除 {quota.remaining} 次。</p> : null}
       </CenteredDialog>
     </>
   )

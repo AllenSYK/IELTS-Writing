@@ -23,7 +23,7 @@ export async function recordAiUsage({
     const nowIso = new Date().toISOString()
     const prepaid = check.activation.source === 'stripe_payment'
     const subscription = check.activation.source === 'stripe' || check.activation.source === 'stripe_trial'
-    const entitlement = check.activation.source === 'admin_grant' || check.activation.source === 'membership_migration'
+    const entitlement = check.activation.source === 'gift_grant' || check.activation.source === 'admin_grant' || check.activation.source === 'membership_migration'
     const [activationUpdate, usageInsert] = await Promise.all([
       service
         .from(entitlement ? 'membership_entitlements' : prepaid ? 'stripe_billing_payments' : subscription ? 'stripe_billing_subscriptions' : 'license_activations')

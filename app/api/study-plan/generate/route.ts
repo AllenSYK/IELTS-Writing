@@ -1,3 +1,4 @@
+import { getLearningTransferRestriction } from '@/lib/privacy-consents-server'
 import { json } from '@/lib/http'
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/server'
 import { requireActiveWebLicense } from '@/lib/web-license/auth'
@@ -14,6 +15,9 @@ export async function POST(request: Request) {
   }
 
   const userId = check.user.id
+  const restriction = await getLearningTransferRestriction(check.user.id)
+  if (restriction) return restriction
+
   const service = createSupabaseServiceRoleClient()
 
   let body: Record<string, unknown> = {}

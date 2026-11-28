@@ -47,10 +47,7 @@ export function AdminHeader({ adminEmail, onMenu }: { adminEmail?: string; onMen
         <button className="admin-icon-button admin-mobile-menu" type="button" aria-label="打开导航" onClick={onMenu}>
           <Menu size={19} aria-hidden="true" />
         </button>
-        <div>
-          <span>{meta.eyebrow}</span>
-          <strong>{meta.title}</strong>
-        </div>
+        <strong>{meta.title}</strong>
       </div>
 
       {meta.search && (

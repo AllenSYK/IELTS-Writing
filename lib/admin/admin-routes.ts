@@ -5,8 +5,6 @@ export interface AdminRouteMeta {
   match: (pathname: string) => boolean
   /** 面包屑和浏览器标题 */
   title: string
-  /** 顶栏显示的简短标签 */
-  eyebrow: string
   /** 搜索配置 */
   search?: {
     placeholder: string
@@ -29,7 +27,6 @@ export const adminRouteMeta: AdminRouteMeta[] = [
   {
     match: (path) => /^\/admin\/past-papers\/[^/]+\/edit$/.test(path),
     title: '编辑真题',
-    eyebrow: 'Past Papers',
     search: {
       placeholder: '搜索题目关键词',
       targetPath: '/admin/past-papers',
@@ -40,7 +37,6 @@ export const adminRouteMeta: AdminRouteMeta[] = [
   {
     match: (path) => path.startsWith('/admin/past-papers'),
     title: '真题题库',
-    eyebrow: 'Past Papers',
     search: {
       placeholder: '搜索题目关键词',
       targetPath: '/admin/past-papers',
@@ -50,14 +46,16 @@ export const adminRouteMeta: AdminRouteMeta[] = [
   {
     match: (path) => path.startsWith('/admin/memberships'),
     title: 'Stripe 会员管理',
-    eyebrow: 'Memberships',
     search: { placeholder: '搜索会员账号', targetPath: '/admin/users', paramName: 'search' },
+  },
+  {
+    match: (path) => path === '/admin/essay-reviews',
+    title: '单次作文批改订单',
   },
   // 用户管理
   {
     match: (path) => path.startsWith('/admin/users'),
     title: '用户管理',
-    eyebrow: 'Users',
     search: {
       placeholder: '搜索用户 ID、邮箱或手机号',
       targetPath: '/admin/users',
@@ -68,19 +66,16 @@ export const adminRouteMeta: AdminRouteMeta[] = [
   {
     match: (path) => path.startsWith('/admin/settings'),
     title: '系统设置',
-    eyebrow: 'Settings',
   },
   // AI 模型配置
   {
     match: (path) => path.startsWith('/admin/models'),
     title: '模型配置',
-    eyebrow: 'AI Models',
   },
   // 管理概览 - 默认兜底
   {
     match: (path) => path === '/admin',
     title: '管理概览',
-    eyebrow: 'Overview',
   },
 ]
 
@@ -99,6 +94,7 @@ export function getAdminRouteMeta(pathname: string): AdminRouteMeta {
 export const adminPageTitles: Record<string, string> = {
   '/admin': '管理概览',
   '/admin/memberships': 'Stripe 会员管理',
+  '/admin/essay-reviews': '单次作文批改订单',
   '/admin/users': '用户管理',
   '/admin/past-papers': '真题题库',
   '/admin/past-papers/new': '新增真题',

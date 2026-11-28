@@ -20,6 +20,7 @@ import {
   scoreValue,
   type EssayAnnotation,
   type EssayEvaluation,
+  type SentenceError,
   type WritingRecord
 } from '@/lib/writing-records'
 import { useUserProfile } from '@/stores/user-profile-store'
@@ -42,6 +43,8 @@ type AnalyticsApiRecord = {
   lexicalResource: { score: string; feedback: string } | null
   grammaticalRangeAccuracy: { score: string; feedback: string } | null
   annotations: EssayAnnotation[]
+  sentenceErrors?: SentenceError[]
+  mockEvaluations?: Partial<Record<'task1' | 'task2', EssayEvaluation>>
 }
 
 function toCriterionScore(raw: { score: string; feedback: string } | null): EssayEvaluation['taskAchievement'] {
@@ -68,7 +71,7 @@ function adaptRecord(r: AnalyticsApiRecord): WritingRecord {
     },
     annotations: r.annotations,
     sentenceAnnotations: [],
-    sentenceErrors: [],
+    sentenceErrors: r.sentenceErrors ?? [],
     feedback: [],
     summary: '',
     overallFeedback: '',
@@ -92,7 +95,12 @@ function adaptRecord(r: AnalyticsApiRecord): WritingRecord {
     submittedAt: r.submittedAt,
     durationSeconds: 0,
     wordCount: 0,
-    evaluation
+    evaluation,
+    components: r.mockEvaluations ? Object.fromEntries(
+      Object.entries(r.mockEvaluations).map(([taskType, evaluation]) => [taskType, {
+        taskType, evaluation, title: '', prompt: '', essay: '', durationSeconds: 0, wordCount: 0
+      }])
+    ) : undefined
   }
 }
 
@@ -358,12 +366,11 @@ function AnalyticsContent() {
 
               <GlassPanel className="analytics-card ui-hover-glow">
                 <header>
-                  <span className="ui-title-md">练习次数</span>
+                  <span className="ui-title-md">批改次数</span>
                   <MaterialIcon name="edit_document" className="text-primary" />
                 </header>
                 <div className="analytics-value">
                   <strong>{scopedRecords.length}</strong>
-                  <span className="ui-label">{scopedRecords.length > 0 ? '真实记录' : '暂无数据'}</span>
                 </div>
               </GlassPanel>
 
@@ -435,6 +442,7 @@ function AnalyticsContent() {
 
             <GlassPanel className="chart-card ui-hover-glow">
               <h2 className="ui-title-md">错误分布</h2>
+              <p className="ui-label">所选时段内，同篇作文的同一错误模式计一次。错题本的活跃数统计已收录且处于活跃状态的错误模式。</p>
               <ErrorDistributionBars items={errorDistribution} />
             </GlassPanel>
 

@@ -1,3 +1,5 @@
+import { getLearningTransferRestriction } from '@/lib/privacy-consents-server'
+import { studyPlanWindow } from '@/lib/study-plan-window'
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/server'
 import { buildStudyPlanDiagnosis } from '@/lib/study-plan-diagnosis'
 import { loadFullWritingRecordsForUser } from '@/lib/server-writing-records'
@@ -53,7 +55,6 @@ async function updateStage(
   const config = STAGE_PROGRESS[stageKey]
   if (!config) return
   await updateJob(service, jobId, {
-    status: 'running',
     progress: config.progress,
     current_step: config.message,
     stage: config.stage,
@@ -90,6 +91,10 @@ export async function processGenerationJob(jobId: string, userId: string) {
     .maybeSingle()
 
   if (!job || job.status !== 'queued') return
+  if (await getLearningTransferRestriction(userId)) {
+    await updateJob(service, jobId, { status: 'failed', error_code: 'TRANSFER_CONSENT_REQUIRED', error_message: '请在账号设置中确认跨境传输授权。' })
+    return
+  }
 
   const claim = await service.from('study_plan_generation_jobs')
     .update({ status: 'running', started_at: new Date().toISOString() })
@@ -114,8 +119,6 @@ export async function processGenerationJob(jobId: string, userId: string) {
   try {
     // Start
     await updateJob(service, jobId, {
-      status: 'running',
-      started_at: new Date().toISOString(),
       progress: 5,
       stage: 'loading_profile',
       message: '正在读取你的学习偏好'
@@ -144,8 +147,9 @@ export async function processGenerationJob(jobId: string, userId: string) {
     const input = (job.input_data ?? {}) as Record<string, unknown>
     const { preferences, goals } = plannerConfig(profile, input, true)
     const today = getDateKeyInTimeZone(new Date(), preferences.timezone)
-    if (goals.examDate && goals.examDate < today) throw new Error('EXAM_DATE_PASSED')
-    const periodEnd = goals.examDate ?? addDaysToDateKey(today, 27)
+    const planWindow = studyPlanWindow(today, goals.examDate)
+    const periodEnd = planWindow.periodEnd
+    goals.examDate = planWindow.examDate
     const weekEnd = addDaysToDateKey(today, 6)
     const through = periodEnd < weekEnd ? periodEnd : weekEnd
     const draft = allocateTraining({ start: today, end: through, preferences, goals, diagnosis })
@@ -153,6 +157,8 @@ export async function processGenerationJob(jobId: string, userId: string) {
     await updateStage(service, jobId, 'selecting_questions')
     const tasks = await materializeTraining(service, userId, draft, diagnosis, preferences, records)
     await heartbeat(service, jobId)
+
+    if (await getLearningTransferRestriction(userId)) throw new Error('跨境传输授权已变更。')
 
     // Save plan
     await updateStage(service, jobId, 'saving_plan')
@@ -218,6 +224,6 @@ export async function processGenerationJob(jobId: string, userId: string) {
         updated_at: new Date().toISOString(),
         heartbeat_at: new Date().toISOString()
       })
-      .eq('id', jobId)
+      .eq('id', jobId).eq('status', 'running')
   }
 }

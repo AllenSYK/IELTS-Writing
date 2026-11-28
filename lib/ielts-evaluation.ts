@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import {
   AiResponseError,
@@ -50,6 +51,7 @@ export const EssayEvaluationInputSchema = z.object({
   taskType: z.enum(['task1', 'task2']).default('task2'),
   prompt: z.string().max(4_000).optional(),
   questionType: z.string().max(80).optional(),
+  visualContext: z.string().max(24_000).optional(),
   phase: z.enum(['quick', 'detailed', 'full']).default('full'),
   promptVersion: z.string().max(120).optional()
 })
@@ -489,25 +491,25 @@ function scoringResponseExample(taskType: Exclude<WritingTaskType, 'mock'>) {
   const firstCriterion = taskType === 'task1' ? 'TA' : 'TR'
   return {
     task_type: taskType,
-    question_type: taskType === 'task1' ? 'line_graph' : 'opinion',
+    question_type: '<copy the supplied questionType>',
     scores: {
       [firstCriterion]: {
-        band: 0,
+        band: '<integer 0–9 based on this response>',
         justification: '使用简体中文，根据作文中的具体证据说明为什么符合该分数档。不得只复述评分标准。',
         why_not_higher: '使用简体中文，指出下一整数分数档的核心要求，并说明考生为什么没有充分达到该要求。'
       },
       CC: {
-        band: 0,
+        band: '<integer 0–9 based on this response>',
         justification: '使用简体中文，根据作文中的具体证据说明为什么符合该分数档。不得只复述评分标准。',
         why_not_higher: '使用简体中文，指出下一整数分数档的核心要求，并说明考生为什么没有充分达到该要求。'
       },
       LR: {
-        band: 0,
+        band: '<integer 0–9 based on this response>',
         justification: '使用简体中文，必须同时评价词汇范围和词汇准确性，并说明错误的频率、系统性及其对准确表达的影响。',
         why_not_higher: '使用简体中文，说明为什么词汇控制未达到下一整数分数档。不得仅以文章可以理解为理由给出较高分。'
       },
       GRA: {
-        band: 0,
+        band: '<integer 0–9 based on this response>',
         justification: '使用简体中文，必须同时评价语法范围和语法准确性，并说明无错误句比例、基础错误频率、复杂结构控制及其对交流的影响。',
         why_not_higher: '使用简体中文，说明为什么语法控制未达到下一整数分数档。若几乎每句都有错误，必须明确指出这一点。'
       }
@@ -533,7 +535,7 @@ function scoringResponseExample(taskType: Exclude<WritingTaskType, 'mock'>) {
 function buildScoringPrompt(input: EssayEvaluationInput) {
   return `Score the candidate response using the supplied IELTS Writing band descriptors.
 
-Apply the scoring rules from the System Prompt strictly and conservatively.
+Apply the scoring rules from the System Prompt. Score each criterion independently from the evidence. Replace all placeholder strings in response_shape; each band must be an integer.
 
 Do not award a higher band unless the candidate clearly demonstrates the essential requirements of that band.
 
@@ -542,6 +544,9 @@ questionType: ${input.questionType || 'unspecified'}
 
 <task_prompt>
 ${input.prompt || 'No separate task prompt was supplied.'}
+${input.visualContext ? `
+Structured source visual data (use it to verify the candidate's factual claims):
+${input.visualContext}` : ''}
 </task_prompt>
 
 <band_descriptors>
@@ -573,6 +578,9 @@ blockId: ${block.id}
 
 <task_prompt>
 ${input.prompt || 'No separate task prompt was supplied.'}
+${input.visualContext ? `
+Structured source visual data (use it to verify the candidate's factual claims):
+${input.visualContext}` : ''}
 </task_prompt>
 
 <complete_candidate_response>
@@ -745,15 +753,6 @@ function validateScoringResult(value: unknown, taskType: Exclude<WritingTaskType
   return parsed.data
 }
 
-function stableHash(value: string) {
-  let hash = 2166136261
-  for (let index = 0; index < value.length; index += 1) {
-    hash ^= value.charCodeAt(index)
-    hash = Math.imul(hash, 16777619)
-  }
-  return (hash >>> 0).toString(36)
-}
-
 type CachedEvaluation = {
   result: EssayEvaluation
   timestamp: number
@@ -771,6 +770,8 @@ export function getEvaluationCacheKey({
   model,
   phase = 'full',
   gradingVersion = GRADING_VERSION,
+  visualContext,
+  baseUrl,
   cacheScope = 'server'
 }: {
   essay: string
@@ -782,20 +783,13 @@ export function getEvaluationCacheKey({
   model?: string
   phase?: string
   gradingVersion?: string
+  visualContext?: string
+  baseUrl?: string
   cacheScope?: string
 }) {
-  return [
-    stableHash(cacheScope),
-    stableHash(essay),
-    taskType,
-    prompt ? stableHash(prompt) : 'no-prompt',
-    promptVersion ? stableHash(promptVersion) : 'v1',
-    questionType ? stableHash(questionType) : 'no-question-type',
-    provider ? stableHash(provider) : 'default-provider',
-    model ? stableHash(model) : 'default-model',
-    phase,
-    gradingVersion
-  ].join(':')
+  return createHash('sha256').update(JSON.stringify([
+    cacheScope, essay, taskType, prompt, promptVersion, questionType, visualContext, provider, baseUrl, model, phase, gradingVersion
+  ])).digest('hex')
 }
 
 function getCachedEvaluation(cacheKey: string) {
@@ -1103,13 +1097,15 @@ export async function evaluateEssayWithAi(
     prompt: input.prompt,
     promptVersion: input.promptVersion,
     questionType: input.questionType,
+    visualContext: input.visualContext,
     provider: config.provider,
+    baseUrl: config.baseUrl,
     model: config.model,
     phase,
     cacheScope: options.cacheScope
   })
   const cached = getCachedEvaluation(cacheKey)
-  if (cached) return { ...cached, _cacheHit: true }
+  if (cached) return { ...cached, requestId, _cacheHit: true }
 
   try {
     if (phase === 'quick') {

@@ -139,7 +139,6 @@ export function AdminFeedbackClient() {
   return (
     <main className="admin-section" data-main-content tabIndex={-1}>
       <AdminPageHeader
-        eyebrow="SUPPORT FEEDBACK"
         title="用户反馈"
         description="查看用户提交的反馈工单，更新处理状态并记录处理结果。"
       />

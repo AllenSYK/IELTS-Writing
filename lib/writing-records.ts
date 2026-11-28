@@ -56,7 +56,8 @@ const StoredWritingRecordSchema = z.object({
   imageUrl: z.string().optional(),
   questionSource: z.literal('user_upload').optional(),
   uploadedTaskId: z.string().optional(),
-  studyPlanTaskId: z.string().optional()
+  studyPlanTaskId: z.string().optional(),
+  submittedDraftId: z.string().max(180).optional()
 }).passthrough()
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -242,7 +243,7 @@ function normalizeSentenceError(value: SentenceError): SentenceError {
   }
 }
 
-export function normalizeEvaluation(value: unknown): EssayEvaluation | null {
+export function normalizeEvaluation(value: unknown, allowUnscored = false): EssayEvaluation | null {
   if (!isObject(value)) return null
   // v1 records used bandEstimate, overallFeedback, sentenceErrors, suggestions and revisedEssay.
   const criteria = isObject(value.criteria) ? { ...value.criteria } : {}
@@ -259,7 +260,7 @@ export function normalizeEvaluation(value: unknown): EssayEvaluation | null {
     : typeof rawBandEstimate === 'number' && Number.isFinite(rawBandEstimate)
       ? String(rawBandEstimate)
       : ''
-  if (!bandEstimate) return null
+  if (!bandEstimate && !allowUnscored) return null
 
   const legacyErrors = [
     ...(Array.isArray(value.sentenceAnnotations) ? value.sentenceAnnotations : []),
@@ -293,7 +294,7 @@ export function normalizeEvaluation(value: unknown): EssayEvaluation | null {
     ...(grammaticalRangeAccuracy ? { grammaticalRangeAccuracy } : {})
   }
   const hasSingleTaskCriterion = Boolean(taskAchievement) !== Boolean(taskResponse)
-  const serverOverall = typeof value.annotationVersion === 'number' && value.annotationVersion >= 2 && hasSingleTaskCriterion
+  const serverOverall = bandEstimate && typeof value.annotationVersion === 'number' && value.annotationVersion >= 2 && hasSingleTaskCriterion
     ? calculateEssayOverallBand([
         taskAchievement?.score ?? taskResponse?.score,
         coherenceCohesion?.score,
@@ -470,8 +471,8 @@ export function normalizeWritingRecord(record: WritingRecord): WritingRecord {
     acceptedChanges,
     annotationVersion: typeof rawRecord.annotationVersion === 'number'
       ? rawRecord.annotationVersion
-      : (normalizeEvaluation(record.evaluation)?.annotationVersion ?? (acceptedChanges.length > 0 ? 1 : undefined)),
-    evaluation: normalizeEvaluation(record.evaluation) || record.evaluation,
+      : (normalizeEvaluation(record.evaluation, record.taskType === 'mock')?.annotationVersion ?? (acceptedChanges.length > 0 ? 1 : undefined)),
+    evaluation: normalizeEvaluation(record.evaluation, record.taskType === 'mock') || record.evaluation,
     chartSpec: normalizeStoredChartSpec(rawRecord.chartSpec, rawRecord.questionType),
     components: normalizeComponents(record.components)
   }
@@ -484,7 +485,6 @@ function normalizeComponents(value: unknown): WritingRecord['components'] {
     const component = value[key]
     if (!isObject(component)) continue
     const evaluation = normalizeEvaluation(component.evaluation)
-    if (!evaluation) continue
     output[key] = {
       taskType: key,
       title: typeof component.title === 'string' ? component.title : TaskTypeLabels[key],
@@ -492,7 +492,10 @@ function normalizeComponents(value: unknown): WritingRecord['components'] {
       essay: typeof component.essay === 'string' ? component.essay : '',
       durationSeconds: typeof component.durationSeconds === 'number' ? component.durationSeconds : 0,
       wordCount: typeof component.wordCount === 'number' ? component.wordCount : countWords(typeof component.essay === 'string' ? component.essay : ''),
-      evaluation,
+      evaluation: evaluation ?? undefined,
+      acceptedChanges: Array.isArray(component.acceptedChanges)
+        ? component.acceptedChanges.map(normalizeAcceptedChange).filter((change): change is AcceptedAnnotationChange => change !== null)
+        : undefined,
       questionId: typeof component.questionId === 'string' ? component.questionId : undefined,
       questionType: typeof component.questionType === 'string' ? component.questionType : undefined,
       trainingType: typeof component.trainingType === 'string' ? component.trainingType : undefined,
@@ -513,7 +516,7 @@ export function parseStoredWritingRecord(value: unknown): WritingRecord | null {
   const parsed = StoredWritingRecordSchema.safeParse(value)
   if (!parsed.success) return null
   const stored = parsed.data
-  const evaluation = normalizeEvaluation(stored.evaluation)
+  const evaluation = normalizeEvaluation(stored.evaluation, stored.taskType === 'mock')
   if (!evaluation) return null
 
   return normalizeWritingRecord({
@@ -547,7 +550,9 @@ export function parseStoredWritingRecord(value: unknown): WritingRecord | null {
     promptDetail: stored.promptDetail,
     imageUrl: stored.imageUrl,
     questionSource: stored.questionSource,
-    uploadedTaskId: stored.uploadedTaskId
+    uploadedTaskId: stored.uploadedTaskId,
+    studyPlanTaskId: stored.studyPlanTaskId,
+    submittedDraftId: stored.submittedDraftId
   })
 }
 
@@ -621,10 +626,11 @@ export async function migrateLegacyWritingRecordsToServer(userId: string) {
   return { migratedCount: uploaded.length, skipped: false }
 }
 
-async function saveWritingRecordToServer(userId: string, record: WritingRecord) {
+async function saveWritingRecordToServer(userId: string, record: WritingRecord, draftId?: string) {
   const data = await requestAccountApi<{ record?: WritingRecord }>('/api/user/writing-records', {
     method: 'POST',
     body: JSON.stringify({
+      draftId,
       record: {
         ...record,
         ownerUserId: userId
@@ -638,34 +644,39 @@ async function saveWritingRecordToServer(userId: string, record: WritingRecord) 
   return saved
 }
 
-export async function saveWritingRecord(userId: string, record: WritingRecord) {
+export async function saveWritingRecord(userId: string, record: WritingRecord, options?: { draftId?: string }) {
   if (typeof window === 'undefined') return
   const records = loadWritingRecords(userId).filter((item) => !sharesDedupKey(item, record))
-  const evaluation = normalizeEvaluation(record.evaluation) || record.evaluation
+  const evaluation = normalizeEvaluation(record.evaluation, record.taskType === 'mock') || record.evaluation
   const normalizedRecord = normalizeWritingRecord({
     ...record,
     ownerUserId: userId,
     evaluation
   })
-  window.localStorage.setItem(
-    userScopedStorageKey(WritingRecordsStorageKey, userId),
-    JSON.stringify([
-      {
-        ...normalizedRecord,
-        deviceId: normalizedRecord.deviceId || getLocalDeviceId(),
-        originalEssay: normalizedRecord.originalEssay || normalizedRecord.essay,
-        acceptedChanges: normalizedRecord.acceptedChanges || [],
-        annotationVersion: normalizedRecord.annotationVersion || evaluation.annotationVersion
-      },
-      ...records
-    ].slice(0, 100))
-  )
-  notifyWritingRecordsUpdated(userId)
+  try {
+    window.localStorage.setItem(
+      userScopedStorageKey(WritingRecordsStorageKey, userId),
+      JSON.stringify([
+        {
+          ...normalizedRecord,
+          deviceId: normalizedRecord.deviceId || getLocalDeviceId(),
+          originalEssay: normalizedRecord.originalEssay || normalizedRecord.essay,
+          acceptedChanges: normalizedRecord.acceptedChanges || [],
+          annotationVersion: normalizedRecord.annotationVersion || evaluation.annotationVersion
+        },
+        ...records
+      ].slice(0, 100))
+    )
+    notifyWritingRecordsUpdated(userId)
+
+  } catch { /* Browser storage can be unavailable while cloud writes remain available. */ }
 
   if (!canUseAccountApi()) return
-  const saved = await saveWritingRecordToServer(userId, normalizedRecord)
-  const current = loadWritingRecords(userId).filter((item) => !sharesDedupKey(item, saved))
-  replaceWritingRecords(userId, [saved, ...current])
+  const saved = await saveWritingRecordToServer(userId, normalizedRecord, options?.draftId)
+  try {
+    const current = loadWritingRecords(userId).filter((item) => !sharesDedupKey(item, saved))
+    replaceWritingRecords(userId, [saved, ...current])
+  } catch { /* The server already acknowledged the submission. */ }
   return saved
 }
 

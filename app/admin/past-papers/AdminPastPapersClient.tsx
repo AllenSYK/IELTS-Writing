@@ -134,7 +134,7 @@ export function AdminPastPapersClient() {
 
   return (
     <main className="admin-section" data-main-content tabIndex={-1}>
-      <AdminPageHeader eyebrow="PAST PAPERS" title="真题题库" description="管理 IELTS 真题、AI 分析和发布。"
+      <AdminPageHeader title="真题题库"
         actions={
           <div style={{ display: 'flex', gap: 8 }}>
             <button className="admin-secondary-button" type="button" onClick={() => setShowImport(true)}>导入机经</button>

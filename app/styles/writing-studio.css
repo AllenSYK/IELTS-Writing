@@ -77,7 +77,7 @@
   box-shadow: none;
 }
 
-:is(.sidebar, .sidebar-mobile-drawer, .app-header, .mode-page, .analytics-main, .history-main, .study-plan-page, .editor-toolbar) :is(a, button, summary):focus-visible {
+:is(.sidebar, .sidebar-mobile-drawer, .app-header, .mode-page, .analytics-main, .history-main, .study-plan-page, .studio-settings, .editor-toolbar) :is(a, button, summary):focus-visible {
   outline: 2px solid var(--studio-action);
   outline-offset: 2px;
 }
@@ -142,7 +142,7 @@
 .mode-main .practice-secondary-links .draft-entry-icon { border-radius: var(--studio-control-radius); background: var(--studio-tint); color: var(--studio-action); }
 .mode-main .practice-secondary-links .draft-entry-button:hover { background: var(--studio-tint); transform: none; }
 
-.app-shell :is(.prompt-choice-panel, .practice-focus-banner, .history-card, .history-filters, .analytics-card, .target-analytics-card, .analytics-main .chart-card, .analytics-main .plan-card, .study-plan-page .ui-glass, .studio-question-bank .ui-glass, .analytics-empty-state, .error-pattern-card) {
+.app-shell :is(.prompt-choice-panel, .practice-focus-banner, .history-card, .history-filters, .analytics-card, .target-analytics-card, .analytics-main .chart-card, .analytics-main .plan-card, .study-plan-page .ui-glass, .studio-question-bank .ui-glass, .studio-settings .settings-privacy-panel, .analytics-empty-state, .error-pattern-card) {
   border: 1px solid var(--studio-line);
   border-radius: var(--studio-panel-radius);
   background: var(--studio-paper);
@@ -151,14 +151,14 @@
   -webkit-backdrop-filter: none;
 }
 
-.app-shell :is(.mode-page, .history-main, .analytics-main, .study-plan-page, .studio-question-bank) :is(.ui-primary-button, .primary-button) {
+.app-shell :is(.mode-page, .history-main, .analytics-main, .study-plan-page, .studio-question-bank, .studio-settings) :is(.ui-primary-button, .primary-button) {
   background: var(--studio-action);
   border-radius: var(--studio-control-radius);
 }
-.app-shell :is(.mode-page, .history-main, .analytics-main, .study-plan-page, .studio-question-bank) :is(.ui-primary-button, .primary-button):hover:not(:disabled) {
+.app-shell :is(.mode-page, .history-main, .analytics-main, .study-plan-page, .studio-question-bank, .studio-settings) :is(.ui-primary-button, .primary-button):hover:not(:disabled) {
   background: var(--studio-action-hover);
 }
-.app-shell :is(.mode-page, .history-main, .analytics-main, .study-plan-page, .studio-question-bank) :is(.ui-primary-button, .primary-button):disabled {
+.app-shell :is(.mode-page, .history-main, .analytics-main, .study-plan-page, .studio-question-bank, .studio-settings) :is(.ui-primary-button, .primary-button):disabled {
   background: var(--studio-canvas);
   color: var(--studio-muted);
 }
@@ -190,6 +190,13 @@
 .analytics-main .error-bar .bar-fill { background: var(--studio-action); }
 .analytics-main .error-bar-count { font-variant-numeric: tabular-nums; }
 
+.studio-settings { display: grid; gap: 20px; }
+.studio-settings .settings-privacy-panel { display: grid; gap: 12px; padding: clamp(20px, 4vw, 36px); }
+.studio-settings .settings-privacy-panel > :is(h3, p) { margin: 0; }
+.studio-settings .settings-privacy-panel > p { max-width: 68ch; }
+.studio-settings .settings-data-delete { color: var(--studio-error); }
+.studio-settings .settings-data-delete:hover { background: var(--studio-error-tint); }
+.studio-settings .settings-data-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
 
 .exam-topbar {
   background: var(--studio-paper);
@@ -282,7 +289,7 @@
   :root { --studio-action: LinkText; }
 }
 
-:is(.mode-main, .history-main, .studio-question-bank, .study-plan-page, .analytics-main, .membership-page) .studio-page-heading > h2 {
+:is(.mode-main, .history-main, .studio-question-bank, .study-plan-page, .analytics-main, .studio-settings, .membership-page) .studio-page-heading > h2 {
   color: var(--studio-ink);
   font-size: 1.6rem;
   line-height: 1.3;
@@ -295,14 +302,7 @@
 .studio-question-bank .page-section-header > div { min-width: 0; }
 
 .analytics-main .analytics-refresh-status { margin: 0; color: var(--studio-muted); font-size: .875rem; }
-.analytics-main .line-chart {
-  display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr);
-  gap: .75rem;
-  height: clamp(156px, 19vw, 225px);
-}
-.analytics-main .chart-axis { position: relative; inset: auto; display: block; font-variant-numeric: tabular-nums; }
-.analytics-main .chart-axis span { position: absolute; inset-inline-end: 0; transform: translateY(-50%); }
+.analytics-main .line-chart { height: clamp(156px, 19vw, 225px); }
 .analytics-main .trend-plot { min-width: 0; position: relative; display: block; }
 .analytics-main .trend-plot .chart-point {
   position: absolute;
@@ -316,6 +316,9 @@
 .analytics-main .trend-ticks { margin-inline-start: 2.75rem; }
 .analytics-main .trend-note details { margin-top: 8px; }
 
+.studio-settings .settings-privacy-panel ul { padding-inline-start: 22px; margin-block: 0; line-height: 1.75; }
+.studio-settings .settings-privacy-panel > p:empty { display: none; }
+.membership-page > .studio-page-heading { margin-bottom: 16px; }
 .essay-review-page { color: var(--studio-ink); }
 .essay-review-page .essay-review-card { border-color: var(--studio-line); border-radius: var(--studio-panel-radius); background: var(--studio-paper); }
 .app-route-root.is-full-screen:has(.essay-review-page) { background: var(--studio-canvas); }
@@ -332,6 +335,7 @@
 
 @media (max-width: 760px) {
   .studio-question-bank .page-section-header { flex-wrap: wrap; }
+  .membership-page > .studio-page-heading { margin-bottom: 12px; }
 }
 
 .analytics-main .goal-progress-track > span { background: var(--studio-action); }

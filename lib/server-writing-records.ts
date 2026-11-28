@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
+  SubmittedWritingRecordFilter,
   WritingRecordSelect,
   writingRecordFromRow
 } from '@/lib/writing-record-persistence'
@@ -14,6 +15,8 @@ export async function loadFullWritingRecordsForUser(
     .from('writing_records')
     .select(WritingRecordSelect)
     .eq('user_id', userId)
+    .or(SubmittedWritingRecordFilter)
+    .in('processing_status', ['complete', 'partial'])
     .order('submitted_at', { ascending: false })
     .limit(limit)
 

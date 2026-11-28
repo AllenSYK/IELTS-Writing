@@ -255,21 +255,7 @@ button.admin-user-card {
   gap: 10px;
 }
 
-.admin-topbar-title span,
 .admin-topbar-title strong {
-  display: block;
-}
-
-.admin-topbar-title span {
-  color: var(--on-surface-variant);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.admin-topbar-title strong {
-  margin-top: 2px;
   color: var(--primary);
   font-size: 19px;
 }
@@ -354,7 +340,6 @@ button.admin-user-card {
 }
 
 .admin-page-header {
-  min-height: 92px;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -375,21 +360,11 @@ button.admin-user-card {
   letter-spacing: -0.025em;
 }
 
-.admin-page-header > div > p:not(.admin-eyebrow) {
+.admin-page-header > div > p {
   margin: 9px 0 0;
   color: var(--on-surface-variant);
   font-size: 15px;
   line-height: 1.6;
-}
-
-.admin-eyebrow {
-  margin: 0 0 7px;
-  color: var(--primary);
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
 }
 
 .admin-page-actions {
@@ -1040,6 +1015,79 @@ button.admin-user-card {
 .admin-membership-table :is(th, td):is(:first-child, :last-child) {
   position: static;
   box-shadow: none;
+}
+
+.admin-essay-review-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+
+.admin-essay-review-search .admin-field {
+  flex: 1 1 18rem;
+  max-inline-size: 32rem;
+}
+
+.admin-essay-review-help {
+  margin: 8px 0 16px;
+  color: var(--on-surface-variant);
+  font-size: 12px;
+}
+
+.admin-essay-review-table-wrap {
+  max-block-size: min(32rem, 65vh);
+  overscroll-behavior: contain;
+}
+
+.admin-essay-review-table-wrap:focus-visible {
+  outline: 2px solid var(--on-surface-variant);
+  outline-offset: 2px;
+}
+
+.admin-essay-review-table {
+  min-inline-size: 39rem;
+}
+
+.admin-essay-review-table thead th {
+  inset-block-start: 0;
+  z-index: 2;
+}
+
+.admin-essay-review-table th:first-child {
+  inset-inline-start: 0;
+  max-inline-size: 11rem;
+}
+
+.admin-essay-review-table thead th:first-child {
+  z-index: 3;
+}
+
+.admin-essay-review-table tbody th {
+  inset-block-start: auto;
+  z-index: 1;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.admin-essay-review-table :is(th, td):last-child {
+  inset-inline-end: auto;
+  box-shadow: none;
+}
+
+.admin-essay-review-table td:last-child {
+  position: static;
+  background: transparent;
+}
+
+.admin-essay-review-table td small {
+  display: block;
+  margin-block-start: 4px;
+}
+
+.admin-essay-review-table .admin-status + .admin-status {
+  margin-inline-start: 4px;
 }
 
 .admin-table code,
@@ -2180,10 +2228,6 @@ button.admin-user-card {
     grid-row: 2;
     width: 100%;
     max-width: none;
-  }
-
-  .admin-topbar-title > div span {
-    display: none;
   }
 
   .admin-topbar-actions > .admin-icon-button {

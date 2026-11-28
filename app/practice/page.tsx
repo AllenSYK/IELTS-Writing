@@ -65,8 +65,7 @@ export default async function PracticePage({
               <MaterialIcon name={focusLabels[focus].icon} size={24} />
             </span>
             <div>
-              <span className="ui-label">推荐练习重点</span>
-              <h2 className="ui-title-md">{focusLabels[focus].title}</h2>
+              <h2 className="ui-title-md">建议练习{focusLabels[focus].title}</h2>
               <p className="ui-body-md">{focusLabels[focus].description}</p>
             </div>
           </GlassPanel>

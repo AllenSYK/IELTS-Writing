@@ -48,6 +48,7 @@ const record = {
   }
 }
 
+const drafts = new Map()
 const records = new Map([[recordId, {
   id: recordId, user_id: actorId, original_essay: record.essay, evaluation: record.evaluation, record_data: record
 }]])
@@ -76,6 +77,14 @@ if (visual) {
   }
 }
 
+let submittedMock
+const readBody = async (request) => {
+  const chunks = []
+  for await (const chunk of request) chunks.push(chunk)
+  return JSON.parse(Buffer.concat(chunks))
+}
+let consents = []
+let deletionCount = 0
 const fixture = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://127.0.0.1')
   const headers = {
@@ -109,12 +118,21 @@ const fixture = createServer(async (request, response) => {
     }))
   )
   if (table === 'writing_records') {
+    if (request.method === 'POST') {
+      const body = await readBody(request)
+      records.set(body.id, body)
+      submittedMock = body.record_data
+      if (body.record_data.submittedDraftId) drafts.delete(body.record_data.submittedDraftId)
+      return row(body)
+    }
     const id = url.searchParams.get('id')?.slice(3)
-    return row(records.get(id))
+    const requestId = url.searchParams.get('request_id')?.slice(3)
+    return row(id ? records.get(id) : [...records.values()].find((item) => item.request_id === requestId && requestId))
   }
   if (table === 'user_agreements') return send([
     { agreement_type: 'privacy', agreement_version: '2026-11-03', accepted_at: '2026-11-03T00:00:00Z' }
   ])
+  if (table === 'privacy_consents') return send(consents)
   if (table === 'past_paper_questions') {
     const id = url.searchParams.get('id')
     return row(id === 'eq.kuwait-letter-fixture' ? {
@@ -150,7 +168,35 @@ const fixture = createServer(async (request, response) => {
       }
     })
   }
-
+  if (table === 'writing_drafts') {
+    const id = url.searchParams.get('id')?.slice(3)
+    return id ? row(drafts.get(id)) : send([...drafts.values()])
+  }
+  if (table === 'rpc/sync_writing_draft') {
+    const chunks = []
+    for await (const chunk of request) chunks.push(chunk)
+    const args = JSON.parse(Buffer.concat(chunks))
+    const timestamp = new Date().toISOString()
+    drafts.set(args.p_id, { id: args.p_id, task_type: args.p_task_type, draft_data: args.p_draft_data, created_at: timestamp, updated_at: timestamp })
+    return send({ updatedAt: timestamp })
+  }
+  if (table === 'rpc/change_learning_transfer_consent') {
+    const chunks = []
+    for await (const chunk of request) chunks.push(chunk)
+    const args = JSON.parse(Buffer.concat(chunks))
+    assert.equal(args.p_user_id, actorId)
+    consents = [{
+      consent_type: 'cross_border_transfer', policy_version: args.p_version,
+      consent_status: args.p_granted ? 'granted' : 'withdrawn',
+      withdrawn_at: args.p_granted ? null : new Date().toISOString()
+    }]
+    return send(null)
+  }
+  if (table === 'rpc/delete_user_learning_data') {
+    deletionCount += 1
+    drafts.clear()
+    return send(null)
+  }
   return send([])
 })
 
@@ -208,9 +254,67 @@ try {
     console.log('PASS compatibility routes and anonymous API access')
 
     const page = await testDevice()
-    await page.goto(frontend + '/practice')
-    await page.getByRole('heading', { name: '开始写作练习' }).waitFor()
-    assert.equal(await page.locator('.mode-grid .mode-card-trigger').count(), 3)
+    await page.goto(frontend + '/result?id=' + recordId)
+    const taskTabs = page.getByRole('tablist', { name: '模考任务切换' })
+    await taskTabs.getByRole('tab', { name: 'Task 1' }).waitFor()
+    await page.getByRole('tab', { name: '原文' }).click()
+    assert.equal(await page.locator('.original-essay-text').textContent(), task1Essay)
+    assert.equal(await page.locator('.result-score-value').textContent(), '5')
+    await taskTabs.getByRole('tab', { name: 'Task 2' }).click()
+    assert.equal(await page.locator('.original-essay-text').textContent(), task2Essay)
+    assert.equal(await page.locator('.result-score-value').textContent(), '7')
+    await page.getByRole('tab', { name: '批改标注' }).click()
+    assert.match(await page.locator('.result-document-content').textContent(), /Public transport/)
+    console.log('PASS independent mock scores, essays, and annotations')
+
+    await page.goto(frontend + '/write/task1?pastPaper=kuwait-letter-fixture')
+    const editor = page.getByRole('textbox', { name: 'task1 writing editor' })
+    await editor.waitFor()
+    await editor.fill('Dear Sam, this paragraph is the cross-device draft from a test account.')
+    const draftResponse = await page.waitForResponse((res) => res.request().method() === 'PUT' && res.url().endsWith('/api/user/writing-drafts'))
+    assert.equal(draftResponse.status(), 200)
+    const draftId = new URL(page.url()).searchParams.get('draft')
+    assert.ok(draftId)
+    const secondDevice = await testDevice()
+    await secondDevice.goto(frontend + '/write/task1?draft=' + draftId)
+    assert.match(await secondDevice.getByRole('textbox', { name: 'task1 writing editor' }).inputValue(), /cross-device draft/)
+    await secondDevice.context().close()
+    await page.goto(frontend + '/write/task1?pastPaper=missing')
+    await page.getByRole('heading', { name: '暂时无法加载题目' }).waitFor()
+    assert.match(page.url(), /pastPaper=missing/)
+    console.log('PASS General Training, cross-device draft recovery, and visible invalid-question state')
+
+    await page.goto(frontend + '/write/task1?studyPlanTaskId=adaptive-task')
+    await page.getByRole('textbox', { name: 'task1 writing editor' }).waitFor()
+    await page.getByText('不限时', { exact: true }).waitFor()
+    assert.match(await page.locator('main').textContent(), /You borrowed a camera/)
+    console.log('PASS adaptive question snapshot restores the assigned prompt with untimed practice')
+
+    const mockEssay1 = (task1Essay + ' ').repeat(16).trim()
+    const mockEssay2 = (task2Essay + ' ').repeat(29).trim()
+    const gradeRequests = []
+    await page.route('**/api/ai/evaluate', async (route) => {
+      const input = route.request().postDataJSON()
+      gradeRequests.push(input)
+      const grading = input.taskType === 'task1'
+        ? evaluation(5, 'taskAchievement', 'The table')
+        : evaluation(7, 'taskResponse', 'Public transport')
+      await route.fulfill({ json: grading })
+    })
+    await page.goto(frontend + '/write/mock?studyPlanTaskId=adaptive-mock')
+    await page.getByRole('textbox', { name: 'task1 writing editor' }).fill(mockEssay1)
+    await page.getByRole('tab', { name: 'Task 2', exact: true }).click()
+    await page.getByRole('textbox', { name: 'task2 writing editor' }).fill(mockEssay2)
+    const submissionDraftId = new URL(page.url()).searchParams.get('draft')
+    await page.getByRole('button', { name: '提交测试' }).click()
+    await page.waitForURL('**/result?id=*', { timeout: 30_000 })
+    await page.locator('.result-score-value').waitFor()
+    assert.deepEqual(gradeRequests.map(({ taskType, essay }) => [taskType, essay]), [['task1', mockEssay1], ['task2', mockEssay2]])
+    assert.equal(submittedMock.components.task1.essay, mockEssay1)
+    assert.equal(submittedMock.components.task2.essay, mockEssay2)
+    assert.ok(submissionDraftId)
+    assert.equal(drafts.has(submissionDraftId), false)
+    console.log('PASS complete mock submission, separate grading requests, persisted reports and draft cleanup')
 
     await page.goto(frontend + '/analytics')
     await page.getByRole('heading', { name: 'IELTS 分数趋势（最近 5 次）' }).waitFor()
@@ -218,15 +322,21 @@ try {
     const axis = await page.locator('.chart-axis').boundingBox()
     const chart = await page.locator('.line-chart svg').boundingBox()
     assert.ok(axis && chart && axis.x + axis.width < chart.x, 'the plot has its own area separate from the axis')
-    await page.getByText('查看逐次分数', { exact: true }).click()
-    assert.equal(await page.locator('.trend-note li:visible').count(), 5)
-    console.log('PASS practice entry points and analytics presentation against fixture records')
+    console.log('PASS analytics labels match the five fixture records and Y-axis does not overlap')
 
-    const response = await page.request.get(frontend + '/settings', { maxRedirects: 0 })
-    assert.equal(response.status(), 307)
-    assert.equal(response.headers().location, '/billing')
-    console.log('PASS production account settings redirect')
-
+    await page.goto(frontend + '/settings')
+    await page.getByRole('button', { name: '撤回跨境传输同意' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: '确认', exact: true }).click()
+    await page.getByText('已撤回跨境传输同意。', { exact: true }).waitFor()
+    await page.getByRole('button', { name: '删除全部学习记录' }).click()
+    const dialog = page.getByRole('dialog')
+    assert.equal(await dialog.getByRole('button', { name: '确认永久删除' }).isDisabled(), true)
+    await dialog.getByRole('textbox').fill('删除全部学习记录')
+    await dialog.getByRole('button', { name: '确认永久删除' }).click()
+    await page.getByText('云端学习记录和此设备上的学习缓存已清除。', { exact: true }).waitFor()
+    assert.equal(deletionCount, 1)
+    assert.equal(drafts.size, 0)
+    console.log('PASS signed-in consent withdrawal, typed confirmation, and deletion through the Next API')
   }
 } catch (error) {
   process.stderr.write(serverLog)

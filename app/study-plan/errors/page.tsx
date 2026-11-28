@@ -168,15 +168,12 @@ function ErrorNotebook({ userId, recordId, onClearScope }: { userId: string; rec
           <h2>写作错题本</h2>
           <p>按错误类型查找原句和解析，复习到期知识点。</p>
         </div>
-        <div className={styles.scope}>
-          <span className="ui-label">{recordId ? '本篇作文' : '全部作文'}</span>
-          {recordId && (
-            <>
-              <a href={`/result?id=${encodeURIComponent(recordId)}`}>{overview?.recordTitle || '查看本篇批改报告'}</a>
-              <button type="button" className="ui-secondary-button" onClick={onClearScope}>查看全部错题</button>
-            </>
-          )}
-        </div>
+        {recordId ? (
+          <div className={styles.scope}>
+            <a href={`/result?id=${encodeURIComponent(recordId)}`}>{overview?.recordTitle || '查看本篇批改报告'}</a>
+            <button type="button" className="ui-secondary-button" onClick={onClearScope}>查看全部错题</button>
+          </div>
+        ) : null}
         <div className={styles.stats}>
           {overview && (
             <dl aria-label={recordId ? '本篇作文统计' : '全部作文统计'}>

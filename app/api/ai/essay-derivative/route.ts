@@ -1,3 +1,4 @@
+import { getLearningTransferRestriction } from '@/lib/privacy-consents-server'
 import { z } from 'zod'
 import { json } from '@/lib/http'
 import { generateEssayDerivative } from '@/lib/ielts-derivatives'
@@ -11,7 +12,8 @@ import {
 
 const RequestSchema = z.object({
   recordId: z.string().uuid(),
-  kind: z.enum(['revised', 'model'])
+  kind: z.enum(['revised', 'model']),
+  task: z.enum(['task1', 'task2']).optional()
 })
 
 export const maxDuration = 180
@@ -21,6 +23,9 @@ export async function POST(request: Request) {
   if (!check.ok) {
     return json({ success: false, message: '请先登录并激活账号' }, { status: check.status })
   }
+
+  const restriction = await getLearningTransferRestriction(check.user.id)
+  if (restriction) return restriction
 
   const parsed = RequestSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) {
@@ -40,10 +45,17 @@ export async function POST(request: Request) {
     return json({ success: false, message: '未找到对应写作记录' }, { status: 404 })
   }
 
+  const task = parsed.data.task
+  const component = task && record.taskType === 'mock' ? record.components?.[task] : undefined
+  const source = record.taskType === 'mock'
+    ? component?.evaluation && { ...record, ...component, evaluation: component.evaluation }
+    : record
+  if (!source) return json({ success: false, message: '该任务暂无独立批改报告。' }, { status: 409 })
+
   try {
-    const generated = await generateEssayDerivative(record, parsed.data.kind)
+    const generated = await generateEssayDerivative(source, parsed.data.kind)
     const evaluation = {
-      ...record.evaluation,
+      ...source.evaluation,
       ...(parsed.data.kind === 'revised'
         ? {
             improvedEssay: generated.text,
@@ -55,7 +67,9 @@ export async function POST(request: Request) {
       provider: generated.provider,
       model: generated.model
     }
-    const updated = { ...record, evaluation }
+    const updated = task && component
+      ? { ...record, components: { ...record.components, [task]: { ...component, evaluation } } }
+      : { ...record, evaluation }
     const prepared = prepareWritingRecordForServer(check.user.id, updated)
     const { error: updateError } = await supabase
       .from('writing_records')

@@ -8,6 +8,7 @@ import {
   FileText,
   LayoutDashboard,
   MessageSquareText,
+  ReceiptText,
   Settings,
   UsersRound,
   X
@@ -28,6 +29,7 @@ const navigation = [
     label: '业务管理',
     items: [
       { href: '/admin/memberships', label: 'Stripe 会员管理', icon: CreditCard },
+      { href: '/admin/essay-reviews', label: '单次作文批改订单', icon: ReceiptText },
       { href: '/admin/users', label: '用户管理', icon: UsersRound },
       { href: '/admin/past-papers', label: '真题题库', icon: FileText },
       { href: '/admin/feedback', label: '用户反馈', icon: MessageSquareText }

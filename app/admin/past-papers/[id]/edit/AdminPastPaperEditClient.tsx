@@ -203,7 +203,6 @@ export function AdminPastPaperEditClient({ questionId }: { questionId: string })
   return (
     <main className="admin-section" data-main-content tabIndex={-1}>
       <AdminPageHeader
-        eyebrow="EDIT QUESTION"
         title="编辑题目"
         description={`ID: ${question.id}`}
         actions={

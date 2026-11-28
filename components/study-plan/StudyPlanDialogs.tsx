@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { GlassPanel, MaterialIcon } from '@/components/app-ui'
 import { useToast } from '@/components/interaction-system'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
+import { studyPlanWindow } from '@/lib/study-plan-window'
 import { addDaysToDateKey, getDateKeyInTimeZone } from '@/lib/date-utils'
 import type {
   StudyPlan,
@@ -113,7 +114,7 @@ export function CreatePlanWizard({ profile, diagnosis, onGenerate, onClose }: {
   const [submitting, setSubmitting] = useState(false)
   const [form, setForm] = useState({
     overallTarget: profile?.overallTarget ?? 6.5,
-    examDate: profile?.examDate ?? '',
+    examDate: studyPlanWindow(getDateKeyInTimeZone(new Date(), profile?.timezone), profile?.examDate).examDate ?? '',
     sessionsPerWeek: profile?.sessionsPerWeek ?? 4,
     preferredDays: profile?.preferredDays ?? [],
     task1Target: profile?.task1Target ?? profile?.overallTarget ?? 6.5,
@@ -250,7 +251,7 @@ export function ReplanSetupDialog({ profile, diagnosis, planId, onGenerate, onCa
   const [submitting, setSubmitting] = useState(false)
   const [form, setForm] = useState({
     overallTarget: profile?.overallTarget ?? 6.5,
-    examDate: profile?.examDate ?? '',
+    examDate: studyPlanWindow(getDateKeyInTimeZone(new Date(), profile?.timezone), profile?.examDate).examDate ?? '',
     sessionsPerWeek: profile?.sessionsPerWeek ?? 4,
     preferredDays: profile?.preferredDays ?? [],
     task1Target: profile?.task1Target ?? profile?.overallTarget ?? 6.5,
@@ -670,7 +671,7 @@ export function TaskDetailDialog({ task, onClose, onMutate }: {
         {task.focusCriteria.length > 0 && (
           <div>
             <span className="ui-label">重点：</span>
-            <span className="ui-body-md">{task.focusCriteria.map((c) => studyPlanCriterionLabel(c)).join('、')}</span>
+            <span className="ui-body-md">{task.focusCriteria.map(studyPlanCriterionLabel).join('、')}</span>
           </div>
         )}
         {isAi && task.fallbackReason && (
@@ -727,19 +728,28 @@ export function PlanOverview({ plan, profile, onRefreshAnalysis, isAnalysisRefre
   analysisRefreshProgress: number
 }) {
   const today = getDateKeyInTimeZone(new Date(), profile?.timezone)
-  const examDatePassed = Boolean(profile?.examDate && profile.examDate < today)
+  const examDate = plan.goalsSnapshot?.examDate
+  const examDatePassed = Boolean(examDate && examDate < today)
   const planEnded = Boolean(plan.periodEnd && plan.periodEnd < today)
-  const examDays = profile?.examDate ? Math.max(0, Math.round((Date.parse(profile.examDate) - Date.parse(today)) / 86400000)) : null
+  const examDays = examDate ? Math.max(0, Math.round((Date.parse(examDate) - Date.parse(today)) / 86400000)) : null
   const tasks = plan.tasks ?? []
   const weekEnd = addDaysToDateKey(today, 6)
   const weekTasks = tasks.filter(t => t.scheduledDate >= today && t.scheduledDate <= weekEnd
     && t.status !== 'rescheduled' && t.status !== 'skipped')
   const minutes = weekTasks.reduce((sum, task) => sum + task.estimatedMinutes, 0)
-  const sources = weekTasks.reduce((total, task) => ({
-    bank: total.bank + (task.assignedSourceCounts?.bank ?? 0),
-    ai: total.ai + (task.assignedSourceCounts?.ai ?? 0),
-    unavailable: total.unavailable + (task.assignedSourceCounts?.unavailable ?? 0)
-  }), { bank: 0, ai: 0, unavailable: 0 })
+  const sources = weekTasks.reduce((total, task) => {
+    const assigned = task.assignedSourceCounts
+    if (assigned && assigned.bank + assigned.ai + assigned.unavailable > 0) {
+      return { bank: total.bank + assigned.bank, ai: total.ai + assigned.ai, unavailable: total.unavailable + assigned.unavailable }
+    }
+    if (!isWritableTaskType(task.taskType)) return total
+    const ids = task.questionId?.split('+') ?? []
+    if (!ids.length || (task.taskType === 'full_test' && ids.length !== 2)) {
+      return { ...total, unavailable: total.unavailable + (task.taskType === 'full_test' ? 2 : 1) }
+    }
+    const ai = ids.filter((id) => id.startsWith('AI-T') || (ids.length === 1 && task.questionSource === 'ai_generated')).length
+    return { bank: total.bank + ids.length - ai, ai: total.ai + ai, unavailable: total.unavailable }
+  }, { bank: 0, ai: 0, unavailable: 0 })
   const completedThisWeek = weekTasks.filter((t) => t.status === 'completed').length
   const completionRate = weekTasks.length > 0 ? Math.round((completedThisWeek / weekTasks.length) * 100) : 0
   const phase = plan.currentPhase ? PlanPhaseLabels[plan.currentPhase] ?? plan.currentPhase : null
@@ -798,12 +808,12 @@ export function PlanOverview({ plan, profile, onRefreshAnalysis, isAnalysisRefre
           </>
         )}
         <OverviewItem icon="flag" label="目标分数" value={String(plan.goalsSnapshot?.overallTarget ?? '—')} />
-        <OverviewItem icon="trending_up" label="当前估计 / 目标" value={`${plan.diagnosis?.currentAverage?.toFixed(1) ?? snapshotScores?.overall?.toFixed(1) ?? '待诊断'} / ${plan.goalsSnapshot?.overallTarget ?? '—'}`} />
+        <OverviewItem icon="trending_up" label="近期批改均分 / 目标" value={`${plan.diagnosis?.currentAverage?.toFixed(1) ?? snapshotScores?.overall?.toFixed(1) ?? '待诊断'} / ${plan.goalsSnapshot?.overallTarget ?? '—'}`} />
         <OverviewItem icon="bar_chart" label="Task 1 估计 / 目标" value={`${plan.diagnosis?.task1Average?.toFixed(1) ?? '待诊断'} / ${plan.goalsSnapshot?.task1Target ?? plan.goalsSnapshot?.overallTarget ?? '—'}`} />
         <OverviewItem icon="article" label="Task 2 估计 / 目标" value={`${plan.diagnosis?.task2Average?.toFixed(1) ?? '待诊断'} / ${plan.goalsSnapshot?.task2Target ?? plan.goalsSnapshot?.overallTarget ?? '—'}`} />
         <OverviewItem icon="schedule" label="未来七天训练" value={`${minutes} 分钟`} />
-        {plan.adaptiveThrough && <OverviewItem icon="menu_book" label="实际题目来源" value={`题库 ${sources.bank} / AI ${sources.ai}${sources.unavailable ? ` · 缺题 ${sources.unavailable}` : ''}`} />}
-        <OverviewItem icon="event" label="考试日期" value={profile?.examDate ? new Date(profile.examDate).toLocaleDateString('zh-CN') : '未设置'} />
+        {weekTasks.length > 0 && <OverviewItem icon="menu_book" label="实际题目来源" value={`题库 ${sources.bank} / AI ${sources.ai}${sources.unavailable ? ` · 缺题 ${sources.unavailable}` : ''}`} />}
+        <OverviewItem icon="event" label="考试日期" value={examDate ? new Date(examDate + 'T00:00:00').toLocaleDateString('zh-CN') : '滚动训练'} />
         <OverviewItem icon="schedule" label="剩余天数" value={examDatePassed ? '考试日期已过期' : examDays !== null ? `${examDays} 天` : '—'} />
         {totalWeeks && <OverviewItem icon="date_range" label="计划周期" value={`${totalWeeks} 周`} />}
         {phase && <OverviewItem icon="route" label="当前阶段" value={examDatePassed || planEnded ? '计划已结束' : phase} />}

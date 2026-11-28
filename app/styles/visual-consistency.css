@@ -10,9 +10,8 @@
   -webkit-backdrop-filter: none;
 }
 .membership-page .membership-details-grid { gap: 20px; }
-.membership-page :is(.membership-identity p, .membership-status-facts dt, .membership-status-footer p, .membership-small-label, .membership-account-settings .account-average-note, .membership-records-header p, .membership-invoice-empty p, .membership-footer, .membership-purchase-security) { font-size: 13px; line-height: 1.8; color: #5f6b7a; }
-.membership-page :is(.membership-plan-description, .membership-plan-details, .membership-plan-consent) { font-size: 13px; line-height: 1.85; }
-.membership-page .membership-status-body p { font-size: 15px; }
+.membership-page :is(.membership-identity p, .membership-status-facts dt, .membership-status-footer p, .membership-account-settings .account-average-note, .membership-records-header p, .membership-invoice-empty p, .membership-footer, .membership-purchase-security) { font-size: 13px; line-height: 1.8; color: #5f6b7a; }
+.membership-page :is(.membership-plan-details, .membership-plan-consent) { font-size: 13px; line-height: 1.85; }
 .membership-page .membership-plan { border-radius: 14px; }
 
 :is(.app-shell, .auth-page, .standalone-document, .centered-dialog) :is(.ui-primary-button, .primary-button, .ui-secondary-button, .glass-button) {
@@ -32,7 +31,6 @@
 .centered-dialog :is(.settings-logout-confirm, .settings-logout-button) { border-radius: 10px; box-shadow: none; }
 
 .membership-trial-section { padding: 24px; }
-.membership-trial-section > header { margin-bottom: 18px; }
 .membership-trial-choice { padding: 20px; border-radius: 14px; background: #fff; }
 .membership-trial-choice.is-extended { background: #f7faff; border-color: #d4e0f0; }
 .membership-trial-icon { width: 32px; height: 32px; border-radius: 9px; margin-bottom: 10px; }

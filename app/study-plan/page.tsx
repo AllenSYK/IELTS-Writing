@@ -720,7 +720,8 @@ export default function StudyPlanPage() {
   const handleRetry = useCallback(async () => {
     if (!state.activeJob?.id) return
     try {
-      await fetch(`/api/study-plan/generation-jobs/${state.activeJob.id}/retry`, { method: 'POST' })
+      const response = await fetch(`/api/study-plan/generation-jobs/${state.activeJob.id}/retry`, { method: 'POST' })
+      if (!response.ok) throw new Error((await response.json().catch(() => null))?.message || '学习规划重试失败。')
       const retriedJob: GenerationJob = {
         ...state.activeJob,
         status: 'queued',
@@ -730,8 +731,8 @@ export default function StudyPlanPage() {
       }
       dispatch({ type: 'JOB_PROGRESS', job: retriedJob })
       try { localStorage.setItem('activeStudyPlanJobId', state.activeJob.id) } catch {}
-    } catch {
-      pushToast({ kind: 'error', title: '重试失败' })
+    } catch (error) {
+      pushToast({ kind: 'error', title: '重试失败', message: error instanceof Error ? error.message : undefined })
     }
   }, [state.activeJob, pushToast])
 
@@ -832,7 +833,7 @@ export default function StudyPlanPage() {
   const isLoadingPlan = state.viewMode === 'loading-plan'
   const showJobFailedBanner = isJobFailed(state.activeJob) && plan
   const today = getDateKeyInTimeZone(new Date(), profile?.timezone)
-  const examDatePassed = Boolean(profile?.examDate && profile.examDate < today)
+  const examDatePassed = Boolean(plan?.goalsSnapshot?.examDate && plan.goalsSnapshot.examDate < today)
   const planEnded = Boolean(plan?.periodEnd && plan.periodEnd < today)
 
   return (

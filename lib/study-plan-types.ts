@@ -322,16 +322,17 @@ export const CriterionLabels: Record<string, string> = {
   grammaticalRangeAccuracy: 'Grammar'
 }
 
-export const ShortCriterionLabels: Record<string, string> = {
-  taskAchievement: 'TA',
-  taskResponse: 'TR',
-  coherenceCohesion: 'CC',
-  lexicalResource: 'LR',
-  grammaticalRangeAccuracy: 'GRA'
+const ChineseCriterionLabels: Record<string, string> = {
+  taskAchievement: '任务完成度',
+  taskResponse: '任务回应',
+  coherenceCohesion: '连贯与衔接',
+  lexicalResource: '词汇资源',
+  grammaticalRangeAccuracy: '语法多样性与准确性'
 }
 
 export function studyPlanCriterionLabel(value: string) {
-  return ShortCriterionLabels[normalizeCriterion(value) ?? value] ?? value
+  const key = normalizeCriterion(value)
+  return key ? ChineseCriterionLabels[key] : value
 }
 
 export function isWritableTaskType(taskType: StudyPlanTaskType): boolean {

@@ -7,7 +7,8 @@ import { Sidebar } from './Sidebar'
 import { StandaloneNavigation } from './StandaloneNavigation'
 
 const routeMeta: Array<{ match: (pathname: string) => boolean; title: string }> = [
-  { match: (pathname) => ['/dashboard', '/billing', '/settings'].includes(pathname), title: '会员中心' },
+  { match: (pathname) => pathname === '/settings', title: '账号设置' },
+  { match: (pathname) => ['/dashboard', '/billing'].includes(pathname), title: '会员中心' },
   { match: (pathname) => pathname.startsWith('/study-plan/errors'), title: '错题本' },
   { match: (pathname) => pathname.startsWith('/study-plan'), title: '学习规划' },
   { match: (pathname) => pathname === '/practice', title: '写作练习' },

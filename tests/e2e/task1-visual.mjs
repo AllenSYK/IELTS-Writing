@@ -41,10 +41,11 @@ const pageReady = {
   '/ielts/past-papers': '.studio-question-bank, .analytics-main:has(.filter-select), .analytics-main:has(.empty-state)',
   '/study-plan': '.study-plan-header, .study-plan-page h2',
   '/study-plan/errors': '[aria-label="错题列表"]',
+  '/settings': '.result-main button',
   '/billing': '#membership-status-title'
 }
 const publicRoutes = ['/', '/login', '/register', '/forgot-password', '/pricing', '/pricing/essay-review', '/resources', '/terms', '/privacy', '/admin/login']
-const learningRoutes = ['/practice', '/support', '/ielts/past-papers', '/study-plan', '/study-plan/errors', '/history', '/analytics', '/billing']
+const learningRoutes = ['/practice', '/support', '/ielts/past-papers', '/study-plan', '/study-plan/errors', '/history', '/analytics', '/billing', '/settings']
 
 export async function captureUi({ browser, frontend, testDevice, recordId, directory, visualQuestions }) {
   await mkdir(directory, { recursive: true })

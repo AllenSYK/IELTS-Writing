@@ -1,3 +1,5 @@
+import { getLearningTransferRestriction } from '@/lib/privacy-consents-server'
+import { studyPlanWindow } from '@/lib/study-plan-window'
 import { createHash, randomUUID } from 'node:crypto'
 import { addDaysToDateKey, getDateKeyInTimeZone } from '@/lib/date-utils'
 import type { createSupabaseServiceRoleClient } from '@/lib/supabase/server'
@@ -43,7 +45,7 @@ export async function refreshRollingPlan(service: Service, userId: string, trigg
   ])
   if (plan.error || profile.error) throw new Error('STUDY_PLAN_ROLLING_LOAD_FAILED')
   const current = plan.data
-  if (!current?.adaptive_through) return false
+  if (!current?.adaptive_through || await getLearningTransferRestriction(userId)) return false
   const { preferences, goals } = plannerConfig(profile.data, {
     ...(current.preferences_snapshot as Record<string, unknown>), ...(current.goals_snapshot as Record<string, unknown>), ...settings
   }, false)
@@ -51,7 +53,9 @@ export async function refreshRollingPlan(service: Service, userId: string, trigg
   const today = getDateKeyInTimeZone(now, preferences.timezone)
   const calendarLimit = addDaysToDateKey(today, 6)
   const storedGoals = current.goals_snapshot as { examDate?: string }
-  const periodEnd = goals.examDate ?? (storedGoals?.examDate ? addDaysToDateKey(today, 27) : current.period_end)
+  const planWindow = studyPlanWindow(today, goals.examDate)
+  goals.examDate = planWindow.examDate
+  const periodEnd = goals.examDate ? planWindow.periodEnd : storedGoals?.examDate ? planWindow.periodEnd : current.period_end
   const through = calendarLimit < periodEnd ? calendarLimit : periodEnd
   const settingsChanged = JSON.stringify(preferences) !== JSON.stringify(plannerConfig(null, current.preferences_snapshot as Record<string, unknown>, true).preferences)
     || goals.overallTarget !== (current.goals_snapshot as typeof goals)?.overallTarget
@@ -136,6 +140,7 @@ export async function refreshRollingPlan(service: Service, userId: string, trigg
       : trigger === 'skip' || newSkip ? '已根据近期跳过原因检查后续训练负荷。'
       : evidenceChanged ? '新批改改变了近期能力画像，已更新后续训练。'
       : start <= through ? '已补充未来一周的训练。' : '已更新能力画像，现有训练安排适用。'
+    if (await getLearningTransferRestriction(userId)) return false
     const result = await service.rpc('commit_adaptive_study_plan', {
       p_plan_id: current.id, p_user_id: userId, p_lease: lease, p_key: eventKey, p_start: start, p_through: through,
       p_period_end: periodEnd, p_diagnosis: diagnosis, p_preferences: preferences, p_goals: goals, p_reason: reason, p_tasks: tasks

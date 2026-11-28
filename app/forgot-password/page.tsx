@@ -378,8 +378,7 @@ export default function ForgotPasswordPage() {
         {step === 'email' ? (
           <>
             <header className="auth-copy">
-              <p className="auth-kicker">找回密码</p>
-              <h1>验证你的邮箱</h1>
+              <h1>找回密码</h1>
               <p>输入注册邮箱，我们会发送六位验证码。</p>
             </header>
 
@@ -425,9 +424,8 @@ export default function ForgotPasswordPage() {
         {step === 'code' ? (
           <>
             <header className="auth-copy">
-              <p className="auth-kicker">输入验证码</p>
-              <h1>验证码已发送</h1>
-              <p>请输入发送至 <strong>{maskedEmail}</strong> 的六位验证码。</p>
+              <h1>输入 6 位验证码</h1>
+              <p>验证码已发送至 <strong>{maskedEmail}</strong></p>
             </header>
 
             <form className="auth-form auth-form-modern" onSubmit={handleCodeSubmit}>
@@ -490,9 +488,7 @@ export default function ForgotPasswordPage() {
         {step === 'password' ? (
           <>
             <header className="auth-copy">
-              <p className="auth-kicker">设置新密码</p>
-              <h1>邮箱验证成功</h1>
-              <p>请输入并确认你的新密码。</p>
+              <h1>设置新密码</h1>
             </header>
 
             <form className="auth-form auth-form-modern" onSubmit={handlePasswordSubmit}>
@@ -559,7 +555,6 @@ export default function ForgotPasswordPage() {
         {step === 'success' ? (
           <div ref={successRef} className="auth-success-state" role="status" tabIndex={-1}>
             <span className="auth-success-orb"><CheckCircle2 size={34} aria-hidden="true" /></span>
-            <p className="auth-kicker">密码修改成功</p>
             <h1>密码修改成功</h1>
             <p>请使用新密码重新登录。</p>
             <p className="auth-field-hint">正在前往登录页…</p>

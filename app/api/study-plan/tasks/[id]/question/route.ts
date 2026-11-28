@@ -1,7 +1,9 @@
+import { getLearningTransferRestriction } from '@/lib/privacy-consents-server'
 import type { QuestionAssignments } from '@/lib/study-plan/question-allocation'
 import { json } from '@/lib/http'
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/server'
 import { requireActiveWebLicense } from '@/lib/web-license/auth'
+import { writingQuestionFromPastPaper } from '@/lib/past-paper-practice'
 import { pastPaperPracticeReadiness } from '@/lib/past-paper-readiness'
 import { isBankedAiWritingQuestionId, loadIssuedAiWritingQuestions } from '@/lib/ai-writing-question-bank'
 
@@ -28,6 +30,9 @@ export async function POST(
   if (!check.ok) return json({ success: false, message: check.message }, { status: check.status })
 
   const { id } = await params
+  const restriction = await getLearningTransferRestriction(check.user.id)
+  if (restriction) return restriction
+
   const service = createSupabaseServiceRoleClient()
   const { data: task, error: taskError } = await service
     .from('study_plan_tasks')
@@ -57,11 +62,40 @@ export async function POST(
     }
     return json({
       success: true,
-      assignedQuestion: task.task_type === 'task1' ? assigned.task1?.question : assigned.task2?.question,
-      mockQuestions: task.task_type === 'full_test'
-        ? { task1: assigned.task1?.question, task2: assigned.task2?.question } : undefined,
+      aiQuestions: { task1: assigned.task1?.question, task2: assigned.task2?.question },
       timed: (task.training_reason as { timed?: boolean } | null)?.timed !== false
     })
+  }
+
+  if (task.task_type === 'full_test') {
+    const ids = (task.question_id as string | null)?.split('+') ?? []
+    if (ids.length !== 2) return json({
+      success: false,
+      code: 'STUDY_PLAN_FULL_TEST_QUESTION_PAIR_INCOMPLETE',
+      message: '这份旧模考任务只保存了部分题目，请重新生成学习规划。'
+    }, { status: 409 })
+
+    const aiIds = ids.filter(isBankedAiWritingQuestionId)
+    const bankIds = ids.filter((questionId) => !isBankedAiWritingQuestionId(questionId))
+    try {
+      const [issued, bank] = await Promise.all([
+        aiIds.length ? loadIssuedAiWritingQuestions(service, check.user.id, aiIds) : new Map(),
+        bankIds.length ? service.from('past_paper_questions').select(questionFields)
+          .in('id', bankIds).eq('status', 'published').eq('is_visible', true) : { data: [], error: null }
+      ])
+      if (bank.error) throw bank.error
+      const questions = [...issued.values(), ...(bank.data ?? []).map((question) => writingQuestionFromPastPaper({
+        id: question.id, taskType: question.task_type, title: question.title, questionText: question.question_text,
+        task1VisualTypes: question.task1_visual_types, task1VisualData: question.task1_visual_data,
+        task2QuestionType: question.task2_question_type
+      }))]
+      const task1 = questions.find((question) => question.taskType === 'task1')
+      const task2 = questions.find((question) => question.taskType === 'task2')
+      if (task1 && task2) return json({ success: true, aiQuestions: { task1, task2 } })
+      return json({ success: false, message: '模考题目已变更，请重新生成学习规划。' }, { status: 409 })
+    } catch {
+      return json({ success: false, message: '模考题组暂时无法读取，请稍后重试。' }, { status: 503 })
+    }
   }
 
   if (task.question_source !== 'question_bank') {
@@ -97,14 +131,6 @@ export async function POST(
       task: taskInfo,
       question: null
     })
-  }
-
-  if (task.task_type === 'full_test') {
-    return json({
-      success: false,
-      code: 'STUDY_PLAN_FULL_TEST_QUESTION_PAIR_INCOMPLETE',
-      message: '这个完整模考没有保存成对的 Task 1 和 Task 2 题目，请重新生成学习规划。'
-    }, { status: 409 })
   }
 
   let question: Record<string, unknown> | null = null

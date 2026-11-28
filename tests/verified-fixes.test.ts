@@ -59,7 +59,8 @@ test('live study-plan analysis uses newest completed record and IELTS half-band 
   assert.equal(result.scores.latest, 8)
   assert.equal(result.scores.overall, 7)
   assert.equal(result.recordCount, 2)
-  assert.equal(buildLiveStudyPlanAnalysis([], 6.5).scores.overall, 6.5)
+  assert.equal(buildLiveStudyPlanAnalysis([], 6.5).scores.overall, null)
+  assert.equal(buildLiveStudyPlanAnalysis([], 6.5).selfReportedBand, 6.5)
 })
 
 test('verified UI fixes expose a mobile navigation and the correct draft-limit tab', async () => {
@@ -74,7 +75,7 @@ test('verified UI fixes expose a mobile navigation and the correct draft-limit t
   assert.match(sidebar, /sidebar-mobile-menu/)
   assert.match(sidebar, /aria-controls="mobile-main-navigation"/)
   assert.match(practicePage, /draftTab/)
-  assert.match(editor, /DRAFT_LIMIT_REACHED_TASK2/)
+  assert.match(editor, /DraftLimitErrorCodes\[mode\]/)
   assert.match(analyticsRoute, /'partial'/)
   assert.match(analyticsRoute, /submitted_at', \{ ascending: false \}/)
   assert.match(activity, /\.from\('writing_records'\)/)

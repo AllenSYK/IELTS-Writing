@@ -2,7 +2,9 @@ import { createApiObservation } from '@/lib/api-observability'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
 import { getCurrentSupabaseUser } from '@/lib/web-license/auth'
 import { parseBand } from '@/lib/ielts-scoring'
-import type { CriterionKey, EssayAnnotation } from '@/lib/writing-record-types'
+import { normalizeEvaluation } from '@/lib/writing-records'
+import { SubmittedWritingRecordFilter } from '@/lib/writing-record-persistence'
+import type { CriterionKey, EssayAnnotation, EssayEvaluation, SentenceError } from '@/lib/writing-record-types'
 
 type RawCriterionScore = { score?: unknown; feedback?: unknown }
 
@@ -18,6 +20,8 @@ type AnalyticsRecord = {
   lexicalResource: { score: string; feedback: string } | null
   grammaticalRangeAccuracy: { score: string; feedback: string } | null
   annotations: EssayAnnotation[]
+  sentenceErrors?: SentenceError[]
+  mockEvaluations?: Partial<Record<'task1' | 'task2', EssayEvaluation>>
 }
 
 function toStringOrNull(value: unknown): string | null {
@@ -70,7 +74,7 @@ function isAnnotationObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && typeof (value as Record<string, unknown>).originalText === 'string'
 }
 
-function normalizeAnnotation(value: unknown): EssayAnnotation | null {
+function normalizeAnnotation(value: unknown, index: number): EssayAnnotation | null {
   if (!isAnnotationObject(value)) return null
   const v = value
   const originalText = typeof v.originalText === 'string'
@@ -80,7 +84,7 @@ function normalizeAnnotation(value: unknown): EssayAnnotation | null {
       : ''
   if (!originalText) return null
   return {
-    id: typeof v.id === 'string' ? v.id : `ann-${Math.random().toString(36).slice(2, 8)}`,
+    id: typeof v.id === 'string' ? v.id : `ann-${index}`,
     start: typeof v.start === 'number' ? v.start : -1,
     end: typeof v.end === 'number' ? v.end : -1,
     originalText,
@@ -153,7 +157,12 @@ function buildAnalyticsRecord(row: Record<string, unknown>): AnalyticsRecord | n
     coherenceCohesion: null,
     lexicalResource: null,
     grammaticalRangeAccuracy: null,
-    annotations: extractAnnotations(evaluation, row.annotations)
+    annotations: extractAnnotations(evaluation, row.annotations),
+    sentenceErrors: normalizeEvaluation(evaluation, true)?.sentenceErrors,
+    mockEvaluations: row.task_type === 'mock' ? {
+      task1: compactEvaluation(row.mock_task1),
+      task2: compactEvaluation(row.mock_task2)
+    } : undefined
   }
 
   for (const key of criteriaNames) {
@@ -164,6 +173,16 @@ function buildAnalyticsRecord(row: Record<string, unknown>): AnalyticsRecord | n
   return result
 }
 
+function compactEvaluation(value: unknown) {
+  const evaluation = normalizeEvaluation(value)
+  if (!evaluation) return undefined
+  return {
+    ...evaluation,
+    correctedEssay: '', improvedEssay: '', revisedEssay: '', modelEssay: '',
+    summary: '', overallFeedback: '', feedback: [], strengths: [], weaknesses: []
+  }
+}
+
 export async function GET(request: Request) {
   const observation = createApiObservation('/api/user/writing-records/analytics', request)
   const user = await observation.time('auth', () => getCurrentSupabaseUser())
@@ -172,13 +191,22 @@ export async function GET(request: Request) {
   }
 
   const supabase = await createSupabaseServerClient()
-  const { data, error } = await observation.time('database', () => supabase
-      .from('writing_records')
-      .select('id, task_type, submitted_at, processing_status, evaluation, annotations')
-      .eq('user_id', user.id)
-      .in('processing_status', ['complete', 'completed', 'partial'])
-      .order('submitted_at', { ascending: false })
-      .limit(50))
+  const { data, error } = await observation.time('database', async () => {
+    const rows: unknown[] = []
+    const pageSize = 250
+    for (let offset = 0; ; offset += pageSize) {
+      const result = await supabase.from('writing_records')
+        .select('id, task_type, submitted_at, processing_status, evaluation, annotations, mock_task1:record_data->components->task1->evaluation, mock_task2:record_data->components->task2->evaluation')
+        .eq('user_id', user.id)
+        .or(SubmittedWritingRecordFilter)
+        .in('processing_status', COMPLETED_STATUSES)
+        .order('submitted_at', { ascending: false }).order('id', { ascending: false })
+        .range(offset, offset + pageSize - 1)
+      if (result.error) return { data: [], error: result.error }
+      rows.push(...result.data)
+      if (result.data.length < pageSize) return { data: rows, error: null }
+    }
+  })
 
   if (error) {
     return observation.respond({ success: false, message: '学习分析数据读取失败' }, { status: 500 })
