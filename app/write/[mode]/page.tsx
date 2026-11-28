@@ -1514,7 +1514,7 @@ export default function WritePage() {
       <header className="exam-topbar">
         <div className="exam-brand-row">
           <span className="exam-ielts-mark">IELTS</span>
-          <span className="ui-body-md">|</span>
+          <span className="ui-body-md" aria-hidden="true">|</span>
           <span className="ui-body-md">{mode === 'mock' ? `Mock · ${activeMockTask === 'task1' ? 'Task 1' : 'Task 2'}` : activeQuestion.taskType === 'task1' ? 'Task 1' : 'Task 2'}</span>
         </div>
 
@@ -1535,7 +1535,6 @@ export default function WritePage() {
               <span>/{wordTarget}</span>
             </span>
           </div>
-          {mode === 'mock' ? null : null}
         </div>
 
         <div className="exam-actions">
@@ -1699,11 +1698,11 @@ export default function WritePage() {
           }}
         />
 
-        <section className="exam-right-pane">
+        <section className="exam-right-pane" aria-label="作文答题区">
           <div className="editor-toolbar">
-            <button className="spell-toggle" type="button" onClick={() => setSpellcheck((current) => !current)}>
+            <button className="spell-toggle" type="button" aria-pressed={spellcheck} onClick={() => setSpellcheck((current) => !current)}>
               <MaterialIcon name="spellcheck" size={18} />
-              拼写检查：{spellcheck ? '开' : '关'}
+              拼写检查
             </button>
             <AsyncButton
               className="submit-essay-button"

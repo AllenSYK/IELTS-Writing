@@ -164,6 +164,10 @@ function ErrorNotebook({ userId, recordId, onClearScope }: { userId: string; rec
   return (
     <NotebookFrame>
       <header className={styles.header}>
+        <div className={`studio-page-heading ${styles.pageTitle}`}>
+          <h2>写作错题本</h2>
+          <p>按错误类型查找原句和解析，复习到期知识点。</p>
+        </div>
         <div className={styles.scope}>
           <span className="ui-label">{recordId ? '本篇作文' : '全部作文'}</span>
           {recordId && (

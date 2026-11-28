@@ -4,11 +4,11 @@ export const styles: Record<string, CSSProperties> = {
   emptyCard: {
     textAlign: 'center',
     padding: '48px 24px',
-    borderRadius: 28
+    borderRadius: 12
   },
   progressCard: {
     padding: 24,
-    borderRadius: 28,
+    borderRadius: 12,
     marginBottom: 24,
     background: 'var(--surface-container-high)',
     border: '1px solid var(--glass-border-1)'
@@ -29,8 +29,7 @@ export const styles: Record<string, CSSProperties> = {
   progressFill: {
     height: '100%',
     borderRadius: 3,
-    background: 'var(--primary)',
-    transition: 'width 0.3s ease'
+    background: 'var(--studio-action)'
   },
   failedBanner: {
     padding: 16,
@@ -42,7 +41,7 @@ export const styles: Record<string, CSSProperties> = {
   },
   overviewCard: {
     padding: 20,
-    borderRadius: 24
+    borderRadius: 12
   },
   overviewGrid: {
     display: 'grid',
@@ -51,7 +50,7 @@ export const styles: Record<string, CSSProperties> = {
   },
   overviewItem: {
     padding: '10px 12px',
-    borderRadius: 14,
+    borderRadius: 8,
     background: 'var(--surface-container-low)',
     display: 'flex',
     flexDirection: 'column',
@@ -59,7 +58,7 @@ export const styles: Record<string, CSSProperties> = {
   },
   calendarCard: {
     padding: 20,
-    borderRadius: 24
+    borderRadius: 12
   },
   calendarHeader: {
     display: 'flex',
@@ -69,7 +68,7 @@ export const styles: Record<string, CSSProperties> = {
   },
   calendarWeekDays: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(7, 1fr)',
+    gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
     gap: 4,
     marginBottom: 4
   },
@@ -82,7 +81,7 @@ export const styles: Record<string, CSSProperties> = {
   },
   calendarGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(7, 1fr)',
+    gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
     gap: 4
   },
   calendarCellEmpty: {
@@ -141,14 +140,14 @@ export const styles: Record<string, CSSProperties> = {
   },
   todayCard: {
     padding: 20,
-    borderRadius: 24
+    borderRadius: 12
   },
   todayTaskRow: {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: '10px 14px',
-    borderRadius: 14,
+    borderRadius: 8,
     background: 'var(--surface-container-low)',
     gap: 8
   },

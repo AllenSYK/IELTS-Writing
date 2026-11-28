@@ -27,7 +27,14 @@ export function IeltsRadarChart({ metrics }: { metrics: RadarMetric[] }) {
   const labelRadius = 126
 
   const geometry = useMemo(() => {
-    const current = metrics.map((metric, index) => pointFor(index, metric.current ?? 0, radius, centerX, centerY))
+    const current = metrics.map((metric, index) => metric.current === null
+      ? null
+      : pointFor(index, metric.current, radius, centerX, centerY))
+    const complete = current.every((point) => point !== null)
+    const segments = current.flatMap((point, index) => {
+      const next = current[(index + 1) % current.length]
+      return point && next ? [[point, next]] : []
+    })
     const target = metrics.map((metric, index) => pointFor(index, metric.target, radius, centerX, centerY))
     const rings = [3, 6, 9].map((value) =>
       metrics.map((_, index) => pointFor(index, value, radius, centerX, centerY))
@@ -36,7 +43,7 @@ export function IeltsRadarChart({ metrics }: { metrics: RadarMetric[] }) {
       metric,
       ...pointFor(index, 9, labelRadius, centerX, centerY)
     }))
-    return { current, target, rings, labels }
+    return { current, complete, segments, target, rings, labels }
   }, [metrics])
 
   if (!hasData) {
@@ -51,19 +58,12 @@ export function IeltsRadarChart({ metrics }: { metrics: RadarMetric[] }) {
   return (
     <div className="radar-chart" onMouseLeave={() => setHovered(null)}>
       <svg viewBox="0 0 360 300" role="img" aria-label="IELTS 四项能力雷达图">
-        <defs>
-          <linearGradient id="radar-current-fill" x1="0%" x2="100%" y1="0%" y2="100%">
-            <stop offset="0%" stopColor="#d8e2ff" stopOpacity="0.72" />
-            <stop offset="100%" stopColor="#adc6ff" stopOpacity="0.34" />
-          </linearGradient>
-        </defs>
-
         {geometry.rings.map((ring, index) => (
           <polygon
             key={index}
             points={pointsToString(ring)}
             fill="none"
-            stroke="rgba(113, 119, 134, 0.28)"
+            stroke="var(--studio-line-strong)"
             strokeWidth="1"
           />
         ))}
@@ -76,7 +76,7 @@ export function IeltsRadarChart({ metrics }: { metrics: RadarMetric[] }) {
               x2={end.x}
               y1={centerY}
               y2={end.y}
-              stroke="rgba(113, 119, 134, 0.22)"
+              stroke="var(--studio-line)"
               strokeWidth="1"
             />
           )
@@ -85,34 +85,46 @@ export function IeltsRadarChart({ metrics }: { metrics: RadarMetric[] }) {
         <polygon
           points={pointsToString(geometry.target)}
           fill="none"
-          stroke="#6750a4"
+          stroke="var(--studio-muted)"
           strokeDasharray="5 5"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="2"
         />
-        <polygon
-          points={pointsToString(geometry.current)}
-          fill="url(#radar-current-fill)"
-          stroke="#0058bc"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="2.5"
-        />
+        {geometry.complete ? (
+          <polygon
+            points={pointsToString(geometry.current.filter((point) => point !== null))}
+            fill="var(--studio-tint)"
+            fillOpacity=".7"
+            stroke="var(--studio-action)"
+            strokeLinejoin="round"
+            strokeWidth="2"
+          />
+        ) : geometry.segments.map((segment) => (
+          <polyline
+            key={pointsToString(segment)}
+            points={pointsToString(segment)}
+            fill="none"
+            stroke="var(--studio-action)"
+            strokeWidth="2"
+          />
+        ))}
 
         {geometry.current.map((point, index) => {
           const metric = metrics[index]
+          if (!point) return null
           return (
             <circle
               key={metric.key}
               cx={point.x}
               cy={point.y}
               r="5"
-              fill="#ffffff"
-              stroke="#0058bc"
+              fill="var(--studio-paper)"
+              stroke="var(--studio-action)"
               strokeWidth="2"
               tabIndex={0}
               onFocus={() => setHovered(metric)}
+              onBlur={() => setHovered(null)}
               onMouseEnter={() => setHovered(metric)}
             >
               <title>{`${metric.label}: 当前 ${formatBandNumber(metric.current)}，目标 ${formatBandNumber(metric.target)}`}</title>
@@ -123,7 +135,7 @@ export function IeltsRadarChart({ metrics }: { metrics: RadarMetric[] }) {
         {geometry.labels.map(({ metric, x, y }, index) => (
           <text
             key={metric.key}
-            fill="#414755"
+            fill="var(--studio-muted)"
             fontSize="12"
             fontWeight="700"
             textAnchor={index === 1 ? 'start' : index === 3 ? 'end' : 'middle'}
@@ -141,19 +153,17 @@ export function IeltsRadarChart({ metrics }: { metrics: RadarMetric[] }) {
         <span><i className="legend-target" /> 目标分</span>
       </div>
 
-      <div className={`radar-tooltip ${hovered ? 'is-visible' : ''}`} role="status" aria-live="polite">
-        {hovered ? (
-          <>
-            <strong>{hovered.label}</strong>
-            <span>当前 {formatBandNumber(hovered.current)} · 目标 {formatBandNumber(hovered.target)}</span>
-          </>
-        ) : (
-          <>
-            <strong>悬停查看维度</strong>
-            <span>显示当前分与目标分</span>
-          </>
-        )}
-      </div>
+      <dl className="radar-values" aria-label="四项当前分与目标分">
+        {metrics.map((metric) => (
+          <div key={metric.key} className={hovered?.key === metric.key ? 'is-highlighted' : undefined}>
+            <dt>{metric.shortLabel}</dt>
+            <dd>
+              <strong aria-label={metric.current === null ? '暂无当前分' : `当前 ${formatBandNumber(metric.current)}`}>{formatBandNumber(metric.current)}</strong>
+              <span> 目标 {formatBandNumber(metric.target)}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
     </div>
   )
 }

@@ -115,7 +115,7 @@ export function PricingCheckout({ userId, prepaidReady, paypalReady, checkoutRes
         <label><input type="radio" name="membership-purchase" value="month" checked={selected === 'month'} onChange={() => setSelected('month')} /><span>按月自动续费</span></label>
         {paypalReady ? <label><input type="radio" name="membership-purchase" value="prepaid-gbp" checked={selected === 'prepaid-gbp'} onChange={() => setSelected('prepaid-gbp')} /><span>PayPal 单次付款</span></label> : null}
       </fieldset>
-      <div className="pricing-offer-top"><span id="monthly-plan">{prepaid ? '30天写作会员' : '月度写作会员'}</span><span className="pricing-plan-tag">{prepaid ? '不自动续费' : '自动续费'}</span></div>
+      <div className="pricing-offer-top"><h2 id="monthly-plan">{prepaid ? '30天写作会员' : '月度写作会员'}</h2><span className="pricing-plan-tag">{prepaid ? '不自动续费' : '自动续费'}</span></div>
       <p className="pricing-offer-price"><span>{currency === 'gbp' ? '£' : '¥'}</span><strong>{amountText}</strong><span>/ {prepaid ? '30天' : '月'}</span></p>
       <p className="pricing-offer-caption">{prepaid ? `${currency === 'gbp' ? 'PayPal' : '支付宝 / 微信 / 银行卡'}，到期后手动续购` : '人民币计价，每月自动续费，可取消下一期'}</p>
       {children}

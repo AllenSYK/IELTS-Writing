@@ -59,7 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="app-route-root">
-      <div className="app-shell">
+      <div className={`app-shell${pathname === '/result' ? ' is-report' : ''}`}>
         <Sidebar />
         <div className="app-main">
           <AppHeader title={meta.title} />

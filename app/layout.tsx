@@ -8,6 +8,7 @@ import { getCurrentSupabaseUser } from '@/lib/web-license/auth'
 import './globals.css'
 import './styles/web-audit-refactor.css'
 import './styles/visual-consistency.css'
+import './styles/writing-studio.css'
 
 const SERVER_SESSION_TIMEOUT_MS = 3000
 

@@ -84,9 +84,9 @@ export function AdminError({
 
 export function AdminTableSkeleton({ columns = 8, rows = 5 }: { columns?: number; rows?: number }) {
   return (
-    <div className="admin-table-skeleton" aria-label="正在加载">
+    <div className="admin-table-skeleton" role="status" aria-label="正在加载">
       {Array.from({ length: rows }).map((_, row) => (
-        <div key={row} style={{ gridTemplateColumns: `repeat(${columns}, minmax(80px, 1fr))` }}>
+        <div key={row} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
           {Array.from({ length: columns }).map((__, column) => <span key={column} />)}
         </div>
       ))}

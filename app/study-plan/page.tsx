@@ -993,9 +993,10 @@ export default function StudyPlanPage() {
 
 function StudyPlanHeader({ quota }: { quota?: StudyPlanGenerationQuota }) {
   return (
-    <header className="page-section-header study-plan-header">
+    <header className="page-section-header study-plan-header studio-page-heading">
       <div>
-        <p className="ui-body-md">根据你的目标、剩余时间和真实写作表现，动态安排整个备考周期。</p>
+        <h2>备考计划</h2>
+        <p className="ui-body-md">按考试目标和剩余时间安排练习，查看每天的任务。</p>
       </div>
       {quota ? <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <span className="task-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>

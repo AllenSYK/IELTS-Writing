@@ -89,7 +89,7 @@ const HistoryCard = memo(function HistoryCard({ record, removing, onDelete }: { 
           ))}
         </div>
         <div className="history-buttons">
-          <a className="ui-primary-button" href={`/result?id=${record.id}`}>
+          <a className="ui-secondary-button" href={`/result?id=${record.id}`}>
             查看详情
           </a>
           <button className="danger-link history-delete" type="button" aria-label="删除记录" onClick={() => onDelete(record)}>
@@ -254,6 +254,10 @@ export default function HistoryPage() {
   return (
     <main className="ui-page" data-main-content tabIndex={-1}>
       <section className="history-main">
+        <header className="studio-page-heading">
+          <h2>写作历史</h2>
+          <p>查找已提交的作文，回看原文、批注和评分。</p>
+        </header>
         <div className="history-toolbar">
           <label className="history-search">
             <MaterialIcon name="search" size={18} />

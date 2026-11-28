@@ -1,5 +1,6 @@
 'use client'
 
+import { ArrowRight } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { GlassPanel, MaterialIcon } from '@/components/app-ui'
 import {
@@ -30,7 +31,6 @@ type ModeCard = {
   subtitle: string
   words: string
   action: string
-  primary?: boolean
   featured?: boolean
   recommended?: boolean
 }
@@ -161,7 +161,7 @@ export function WritingModeSelector({
         {modes.map((mode) => (
           <a
             key={mode.mode}
-            className={`mode-card-trigger mode-card ui-glass ui-glass-1 ui-hover-glow ui-clickable-card ${mode.featured ? 'is-featured' : ''} ${mode.recommended ? 'is-recommended' : ''}`}
+            className={`mode-card-trigger mode-card ${mode.featured ? 'is-featured' : ''} ${mode.recommended ? 'is-recommended' : ''}`}
             href={buildHref(mode.mode, selection)}
             aria-label={`开始 ${mode.title}`}
           >
@@ -191,26 +191,28 @@ export function WritingModeSelector({
                 <MaterialIcon name="description" size={18} />
                 {mode.words}
               </span>
-              <span className={mode.featured ? 'ui-dark-button' : mode.primary ? 'ui-primary-button' : 'ui-secondary-button'}>
-                {mode.action}
+              <span className="mode-card-action">
+                {mode.action} <ArrowRight size={16} aria-hidden="true" />
               </span>
             </span>
           </a>
         ))}
       </div>
 
-      <a className="draft-entry-button" href="/ielts/past-papers">
-        <span className="draft-entry-icon">
-          <MaterialIcon name="auto_stories" size={22} />
-        </span>
-        <span>
-          <strong>真题题库</strong>
-          <small>浏览高频、次高频及不同题型的雅思写作真题</small>
-        </span>
-        <MaterialIcon name="arrow_forward" size={18} />
-      </a>
+      <div className="practice-secondary-links">
+        <a className="draft-entry-button" href="/ielts/past-papers">
+          <span className="draft-entry-icon">
+            <MaterialIcon name="auto_stories" size={22} />
+          </span>
+          <span>
+            <strong>真题题库</strong>
+            <small>浏览高频、次高频及不同题型的雅思写作真题</small>
+          </span>
+          <MaterialIcon name="arrow_forward" size={18} />
+        </a>
 
-      <DraftManager initialOpen={initialDraftsOpen} initialTab={initialDraftTab} />
+        <DraftManager initialOpen={initialDraftsOpen} initialTab={initialDraftTab} />
+      </div>
 
       <GlassPanel level={2} className="prompt-choice-panel">
         <div className="settings-section-header">
@@ -219,7 +221,7 @@ export function WritingModeSelector({
             <p className="ui-body-md">先选择练习模式并配置题目偏好，再点击下方“开始练习”；上方卡片为使用当前设置的快速开始入口。</p>
           </div>
           <div className="prompt-choice-actions">
-            <button className="ui-secondary-button" type="button" onClick={() => setShowAdvanced((value) => !value)}>
+            <button className="ui-secondary-button" type="button" aria-expanded={showAdvanced} onClick={() => setShowAdvanced((value) => !value)}>
               <MaterialIcon name={showAdvanced ? 'expand_less' : 'tune'} size={18} />
               {showAdvanced ? '收起高级' : '高级选项'}
             </button>

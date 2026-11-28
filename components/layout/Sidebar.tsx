@@ -19,10 +19,11 @@ type SidebarItem = {
 }
 
 const mainItems: SidebarItem[] = [
-  { id: 'study-plan', href: '/study-plan', label: '学习规划', icon: 'school', prefetch: true, match: (pathname) => pathname.startsWith('/study-plan') && !pathname.startsWith('/study-plan/errors') },
-  { id: 'ielts', href: '/practice', label: '写作练习', icon: 'edit_note', prefetch: true, match: (pathname) => pathname === '/practice' || pathname.startsWith('/result') || pathname.startsWith('/ielts') || pathname.startsWith('/write') },
-  { id: 'error-notebook', href: '/study-plan/errors', label: '错题本', icon: 'bug_report', prefetch: true, match: (pathname) => pathname.startsWith('/study-plan/errors') },
-  { id: 'history', href: '/history', label: '历史记录', icon: 'history', prefetch: true, match: (pathname) => pathname.startsWith('/history') },
+  { id: 'ielts', href: '/practice', label: '写作练习', icon: 'edit_note', prefetch: true, match: (pathname) => pathname === '/practice' || pathname.startsWith('/write') },
+  { id: 'question-bank', href: '/ielts/past-papers', label: '真题题库', icon: 'auto_stories', prefetch: false, match: (pathname) => pathname.startsWith('/ielts') },
+  { id: 'study-plan', href: '/study-plan', label: '学习规划', icon: 'event_note', prefetch: true, match: (pathname) => pathname === '/study-plan' },
+  { id: 'error-notebook', href: '/study-plan/errors', label: '错题本', icon: 'fact_check', prefetch: true, match: (pathname) => pathname.startsWith('/study-plan/errors') },
+  { id: 'history', href: '/history', label: '历史记录', icon: 'history', prefetch: true, match: (pathname) => pathname.startsWith('/history') || pathname.startsWith('/result') },
   { id: 'analytics', href: '/analytics', label: '学习分析', icon: 'analytics', prefetch: true, match: (pathname) => pathname.startsWith('/analytics') },
   { id: 'home', href: '/billing', label: '会员中心', icon: 'workspace_premium', prefetch: false, match: (pathname) => ['/billing', '/dashboard', '/settings'].some((route) => pathname.startsWith(route)) }
 ]

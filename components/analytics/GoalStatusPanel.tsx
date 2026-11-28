@@ -1,6 +1,5 @@
 'use client'
 
-import type { CSSProperties } from 'react'
 import { MaterialIcon } from '@/components/app-ui'
 import { buildGoalStatus } from '@/lib/learning-analytics'
 import { formatBandNumber } from '@/lib/ielts-scoring'
@@ -27,12 +26,9 @@ export function GoalStatusPanel({
     <section className={`goal-status-panel ${compact ? 'is-compact' : ''}`} aria-label="目标状态">
       <div className="goal-status-header">
         <div>
-          <span className="ui-label">目标状态</span>
-          <h2 className="ui-title-md">目标分达成度 {status.progressPercent}%</h2>
+          <h2 className="ui-title-md">写作目标</h2>
+          <p className="ui-body-md">{hasData ? `已达目标分的 ${status.progressPercent}%` : `目标分 ${formatBandNumber(status.targetOverall)}`}</p>
         </div>
-        <span className="goal-progress-ring" style={{ '--goal-progress': `${status.progressPercent}%` } as CSSProperties}>
-          <strong>{formatBandNumber(status.targetOverall)}</strong>
-        </span>
       </div>
 
       {hasData ? (

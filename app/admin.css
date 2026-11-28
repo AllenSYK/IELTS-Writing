@@ -2690,3 +2690,33 @@ button.admin-user-card {
   white-space: pre-wrap;
   word-break: break-all;
 }
+
+/* Workspace surfaces share the student UI's control and panel tokens. */
+.admin-workspace { background: var(--studio-canvas); }
+.admin-workspace :is(.admin-sidebar, .admin-topbar) {
+  background: var(--studio-paper);
+  border-color: var(--studio-line);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.admin-workspace .admin-sidebar-group-label {
+  color: var(--studio-muted);
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.admin-workspace .admin-sidebar-item { border-radius: var(--studio-control-radius); font-weight: 600; }
+.admin-workspace .admin-sidebar-item:hover { background: var(--studio-canvas); }
+.admin-workspace .admin-sidebar-item.is-active { background: var(--studio-tint); color: var(--studio-action); box-shadow: none; }
+.admin-workspace .admin-page-header h1 { color: var(--studio-ink); letter-spacing: -.02em; }
+.admin-workspace :is(.admin-panel, .admin-stat-card) { border: 1px solid var(--studio-line); border-radius: var(--studio-panel-radius); background: var(--studio-paper); box-shadow: none; backdrop-filter: none; }
+.admin-workspace :is(.admin-primary-button, .admin-secondary-button, .admin-icon-button) { border-radius: var(--studio-control-radius); }
+.admin-workspace :is(a, button, select, input):focus-visible { outline: 2px solid var(--studio-action); outline-offset: 2px; }
+
+.admin-workspace .admin-stat-card::after { content: none; }
+.admin-workspace .admin-stat-card strong { font-variant-numeric: tabular-nums; }
+.admin-workspace .admin-primary-button { background: var(--studio-action); color: var(--studio-paper); box-shadow: none; }
+.admin-workspace .admin-primary-button:hover:not(:disabled) { background: var(--studio-action-hover); box-shadow: none; }
+.admin-workspace .admin-table-skeleton > div { min-width: 0; }

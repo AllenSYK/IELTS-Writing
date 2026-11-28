@@ -118,7 +118,13 @@ export function BillingClient({ userId, accountLabel, initialMembership, checkou
   return (
     <main className="membership-page" data-main-content tabIndex={-1}>
       {!active ? <MembershipAccessPrompt key={destination?.href || 'billing'} destination={destination || null} suspended={held} expired={Boolean(membership.expiresAt) || Boolean(data?.trial.used)} trial={data?.trial} loading={isLoading} consent={trialConsent} onConsent={setTrialConsent} busy={busy} error={error} onTrial={(offer) => void startTrial(offer)} /> : null}
-      <header className="membership-intro"><div><p className="membership-eyebrow">YOUR WRITING JOURNEY</p><h2>认真练习，也照顾好每一次进步。</h2><p>会员权益、订阅账单和账号设置，都在这里。</p></div><Link href="/pricing">查看会员方案<ArrowRight size={16} aria-hidden="true" /></Link></header>
+      <header className="membership-intro">
+        <div className="studio-page-heading">
+          <h2>会员与账单</h2>
+          <p>查看当前权益、有效期、续费方式和个人资料。</p>
+        </div>
+        <Link href="/pricing">查看会员方案<ArrowRight size={16} aria-hidden="true" /></Link>
+      </header>
       {data?.testMode ? <p className="billing-test" role="status">当前为测试环境，付款不会产生真实扣款。</p> : null}
       {displayedNotice ? <p className="membership-notice" role="status">{displayedNotice}</p> : null}
       {error || loadError ? <p className="auth-error" role="alert">{error || (loadError instanceof Error ? loadError.message : '会员状态读取失败。')}<button type="button" disabled={Boolean(busy) || isLoading} onClick={() => void run('refresh', '')}>重新核对状态</button></p> : null}

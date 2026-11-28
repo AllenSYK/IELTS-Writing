@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useLayoutEffect, useMemo, useRef, type KeyboardEvent } from 'react'
+import { useState, useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { GlassPanel } from '@/components/app-ui'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
@@ -203,16 +203,9 @@ export function ScoreSummary({
     setMockTask(task)
   }, [setIsCommentExpanded, setMockTask])
 
-  const handleCardClick = useCallback((criterion: CriterionSummary) => {
+  function handleCardClick(criterion: CriterionSummary) {
     setActiveCriterion(criterion)
-  }, [setActiveCriterion])
-
-  const handleCardKeyDown = useCallback((criterion: CriterionSummary, event: KeyboardEvent) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault()
-      setActiveCriterion(criterion)
-    }
-  }, [setActiveCriterion])
+  }
 
   return (
     <>
@@ -267,7 +260,6 @@ export function ScoreSummary({
               type="button"
               aria-label={`${criterion.label}：${criterion.score}分，点击查看详细评语`}
               onClick={() => handleCardClick(criterion)}
-              onKeyDown={(e) => handleCardKeyDown(criterion, e)}
             >
               <span className="criterion-card-label">{criterion.label}</span>
               <strong className="criterion-card-score">{criterion.score}</strong>
