@@ -328,14 +328,6 @@ export function buildPrompt(question: WritingQuestion) {
   return `${question.promptLead}\n${question.promptDetail}`
 }
 
-export function writingVisualContext(question: WritingQuestion) {
-  if (question.taskType !== 'task1' || question.questionType === 'letter') return undefined
-  const visual = question.chartSpec ?? question.processSpec ?? question.mapSpec
-  if (!visual) return undefined
-  const encoded = JSON.stringify(visual)
-  return encoded.length <= 24_000 ? encoded : undefined
-}
-
 export function buildMockQuestionSet() {
   return {
     task1: randomQuestion('task1'),

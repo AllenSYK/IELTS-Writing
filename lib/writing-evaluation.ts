@@ -17,7 +17,6 @@ export type EssayEvaluationRequest = {
   taskType: 'task1' | 'task2'
   prompt: string
   questionType: string
-  visualContext?: string
 }
 
 export type EvaluationErrorKind =
@@ -26,7 +25,6 @@ export type EvaluationErrorKind =
   | 'network'
   | 'authentication'
   | 'license'
-  | 'privacy'
   | 'configuration'
   | 'api-key'
   | 'model'
@@ -58,7 +56,6 @@ function providerErrorKind(status: number, code: string | undefined): Evaluation
   if (code === 'ai_api_key_invalid') return 'api-key'
   if (code === 'ai_model_or_endpoint_invalid') return 'model'
   if (code === 'ai_quota_exhausted') return 'quota'
-  if (code === 'TRANSFER_CONSENT_REQUIRED') return 'privacy'
   if (status === 403) return 'license'
   if (status === 429 || code === 'ai_rate_limited') return 'rate-limit'
   if (status === 504 || code === 'ai_request_timeout') return 'timeout'
@@ -84,7 +81,6 @@ export function evaluationErrorMessage(error: unknown) {
     timeout: { title: '响应超时', message: '批改服务响应超时，请稍后重试。' },
     network: { title: '网络错误', message: '网络连接失败，作文已保存在本地，请检查网络后重试。' },
     authentication: { title: '请先登录', message: '请先登录后再使用批改功能。' },
-    privacy: { title: '需要隐私授权', message: '请前往「账号设置 → 隐私与学习数据」查看或重新授权。' },
     license: { title: '需要会员权益', message: '请先在会员中心开通会员后再使用批改功能。' },
     configuration: { title: '服务未配置', message: '请联系管理员在管理端配置 API 密钥。' },
     'api-key': { title: '密钥无效', message: 'API 密钥无效，请联系管理员检查或更换密钥。' },
@@ -135,7 +131,7 @@ export async function requestEssayEvaluation(
     const raw: unknown = await response.json().catch(() => null)
 
     if (!response.ok) {
-      const code = isRecord(raw) ? (typeof raw.code === 'string' ? raw.code : typeof raw.error === 'string' ? raw.error : undefined) : undefined
+      const code = isRecord(raw) && typeof raw.error === 'string' ? raw.error : undefined
       const message = isRecord(raw) && typeof raw.message === 'string'
         ? raw.message
         : '批改失败，请稍后重试。'

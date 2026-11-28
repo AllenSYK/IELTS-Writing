@@ -36,11 +36,12 @@ export function AdminMembershipsClient() {
 
   return (
     <main className="admin-section" data-main-content tabIndex={-1}>
-      <AdminPageHeader title="Stripe 会员管理"
+      <AdminPageHeader eyebrow="STRIPE & MEMBERSHIPS" title="Stripe 会员管理"
+        description="管理 Stripe 订阅、付款与试用，直接为用户赋予会员权益。"
         actions={<><a className="admin-secondary-button" href="/admin/users">搜索用户账号</a><button className="admin-primary-button" type="button" onClick={() => setGrantOpen(true)}><Gift size={16} aria-hidden="true" />赋予会员权益</button></>} />
       <section className="admin-stat-grid" aria-label="会员记录统计">
         <AdminMetricCard label="订阅记录" value={stats?.subscriptions ?? '—'} helper="含试用、取消及历史订阅" icon={<CreditCard size={20} />} />
-        <AdminMetricCard label="会员单次付款" value={stats?.payments ?? '—'} helper="已确认付款的30天会员订单" icon={<Receipt size={20} />} tone="green" />
+        <AdminMetricCard label="单次付款订单" value={stats?.payments ?? '—'} helper="已确认付款的30天会员订单" icon={<Receipt size={20} />} tone="green" />
         <AdminMetricCard label="试用领取记录" value={stats?.trials ?? '—'} helper="含预留，每账号共用一次机会" icon={<Gift size={20} />} tone="violet" />
         <AdminMetricCard label="待关注订阅" value={stats?.attention ?? '—'} helper="付款未完成、欠费或风险暂停" icon={<TriangleAlert size={20} />} tone="amber" />
       </section>
@@ -48,9 +49,9 @@ export function AdminMembershipsClient() {
       {stats?.configured ? <div className="admin-selection-bar"><span>{stats.livemode ? '正式环境' : '测试环境'} · 每30秒刷新 · 统计为全站记录数</span><span>未完成的试用预留不会授予会员权益。</span></div> : null}
       <section className="admin-panel admin-table-panel">
         <div className="admin-filter-bar">
-          <div className="admin-filter-tabs" role="group" aria-label="会员记录类型">
-            {[['subscriptions', 'Stripe 订阅'], ['payments', '会员单次付款'], ['trials', '试用记录'], ['entitlements', `会员权益${stats ? ` · ${stats.entitlements}` : ''}`]].map(([value, label]) => (
-              <button key={value} type="button" aria-pressed={type === value} className={type === value ? 'is-active' : ''}
+          <div className="admin-filter-tabs" role="tablist" aria-label="会员记录类型">
+            {[['subscriptions', 'Stripe 订阅'], ['payments', 'Stripe 单次付款'], ['trials', '试用记录'], ['entitlements', `会员权益${stats ? ` · ${stats.entitlements}` : ''}`]].map(([value, label]) => (
+              <button key={value} type="button" role="tab" aria-selected={type === value} className={type === value ? 'is-active' : ''}
                 onClick={() => { setType(value); setPage(1) }}>{label}</button>
             ))}
           </div>
@@ -61,8 +62,7 @@ export function AdminMembershipsClient() {
         {isLoading ? <AdminTableSkeleton columns={7} rows={6} /> : data?.records.length ? (
           <div className="admin-table-wrap admin-responsive-table">
             <table className="admin-table admin-membership-table">
-              <caption className="sr-only">Stripe 会员记录</caption>
-              <thead><tr><th scope="col">账号 / 记录</th><th scope="col">方案</th><th scope="col">记录状态</th><th scope="col">本记录权益</th><th scope="col">续费 / 金额</th><th scope="col">创建 / 权益到期</th></tr></thead>
+              <thead><tr><th>账号 / 记录</th><th>方案</th><th>记录状态</th><th>本记录权益</th><th>续费 / 金额</th><th>创建 / 权益到期</th></tr></thead>
               <tbody>{data.records.map((record) => (
                 <tr key={record.id}>
                   <td data-label="账号 / 记录"><div><a className="admin-text-button admin-membership-account" title={record.account} href={`/admin/users?userId=${record.userId}`}>{record.account}</a><small className="admin-id-cell" title={record.id}>{record.id}</small></div></td>

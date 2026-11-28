@@ -234,9 +234,8 @@ export default function PastPapersPage() {
   if (error) {
     return (
       <main className="ui-page" data-main-content tabIndex={-1}>
-        <section className="analytics-main studio-question-bank">
-          <header className="page-section-header studio-page-heading">
-          <div><h2>雅思写作真题</h2><p>按题型、话题或关键词找下一道练习题。</p></div>
+        <section className="analytics-main" style={{ paddingTop: 40 }}>
+          <header className="page-section-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <a href="/practice" className="ui-secondary-button">
                 <MaterialIcon name="arrow_back" size={18} />
@@ -269,9 +268,8 @@ export default function PastPapersPage() {
 
   return (
     <main className="ui-page" data-main-content tabIndex={-1}>
-      <section className="analytics-main studio-question-bank">
-        <header className="page-section-header studio-page-heading">
-          <div><h2>雅思写作真题</h2><p>按题型、话题或关键词找下一道练习题。</p></div>
+      <section className="analytics-main" style={{ paddingTop: 40 }}>
+        <header className="page-section-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <a href="/practice" className="ui-secondary-button">
               <MaterialIcon name="arrow_back" size={18} />
@@ -508,7 +506,7 @@ function PaperCard({ item }: { item: PastPaperListItem }) {
   const canPractice = !isIncomplete || item.taskType === 'task2'
 
   return (
-    <GlassPanel className="studio-question-result">
+    <GlassPanel className="ui-hover-glow" style={{ padding: 20 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           <span className="task-badge">{taskLabel}</span>

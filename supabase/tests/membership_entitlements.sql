@@ -68,21 +68,6 @@ begin
   if (v_first->>'expiresAt')::timestamptz <> now() + interval '984 hours' then
     raise exception 'grant must extend verified billing rights in the matching Stripe scope only';
   end if;
-  v_request := gen_random_uuid();
-  v_first := public.admin_grant_membership_classified(v_admin, v_user, 2, '赠送回归测试', v_request, null, null, 'gift');
-  if (select activation_source from public.get_membership_access_state(v_user)) <> 'gift_grant' then
-    raise exception 'gift membership must be distinct from a manual grant';
-  end if;
-  v_retry := public.admin_grant_membership_classified(v_admin, v_user, 2, '赠送回归测试', v_request, null, null, 'gift');
-  if v_first->>'id' <> v_retry->>'id' or v_retry->>'replayed' <> 'true' then
-    raise exception 'gift retries must keep the original entitlement';
-  end if;
-  begin
-    perform public.admin_grant_membership_classified(v_admin, v_user, 2, '赠送回归测试', v_request, null, null, 'manual');
-    raise exception 'grant classification was changed by a replay';
-  exception when raise_exception then
-    if sqlerrm <> 'GRANT_REQUEST_MISMATCH' then raise; end if;
-  end;
   if has_function_privilege('authenticated', 'public.admin_grant_membership(uuid,uuid,integer,text,uuid,text,boolean)', 'execute')
     or has_function_privilege('anon', 'public.get_membership_access_state(uuid)', 'execute')
     or has_table_privilege('authenticated', 'public.membership_entitlements', 'insert') then

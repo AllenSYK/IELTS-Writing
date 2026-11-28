@@ -151,6 +151,7 @@ async function respond(request, response) {
       const remaining = records.filter((item) => !item.error_extracted_at)
       return send(remaining.slice(0, 3), 200, remaining.length)
     }
+    if (query.has('limit') && !eq('id')) return send(records.map((item) => ({ ...item, processing_status: 'complete' })))
     return single(row)
   }
   if (path === 'writing_error_patterns') {

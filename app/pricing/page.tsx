@@ -1,8 +1,10 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { ArrowRight, BookOpen, Check, CreditCard, FileCheck2, History, ShieldCheck } from 'lucide-react'
+import { ArrowRight, BookOpen, Check, CreditCard, FileCheck2, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react'
+import { AuthBrandHeader } from '@/components/auth/AuthBrandHeader'
 import { BrandLogo } from '@/components/BrandLogo'
+import { PricingMotion } from '@/components/billing/PricingMotion'
 import { PricingCheckout } from '@/components/billing/PricingCheckout'
 import { LogoutButton } from '@/app/dashboard/LogoutButton'
 import { loadWebLicenseAccessSnapshot } from '@/lib/web-license/access'
@@ -21,9 +23,9 @@ export const metadata: Metadata = {
 }
 
 const benefits = [
-  { icon: FileCheck2, title: 'AI 写作批改', text: '查看 IELTS 模拟估分、四项评分反馈与改进建议。' },
-  { icon: BookOpen, title: '写作练习与模考', text: '单练 Task 1 或 Task 2，也可参加 60 分钟完整模考。' },
-  { icon: History, title: '学习复盘', text: '回看历史作文和错题，根据能力分析安排后续练习。' }
+  { icon: FileCheck2, title: '看懂每一次批改', text: '获取 IELTS 模拟估分，以及四项写作评分标准的反馈与改进建议。' },
+  { icon: BookOpen, title: '把练习变成习惯', text: '使用写作题目、Task 1 / Task 2 练习与完整模考，安排自己的学习节奏。' },
+  { icon: Sparkles, title: '让进步有迹可循', text: '回看历史作文，结合学习规划、错题本与能力分析，找到下一步练习方向。' }
 ]
 
 export default async function PricingPage({ searchParams }: { searchParams: Promise<{ checkout?: string; next?: string }> }) {
@@ -40,37 +42,49 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
     && process.env.STRIPE_WEBHOOK_SECRET?.trim() && process.env.STRIPE_PORTAL_CONFIGURATION_ID?.trim())
 
   return (
-    <main className="pricing-page studio-pricing" data-main-content tabIndex={-1}>
+    <PricingMotion>
+      <div className="pricing-ambient" aria-hidden="true"><span className="pricing-ambient-orb" /><span className="pricing-ambient-orb pricing-ambient-orb-secondary" /><span className="pricing-ambient-grid" /></div>
       <div className="pricing-container">
         <header className="pricing-header">
-          <Link href="/" aria-label="返回首页"><BrandLogo size="md" showName priority /></Link>
+          {gated ? <BrandLogo size="md" showName priority className="pricing-account-brand" /> : <AuthBrandHeader />}
           <nav aria-label="会员页面导航" className={gated ? 'pricing-account-actions' : undefined}>{gated ? <><span>当前账号尚未开通会员</span><a href="#membership-checkout">选择开通方式<ArrowRight size={15} aria-hidden="true" /></a><LogoutButton /></> : <>{user ? <Link href={isAdmin ? '/admin' : '/billing'}>{isAdmin ? '返回管理后台' : '返回会员中心'}</Link> : <Link href="/login?next=%2Fpricing">登录账号</Link>}<a href="/billing#subscription-billing">我的订阅与账单<ArrowRight size={15} aria-hidden="true" /></a></>}</nav>
         </header>
 
         <section className="pricing-hero" aria-labelledby="pricing-title">
-          <h1 id="pricing-title">雅思写作会员</h1>
-          <p>在同一个账号完成写作练习、批改和复盘。</p>
+          <span className="pricing-eyebrow" data-pricing-reveal=""><span aria-hidden="true" />为认真练习的你</span>
+          <h1 id="pricing-title" data-pricing-reveal="">每一篇作文，<br /><span>都向前一步。</span></h1>
+          <p data-pricing-reveal="">从一次批改，到有方向的持续练习。<br />用清晰的反馈，把时间花在真正需要改进的地方。</p>
+          <div className="pricing-journey" data-pricing-reveal="" role="img" aria-label="持续练习、获得反馈、复盘改进，形成学习循环">
+            <svg className="pricing-journey-lines" viewBox="0 0 560 80" fill="none" aria-hidden="true">
+              <path className="pricing-journey-track" d="M80 28H480M480 28C530 28 530 70 480 70H80C30 70 30 28 80 28" />
+              <path className="pricing-journey-energy" d="M80 28H480M480 28C530 28 530 70 480 70H80C30 70 30 28 80 28" pathLength="100" />
+            </svg>
+            <span className="pricing-journey-step"><BookOpen size={15} aria-hidden="true" />持续练习</span>
+            <span className="pricing-journey-step"><FileCheck2 size={15} aria-hidden="true" />获得反馈</span>
+            <span className="pricing-journey-step"><RotateCcw size={15} aria-hidden="true" />复盘改进</span>
+            <span className="pricing-journey-caption" aria-hidden="true">让每一次练习，连接下一次进步</span>
+          </div>
         </section>
 
         <div className="pricing-layout">
-          <section className="pricing-benefits" aria-labelledby="pricing-benefits-title">
-            <h2 id="pricing-benefits-title">会员权益</h2>
+          <section className="pricing-benefits" aria-label="会员包含的功能">
+            <h2 data-pricing-reveal="">一份会员，陪你完成练习与复盘</h2>
             {benefits.map(({ icon: Icon, title, text }) => (
-              <article className="pricing-benefit" key={title}>
+              <article className="pricing-benefit" key={title} data-pricing-reveal="" data-pricing-spotlight="">
                 <span><Icon size={23} aria-hidden="true" /></span>
                 <div><h3>{title}</h3><p>{text}</p></div>
               </article>
             ))}
-            <p className="pricing-estimate-note">独立 AI 雅思写作练习平台。AI 评分为学习参考用的模拟估分，不代表 IELTS 官方成绩，也不保证实际考试结果。</p>
+            <p className="pricing-estimate-note" data-pricing-reveal="">独立 AI 雅思写作练习平台。AI 评分为学习参考用的模拟估分，不代表 IELTS 官方成绩，也不保证实际考试结果。</p>
           </section>
 
-          <section className="pricing-offer" aria-labelledby="monthly-plan">
+          <section className="pricing-offer" aria-labelledby="monthly-plan" data-pricing-reveal="" data-pricing-spotlight="">
             {gated && user ? (
               <PricingCheckout userId={user.id} prepaidReady={prepaidReady} paypalReady={paypalReady} checkoutResult={params.checkout} destination={destination}>
                 <ul><li><Check size={17} aria-hidden="true" />AI 写作批改与四项评分反馈</li><li><Check size={17} aria-hidden="true" />真题练习与完整模考</li><li><Check size={17} aria-hidden="true" />学习规划、错题本与能力分析</li><li><Check size={17} aria-hidden="true" />历史作文与学习记录</li></ul>
               </PricingCheckout>
             ) : <>
-            <div className="pricing-offer-top"><h2 id="monthly-plan">月度写作会员</h2></div>
+            <div className="pricing-offer-top"><span id="monthly-plan">月度写作会员</span><span className="pricing-plan-tag">按月订阅</span></div>
             <p className="pricing-offer-price"><span>¥</span><strong>19.99</strong><span>/ 月</span></p>
             <p className="pricing-offer-caption">人民币计价，每月自动续费</p>
             {prepaidReady ? <p className="pricing-renewal-note">也可选择 ¥19.99 / 30天单次付款，支持微信支付与支付宝，到期不自动扣款。可用付款方式以收银台显示为准。</p> : null}
@@ -94,7 +108,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
         </section>
 
         <section className="pricing-faq" aria-labelledby="pricing-faq-title">
-          <h2 id="pricing-faq-title">常见问题</h2>
+          <h2 id="pricing-faq-title" data-pricing-reveal="">付款前，你可能想了解</h2>
           <div id="free-trial">
             <h3>免费试用</h3>
             <p>试用开放时，符合资格且未使用过试用的账号可选一次。1 天免绑卡试用到期自动结束。3 天绑卡试用需要同意到期后按 ¥19.99/月自动续费，可在试用到期前取消。</p>
@@ -109,8 +123,8 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
           <details><summary>已有会员权益，还需要重新订阅吗？</summary><p>现有有效会员权益会继续保留，无需重复开通。你可以在<Link href="/billing">会员中心</Link>查看当前状态与到期时间。</p></details>
         </section>
 
-        <footer className="pricing-footer"><nav aria-label="页脚导航"><Link href="/terms">服务条款与退款规则</Link><Link href="/privacy">隐私政策</Link><Link href="/support">帮助与反馈</Link></nav></footer>
+        <footer className="pricing-footer"><p>按自己的节奏练习，让反馈成为下一次进步的起点。</p><div><Link href="/terms">服务条款与退款规则</Link><Link href="/privacy">隐私政策</Link><Link href="/support">帮助与反馈</Link></div></footer>
       </div>
-    </main>
+    </PricingMotion>
   )
 }

@@ -1,4 +1,3 @@
-import { getLearningTransferRestriction } from '@/lib/privacy-consents-server'
 import { z } from 'zod'
 import { after } from 'next/server'
 import { json } from '@/lib/http'
@@ -53,8 +52,7 @@ function validateRecordMapSpecs(record: unknown): { ok: true } | { ok: false; me
 }
 
 const SaveRecordSchema = z.object({
-  record: z.unknown(),
-  draftId: z.string().min(1).max(180).optional()
+  record: z.unknown()
 })
 
 export async function GET() {
@@ -85,9 +83,6 @@ export async function POST(request: Request) {
   if (!user) {
     return json({ success: false, message: '请先登录' }, { status: 401 })
   }
-
-  const restriction = await getLearningTransferRestriction(user.id)
-  if (restriction) return restriction
 
   const parsed = SaveRecordSchema.safeParse(await request.json().catch(() => null))
   const record = parsed.success ? parseStoredWritingRecord(parsed.data.record) : null
@@ -127,9 +122,6 @@ export async function POST(request: Request) {
   const { record: normalized, row } = prepared
   const fullyScored = row.processing_status !== 'failed' && (normalized.taskType !== 'mock'
     || Boolean(normalized.components?.task1?.evaluation && normalized.components?.task2?.evaluation))
-  const submission = parsed.success && parsed.data.draftId && fullyScored
-    ? { ...row, record_data: { ...normalized, submittedDraftId: parsed.data.draftId } }
-    : row
   const { data, error } = await measureGradingStage({
     requestId: normalized.requestId || normalized.id,
     model: normalized.evaluation.model || 'unknown',
@@ -137,7 +129,7 @@ export async function POST(request: Request) {
     run: async () => {
       return await supabase
         .from('writing_records')
-        .upsert(submission, { onConflict: 'id' })
+        .upsert(row, { onConflict: 'id' })
         .select(WritingRecordSelect)
         .single()
         .overrideTypes<WritingRecordRow, { merge: false }>()

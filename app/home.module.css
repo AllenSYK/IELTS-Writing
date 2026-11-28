@@ -1,235 +1,206 @@
-/* Hallmark · redesign: full · shape: writing handout · signature: an annotated Task 2 prompt */
-/* Hallmark · critique: the writing example earns the opening space and the rubric stays scannable. */
 .page {
-  min-height: 100%;
-  background: var(--studio-paper);
-  color: var(--studio-ink);
-  padding-inline: clamp(20px, 5vw, 72px);
-}
-
-.header,
-.page main,
-.footer {
-  width: min(100%, 76rem);
+  width: min(100% - clamp(32px, 8vw, 96px), 1120px);
   margin-inline: auto;
 }
 
 .header,
 .footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px 24px;
-  min-height: 76px;
-  padding-block: 12px;
+  column-gap: 24px;
+  row-gap: 8px;
+  padding-block: 16px;
 }
 
-.header { border-bottom: 1px solid var(--studio-line); }
 .header nav,
 .footer nav,
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 20px;
+  gap: 12px;
 }
 
-.header a,
-.footer a {
-  color: var(--studio-ink);
-  font-size: .875rem;
-}
-
-.header nav > a,
-.footer nav > a { padding-block: 12px; }
-
-.header nav a:hover,
-.footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
-
-.page :is(a, summary):focus-visible {
-  outline: 2px solid var(--studio-action);
-  outline-offset: 3px;
-}
-
-.primary,
-.secondary {
+.header nav a,
+.footer nav a {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 12px;
   min-height: 44px;
-  border: 1px solid transparent;
-  border-radius: var(--studio-control-radius);
-  padding: 8px 20px;
-  font-size: .9375rem;
-  font-weight: 650;
-  line-height: 1.4;
-  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
 }
 
-.primary { background: var(--studio-action); color: var(--studio-paper); }
-.primary:active { background: var(--studio-blue-ink); }
-.primary:hover { background: var(--studio-action-hover); }
-.secondary { border-color: var(--studio-line-strong); color: var(--studio-ink); }
-.secondary:hover { background: var(--studio-tint); }
+.header nav a:hover,
+.footer nav a:hover {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.page :global(.ui-primary-button),
+.page :global(.ui-secondary-button) {
+  min-height: 44px;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.page :global(.ui-secondary-button) {
+  border-color: var(--outline-variant);
+  background-color: var(--surface-container-lowest);
+}
 
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   align-items: center;
-  gap: clamp(28px, 5vw, 76px);
-  min-height: 540px;
-  padding-block: clamp(44px, 6vw, 92px);
+  gap: clamp(28px, 6vw, 76px);
+  padding-block: clamp(28px, 6vw, 76px);
 }
 
 .intro h1 {
   margin: 0;
-  min-width: 0;
-  overflow-wrap: break-word;
-  text-wrap: balance;
-  font-size: clamp(2.25rem, 4.55vw, 4.35rem);
+  font-size: clamp(32px, 5vw, 58px);
   font-weight: 750;
-  line-height: 1.16;
-  letter-spacing: -.035em;
+  line-height: 1.2;
+  color: var(--on-primary-fixed-variant);
 }
 
 .page p,
 .page dd {
   margin: 0;
-  color: var(--studio-muted);
+  color: var(--text-secondary);
   line-height: 1.75;
 }
 
-.intro > p {
-  max-width: 29rem;
-  margin-block: 20px 28px;
-  font-size: 1.0625rem;
+.intro p {
+  max-width: 34em;
+  margin-block: 20px 26px;
+  font-size: clamp(16px, 2vw, 18px);
 }
 
-.writingSample {
-  min-width: 0;
+.page h2,
+.page h3 {
   margin: 0;
-  border-radius: var(--studio-panel-radius);
-  padding: clamp(24px, 3.1vw, 48px);
-  background: var(--studio-blue-ink);
-  color: var(--studio-paper);
+  line-height: 1.4;
 }
 
-.writingSample figcaption {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: .875rem;
+.page h2 {
+  font-size: clamp(21px, 3vw, 29px);
+  font-weight: 700;
+}
+
+.page h3 {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.scorecard,
+.feature,
+.trial {
+  border: 1px solid var(--outline-variant);
+  border-radius: 20px;
+  background: var(--glass-level-2);
+  padding: clamp(18px, 3vw, 28px);
+}
+
+.scorecard {
+  box-shadow: var(--shadow-level-1);
+}
+
+.scorecard h2 {
+  font-size: clamp(20px, 2.5vw, 24px);
+}
+
+.scorecard dl {
+  margin-block: 14px 0;
+}
+
+.scorecard dl > div {
+  border-block-end: 1px solid var(--surface-container-high);
+  padding-block: 10px;
+}
+
+.scorecard dt {
+  margin-bottom: 2px;
   font-weight: 650;
 }
 
-.writingSample blockquote {
-  margin: 24px 0 12px;
-  font-family: var(--studio-editorial);
-  font-size: clamp(1.35rem, 2.25vw, 2.1rem);
-  line-height: 1.3;
+.scorecard dd,
+.scorecard .scoreNote {
+  font-size: 14px;
 }
 
-.writingSample .promptQuestion { text-wrap: pretty; color: var(--studio-blue-text); font-size: .9375rem; }
-
-.annotation {
-  display: grid;
-  gap: 8px;
-  margin-top: 24px;
-  border-top: 1px solid var(--studio-blue-line);
-  padding-top: 16px;
+.scorecard .scoreNote {
+  margin-top: 12px;
 }
-
-.annotation p { text-wrap: pretty; color: var(--studio-blue-text); font-size: .875rem; }
-.annotation strong { color: var(--studio-paper); margin-inline-end: 5px; }
-.annotation mark { padding-inline: 4px; color: var(--studio-paper); background: var(--studio-blue-line); }
-
-.formatStrip {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-block: 1px solid var(--studio-line);
-}
-
-.formatStrip > div {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  padding: 20px;
-  color: var(--studio-muted);
-  font-size: .875rem;
-}
-
-.formatStrip > div + div { border-inline-start: 1px solid var(--studio-line); }
-.formatStrip strong { color: var(--studio-ink); font-size: 1rem; }
-.duration { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
 
 .section,
-.rubric,
-.trial { margin-block: clamp(48px, 7vw, 96px); }
-
-.page h2,
-.page h3 { margin: 0; line-height: 1.35; }
-.page h2 { font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 700; }
-.page h3 { font-size: 1.0625rem; }
-
-.rubric {
-  display: grid;
-  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
-  gap: 24px 56px;
-  align-items: start;
+.trial {
+  margin-block: 22px clamp(36px, 6vw, 70px);
 }
 
-.rubric p { margin-top: 12px; }
-.rubric dl { margin: 0; }
-.rubric dl > div { border-top: 1px solid var(--studio-line); padding: 16px 0; }
-.rubric dt { margin-bottom: 4px; font-weight: 650; }
-.rubric dd { font-size: .9375rem; }
+.features,
+.faq {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
 
 .features {
-  display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-top: 20px;
-  gap: 28px;
 }
 
-.feature { border-top: 1px solid var(--studio-line-strong); padding-top: 16px; }
-.feature h3 { display: flex; align-items: center; gap: 8px; }
-.feature h3 svg { flex: none; color: var(--studio-action); }
+.featureIcon {
+  display: inline-grid;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 12px;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--primary-fixed);
+  color: var(--on-primary-fixed-variant);
+}
+
 .feature p,
 .trial p,
-.faq p { margin-top: 8px; }
+.faq p {
+  margin-top: 8px;
+}
 
 .trial {
   display: flex;
   flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
-  gap: 20px 36px;
-  border-radius: var(--studio-panel-radius);
-  padding: clamp(20px, 4vw, 44px);
-  background: var(--studio-tint);
+  gap: 16px 24px;
+  background: var(--surface-container-low);
 }
 
-.trial > div { flex: 1 1 32rem; }
-.faq { margin-top: 20px; border-top: 1px solid var(--studio-line); }
-.faq details { border-bottom: 1px solid var(--studio-line); padding: 16px 0; }
-.faq summary { cursor: pointer; font-weight: 650; }
-.faq p { max-width: 65ch; }
-.footer { border-top: 1px solid var(--studio-line); font-size: .875rem; }
+.trial > div {
+  flex: 1 1 32rem;
+}
+
+.faq {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 28px;
+}
+
+.faq > div {
+  border-top: 1px solid var(--outline-variant);
+  padding-block: 14px 8px;
+}
+
+.footer {
+  border-top: 1px solid var(--outline-variant);
+  color: var(--text-secondary);
+  font-size: 14px;
+}
 
 @media (max-width: 720px) {
-  .hero, .rubric, .features { grid-template-columns: minmax(0, 1fr); }
-  .hero { min-height: 0; gap: 28px; }
-  .formatStrip > div { display: grid; align-content: start; padding: 12px 8px; }
-  .duration { margin-inline-start: 0; }
-}
-
-@media (max-width: 420px) {
-  .header { column-gap: 16px; }
-  .header nav, .footer nav, .actions { gap: 4px 12px; }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .primary, .secondary { transition: background-color 150ms ease, border-color 150ms ease; }
+  .hero,
+  .features,
+  .faq {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

@@ -1,4 +1,3 @@
-import { getLearningTransferRestriction } from '@/lib/privacy-consents-server'
 import { z } from 'zod'
 import { json } from '@/lib/http'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
@@ -70,7 +69,6 @@ const KnownErrorCodes = [
   'DRAFT_LIMIT_REACHED_FULL_TEST',
   'DAILY_DRAFT_DELETE_LIMIT_REACHED',
   'DRAFT_NOT_FOUND',
-  'DRAFT_CONFLICT',
   'DRAFT_ACCESS_DENIED',
   'DRAFT_CREATE_FAILED',
   'DRAFT_UPDATE_FAILED',
@@ -93,7 +91,7 @@ function errorCode(error: unknown, fallback: string) {
 }
 
 function errorStatus(code: string) {
-  if (code.startsWith('DRAFT_LIMIT_REACHED') || code === 'DRAFT_CONFLICT') return 409
+  if (code.startsWith('DRAFT_LIMIT_REACHED')) return 409
   if (code === 'DAILY_DRAFT_DELETE_LIMIT_REACHED') return 429
   if (code === 'DRAFT_NOT_FOUND') return 404
   if (code === 'DRAFT_ACCESS_DENIED') return 403
@@ -188,9 +186,6 @@ export async function POST(request: Request) {
   const user = await getCurrentSupabaseUser()
   if (!user) return json({ success: false, code: 'DRAFT_ACCESS_DENIED', message: '请先登录' }, { status: 401 })
 
-  const restriction = await getLearningTransferRestriction(user.id)
-  if (restriction) return restriction
-
   const parsed = CreateDraftSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return draftError('DRAFT_CREATE_FAILED', 400)
 
@@ -236,15 +231,13 @@ export async function PATCH(request: Request) {
   const supabase = await createSupabaseServerClient()
 
   if (complete.success) {
-    const { error } = await supabase.rpc('complete_writing_draft', {
-      p_id: complete.data.id, p_record_id: complete.data.recordId
-    })
-    if (error) return draftError(errorCode(error, 'DRAFT_UPDATE_FAILED'))
+    await supabase
+      .from('writing_drafts')
+      .delete()
+      .eq('id', complete.data.id)
+      .eq('user_id', user.id)
     return json({ success: true })
   }
-
-  const restriction = await getLearningTransferRestriction(user.id)
-  if (restriction) return restriction
 
   const parsed = UpdateDraftSchema.safeParse(body)
   if (!parsed.success) return draftError('DRAFT_UPDATE_FAILED', 400)
@@ -275,41 +268,16 @@ export async function PATCH(request: Request) {
   })
 }
 
-export async function PUT(request: Request) {
-  const user = await getCurrentSupabaseUser()
-  if (!user) return draftError('DRAFT_ACCESS_DENIED', 401)
-
-  const restriction = await getLearningTransferRestriction(user.id)
-  if (restriction) return restriction
-
-  const parsed = UpdateDraftSchema.extend({ allowCreate: z.boolean(), remoteUpdatedAt: z.string().datetime({ offset: true }).nullable() }).safeParse(await request.json().catch(() => null))
-  if (!parsed.success || (parsed.data.draft.kind === 'full_test') !== (parsed.data.taskType === 'mock') || parsed.data.draft.completed) {
-    return draftError('DRAFT_UPDATE_FAILED', 400)
-  }
-  const { id, taskType, draft, allowCreate, remoteUpdatedAt } = parsed.data
-  const mapValidation = validateDraftMapSpecs(draft)
-  if (!mapValidation.ok) return json({ success: false, message: '草稿中的地图数据无法保存，请保留作文并联系支持。' }, { status: 400 })
-
-  const supabase = await createSupabaseServerClient()
-  const { data, error } = await supabase.rpc('sync_writing_draft', {
-    p_id: id, p_task_type: taskType, p_draft_data: draft, p_allow_create: allowCreate, p_remote_updated_at: remoteUpdatedAt
-  })
-  if (error) return draftError(errorCode(error, 'DRAFT_UPDATE_FAILED'))
-  return json({ success: true, draft: { id, taskType, draftData: draft, ...data } })
-}
-
 export async function DELETE(request: Request) {
   const user = await getCurrentSupabaseUser()
   if (!user) return json({ success: false, code: 'DRAFT_ACCESS_DENIED', message: '请先登录' }, { status: 401 })
 
   const id = new URL(request.url).searchParams.get('id')
-  const body = id ? null : await request.json().catch(() => null)
-  const parsed = z.array(z.string().min(1).max(180)).min(1).max(50).safeParse(id ? [id] : body?.ids)
-  if (!parsed.success) return draftError('DRAFT_DELETE_FAILED', 400)
+  if (!id) return draftError('DRAFT_DELETE_FAILED', 400)
 
   const supabase = await createSupabaseServerClient()
-  const { data, error } = await supabase.rpc('delete_writing_drafts', {
-    p_ids: [...new Set(parsed.data)]
+  const { data, error } = await supabase.rpc('delete_writing_draft', {
+    p_id: id
   })
 
   if (error) return draftError(errorCode(error, 'DRAFT_DELETE_FAILED'))

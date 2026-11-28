@@ -5,7 +5,6 @@ export type MembershipEntitlement = {
   id: string
   user_id: string
   source: 'admin' | 'migration'
-  grant_kind?: 'manual' | 'gift' | null
   plan: string
   starts_at: string
   expires_at: string
@@ -16,7 +15,7 @@ export type MembershipEntitlement = {
   last_used_at: string | null
 }
 
-export const ENTITLEMENT_COLUMNS = 'id, user_id, source, grant_kind, plan, starts_at, expires_at, status, duration_days, reason, created_at, last_used_at'
+export const ENTITLEMENT_COLUMNS = 'id, user_id, source, plan, starts_at, expires_at, status, duration_days, reason, created_at, last_used_at'
 
 export async function loadMembershipEntitlements(service: SupabaseClient, userIds: string[]) {
   if (!userIds.length) return [] as MembershipEntitlement[]
@@ -39,7 +38,7 @@ export function withMembershipEntitlements(snapshot: WebLicenseAccessSnapshot, r
   return {
     profile: { ...snapshot.profile, license_status: 'active', license_expires_at: entitlement.expires_at },
     activation: {
-      source: entitlement.grant_kind === 'gift' ? 'gift_grant' : entitlement.source === 'admin' ? 'admin_grant' : 'membership_migration',
+      source: entitlement.source === 'admin' ? 'admin_grant' : 'membership_migration',
       id: entitlement.id, license_id: entitlement.id, user_id: entitlement.user_id,
       email: snapshot.profile.email || snapshot.profile.phone || entitlement.user_id,
       activated_at: entitlement.starts_at, expires_at: entitlement.expires_at,

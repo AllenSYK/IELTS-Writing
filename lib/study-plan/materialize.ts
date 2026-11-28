@@ -40,7 +40,7 @@ export async function materializeTraining(
       } catch { /* Unpublished or incomplete legacy content cannot be assigned. */ }
     }
     for (const row of history.data ?? []) {
-      if (row.question_id) for (const id of row.question_id.split('+')) recent.push({ id, prompt: '' })
+      if (row.question_id) recent.push({ id: row.question_id, prompt: '' })
       for (const assignment of Object.values((row.assigned_questions ?? {}) as QuestionAssignments)) {
         const q = assignment?.question
         if (q) recent.push({ id: q.id, prompt: `${q.promptLead} ${q.promptDetail}` })
@@ -51,20 +51,19 @@ export async function materializeTraining(
     tasks, bankRatio: preferences.questionBankRatio, bank, recent, priorCount,
     preferred: { task1: focusQuestionTypes('task1', diagnosis, preferences.weaknesses),
       task2: focusQuestionTypes('task2', diagnosis, preferences.weaknesses) },
-    generate: async (mode, subtype, exclude) => (await getAiWritingQuestion({
-      service,
-      userId,
-      generate: generateWritingPromptWithAi,
-      input: {
-      taskType: mode,
-      selection: {
-        task1ChartType: mode === 'task1' && subtype ? subtype as PromptSelection['task1ChartType'] : 'random',
-        task1Subtype: 'random',
-        task2EssayType: mode === 'task2' && subtype ? subtype as PromptSelection['task2EssayType'] : 'random',
-        task2Topic: 'random'
-      },
-      excludePromptSummaries: exclude.filter(Boolean).map(questionText => ({ questionText }))
+    generate: async (mode, subtype, exclude) => {
+      const input = {
+        taskType: mode,
+        selection: {
+          task1ChartType: mode === 'task1' && subtype ? subtype as PromptSelection['task1ChartType'] : 'random',
+          task1Subtype: 'random',
+          task2EssayType: mode === 'task2' && subtype ? subtype as PromptSelection['task2EssayType'] : 'random',
+          task2Topic: 'random'
+        } satisfies PromptSelection,
+        excludePromptSummaries: exclude.filter(Boolean).map(questionText => ({ questionText }))
       }
-    })).question
+      const { question } = await getAiWritingQuestion({ service, userId, input, generate: generateWritingPromptWithAi })
+      return question
+    }
   })
 }

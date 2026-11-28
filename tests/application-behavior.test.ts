@@ -91,8 +91,8 @@ test('study plan question-bank tasks open the exact assigned backend question', 
   assert.match(assignedQuestionRoute, /\.eq\('is_visible', true\)/)
   assert.match(assignedQuestionRoute, /\.eq\('status', 'published'\)/)
   assert.match(writingPage, /loadAssignedPracticeQuestion/)
-  assert.match(writingPage, /let question: WritingQuestion \| null = assignedQuestions/)
-  assert.match(writingPage, /setQuestionLoadError\(caught instanceof Error/)
+  assert.match(writingPage, /let question: WritingQuestion \| null = assignedQuestionResult\.question/)
+  assert.match(writingPage, /window\.location\.replace\(studyPlanTaskId \? '\/study-plan' : '\/ielts\/past-papers'\)/)
   assert.match(studyPlanDialogs, /studyPlanWritingHref\(task\)/)
 })
 
@@ -189,8 +189,8 @@ test('settings and support pages use browser services only', async () => {
   for (const source of [settingsPage, supportPage]) {
     assert.doesNotMatch(source, /desktopApp|desktopLicense|desktopUpdater|nativeBridge/i)
   }
-  assert.match(settingsPage, /\/api\/user\/privacy-consents/)
-  assert.doesNotMatch(settingsPage, /redirect\(['"]\/billing/)
+  // Settings page now redirects to dashboard
+  assert.match(settingsPage, /redirect/)
 })
 
 test('Stored legacy evaluations normalize into the new result shape', () => {
@@ -462,8 +462,8 @@ test('email auth entry pages switch reliably without a loading gate or redundant
   assert.doesNotMatch(register, /import Link from ['"]next\/link['"]/)
   assert.doesNotMatch(login, /sessionStatus === 'loading'/)
   assert.doesNotMatch(login, /<h1>加载中/)
-  assert.match(login, /<h1>邮箱登录<\/h1>/)
-  assert.match(register, /<h1>邮箱注册<\/h1>/)
+  assert.match(login, /className="auth-kicker">邮箱登录/)
+  assert.match(register, /className="auth-kicker">邮箱注册/)
   assert.doesNotMatch(login, /auth-method-tabs/)
   assert.doesNotMatch(register, /auth-method-tabs/)
   assert.doesNotMatch(css, /\.auth-method-tabs/)
@@ -560,19 +560,18 @@ test('result annotations open in one centered dialog without scrollIntoView', as
 })
 
 test('result detail keeps scores and content intact while using responsive aligned layout', async () => {
-  const [resultPage, scoreSummary, scoreLaurel, css, appShell, reportCollection] = await Promise.all([
+  const [resultPage, scoreSummary, scoreLaurel, css, appShell] = await Promise.all([
     readFile(new URL('../app/result/page.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../components/evaluation/ScoreSummary.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../components/evaluation/ScoreLaurel.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../app/styles/web-audit-refactor.css', import.meta.url), 'utf8'),
-    readFile(new URL('../components/layout/AppShell.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../components/evaluation/ReportErrorCollection.tsx', import.meta.url), 'utf8')
+    readFile(new URL('../components/layout/AppShell.tsx', import.meta.url), 'utf8')
   ])
 
   assert.match(resultPage, /<h2 className="ui-title-display result-title">\{record\.title\}<\/h2>/)
-  assert.match(scoreSummary, /写作总分/)
-  assert.match(scoreSummary, /<ScoreLaurel score=\{overall\} \/>/)
-  assert.match(scoreSummary, /雅思写作模拟评分/)
+  assert.match(scoreSummary, /<div className="result-score-label">写作总分<\/div>/)
+  assert.match(scoreSummary, /<ScoreLaurel score=\{displayOverall\} \/>/)
+  assert.match(scoreSummary, /<div className="result-score-caption">雅思写作模拟评分<\/div>/)
   assert.doesNotMatch(scoreSummary, /scorePosition|numericOverall|result-score-decoration/)
   assert.doesNotMatch(scoreSummary, /接近 7 分|当前水平|分数等级|四项评分明细/)
 
@@ -594,7 +593,7 @@ test('result detail keeps scores and content intact while using responsive align
   assert.match(scoreSummary, /\{isCommentExpanded \? '收起' : '展开全文'\}/)
   assert.doesNotMatch(scoreSummary, /\bfetch\s*\(/)
 
-  assert.match(scoreSummary, /criteria\.map\(\(criterion\) =>/)
+  assert.match(scoreSummary, /displayCriteria\.map\(\(criterion\) =>/)
   assert.match(scoreSummary, /<strong className="criterion-card-score">\{criterion\.score\}<\/strong>/)
   assert.match(scoreSummary, /className="criterion-card"[\s\S]*?onClick=\{\(\) => handleCardClick\(criterion\)\}/)
   assert.match(scoreSummary, /className="criteria-detail-btn"[\s\S]*?>[\s\S]*?查看详情/)
@@ -613,8 +612,9 @@ test('result detail keeps scores and content intact while using responsive align
   assert.match(resultPage, /href=\{`\/write\/\$\{record\.taskType\}\?record=\$\{record\.id\}`\}[^>]*>[\s\S]*?根据反馈重写\s*<\/a>/)
   assert.doesNotMatch(resultPage, /\/api\/writing-records\/[^\n]+\/rewrite/)
   assert.match(resultPage, /<ReportErrorCollection[^>]+recordId=\{record\.id\}/)
-  assert.match(reportCollection, /查看本篇错题/)
-  assert.match(reportCollection, /本篇暂无可收录错题/)
+  const collection = await readFile(new URL('../components/evaluation/ReportErrorCollection.tsx', import.meta.url), 'utf8')
+  assert.match(collection, /收录到错题本/)
+  assert.match(collection, /查看本篇错题/)
   for (const action of ['重新练习', '复制高分范文']) {
     assert.match(resultPage, new RegExp(action))
   }

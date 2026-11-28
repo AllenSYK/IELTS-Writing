@@ -1,7 +1,9 @@
 import { billingScope } from './config'
-import { essayReviewMetadata, essayReviewOffer, essayReviewPrice } from './essay-review-offer'
+import { essayReviewOffer, essayReviewPrice } from './essay-review-offer'
 import { checkoutPresentation } from './presentation'
 import { BillingError, getStripe, objectId } from './stripe'
+
+const metadata = { application: 'ielts-writing', service: 'essay_review' }
 
 export function essayReviewCheckoutEnabled() {
   return Boolean(billingScope() && process.env.STRIPE_WEBHOOK_SECRET?.trim())
@@ -21,8 +23,8 @@ export async function startEssayReviewCheckout(origin: string, attempt: string) 
       },
       quantity: 1
     }],
-    metadata: essayReviewMetadata,
-    payment_intent_data: { metadata: essayReviewMetadata, description: name },
+    metadata,
+    payment_intent_data: { metadata, description: name },
     adaptive_pricing: { enabled: false },
     integration_identifier: 'ielts-essay-review-gvktmaqs',
     success_url: `${origin}${path}?session_id={CHECKOUT_SESSION_ID}`,
@@ -41,7 +43,7 @@ export async function readEssayReviewPayment(sessionId: string) {
     throw error
   })
   if (!session || session.livemode !== scope.livemode || session.mode !== 'payment' ||
-    session.metadata?.application !== essayReviewMetadata.application || session.metadata?.service !== essayReviewMetadata.service ||
+    session.metadata?.application !== metadata.application || session.metadata?.service !== metadata.service ||
     session.currency !== essayReviewOffer.currency || session.amount_total !== essayReviewOffer.amount ||
     session.amount_subtotal !== essayReviewOffer.amount) return null
 

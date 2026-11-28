@@ -6,7 +6,6 @@ import type { requireAdminService } from '@/lib/web-license/admin-api'
 const GrantSchema = z.object({
   userId: z.string().uuid(),
   days: z.number().int().min(1).max(3650),
-  grantKind: z.enum(['gift', 'manual']).optional(),
   reason: z.string().trim().min(2).max(500),
   requestId: z.string().uuid()
 }).strict()
@@ -20,7 +19,7 @@ export function createMembershipGrantHandler(deps: {
       const { service, user } = await deps.authorize(request)
       const parsed = GrantSchema.safeParse(await request.json().catch(() => null))
       if (!parsed.success) return json({ success: false, code: 'INVALID_INPUT', message: '请选择用户，填写1至3650天及赋予原因。' }, { status: 400 })
-      const { userId, days, reason, requestId, grantKind } = parsed.data
+      const { userId, days, reason, requestId } = parsed.data
       const target = await service.auth.admin.getUserById(userId)
       if (target.error || !target.data.user || target.data.user.deleted_at) {
         if (target.error && target.error.status !== 404) throw target.error
@@ -30,10 +29,9 @@ export function createMembershipGrantHandler(deps: {
         return json({ success: false, code: 'ACCOUNT_DISABLED', message: '请先启用该用户账号。' }, { status: 409 })
       }
       const scope = billingScope()
-      const { data, error } = await service.rpc(grantKind ? 'admin_grant_membership_classified' : 'admin_grant_membership', {
+      const { data, error } = await service.rpc('admin_grant_membership', {
         p_actor_user_id: user.id, p_user_id: userId, p_days: days, p_reason: reason, p_request_id: requestId,
-        p_stripe_account_id: scope?.account || null, p_livemode: scope?.livemode ?? null,
-        ...(grantKind ? { p_grant_kind: grantKind } : {})
+        p_stripe_account_id: scope?.account || null, p_livemode: scope?.livemode ?? null
       })
       if (error) {
         const messages: Record<string, string> = {

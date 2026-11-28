@@ -105,7 +105,9 @@ export default function LoginPage() {
         <AuthBrandHeader />
 
         <header className="auth-copy">
-          <h1>邮箱登录</h1>
+          <p className="auth-kicker">邮箱登录</p>
+          <h1>欢迎回来</h1>
+          <p>登录后将进入对应的账号页面。</p>
         </header>
 
         <form className="auth-form auth-form-modern" onSubmit={handleSubmit}>
@@ -133,6 +135,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(event) => { setPassword(event.target.value); if (error) setError('') }}
                 autoComplete="current-password"
+                placeholder="输入密码"
                 required
               />
               <button

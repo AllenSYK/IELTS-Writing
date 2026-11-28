@@ -117,9 +117,7 @@ export async function assignTrainingQuestions({
     } : task
     output.push({
       ...taskResult,
-      questionId: missing ? null : task.taskType === 'full_test'
-        ? [assignedQuestions.task1?.question?.id, assignedQuestions.task2?.question?.id].filter(Boolean).join('+')
-        : first?.question?.id ?? null,
+      questionId: missing ? null : first?.question?.id ?? null,
       questionSource: first?.actual ?? 'question_bank',
       originalQuestionSource: first?.expected ?? null,
       fallbackReason: Object.values(assignedQuestions).map(item => item.fallbackReason).filter(Boolean).join(';') || null,

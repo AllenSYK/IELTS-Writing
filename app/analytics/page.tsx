@@ -20,7 +20,6 @@ import {
   scoreValue,
   type EssayAnnotation,
   type EssayEvaluation,
-  type SentenceError,
   type WritingRecord
 } from '@/lib/writing-records'
 import { useUserProfile } from '@/stores/user-profile-store'
@@ -43,8 +42,6 @@ type AnalyticsApiRecord = {
   lexicalResource: { score: string; feedback: string } | null
   grammaticalRangeAccuracy: { score: string; feedback: string } | null
   annotations: EssayAnnotation[]
-  sentenceErrors?: SentenceError[]
-  mockEvaluations?: Partial<Record<'task1' | 'task2', EssayEvaluation>>
 }
 
 function toCriterionScore(raw: { score: string; feedback: string } | null): EssayEvaluation['taskAchievement'] {
@@ -71,7 +68,7 @@ function adaptRecord(r: AnalyticsApiRecord): WritingRecord {
     },
     annotations: r.annotations,
     sentenceAnnotations: [],
-    sentenceErrors: r.sentenceErrors ?? [],
+    sentenceErrors: [],
     feedback: [],
     summary: '',
     overallFeedback: '',
@@ -95,12 +92,7 @@ function adaptRecord(r: AnalyticsApiRecord): WritingRecord {
     submittedAt: r.submittedAt,
     durationSeconds: 0,
     wordCount: 0,
-    evaluation,
-    components: r.mockEvaluations ? Object.fromEntries(
-      Object.entries(r.mockEvaluations).map(([taskType, evaluation]) => [taskType, {
-        taskType, evaluation, title: '', prompt: '', essay: '', durationSeconds: 0, wordCount: 0
-      }])
-    ) : undefined
+    evaluation
   }
 }
 
@@ -139,14 +131,17 @@ function buildTrend(records: WritingRecord[]) {
     .filter((score): score is number => score !== null)
     .slice(-7)
 
+  if (scores.length < 2) return { line: '', fill: '', points: [] as Array<{ x: number; y: number; score: number }> }
+
   const points = scores.map((score, index) => {
-    const x = scores.length === 1 ? 50 : 3 + (index / (scores.length - 1)) * 94
+    const x = 3 + (index / (scores.length - 1)) * 94
     const normalized = Math.min(1, Math.max(0, score / 9))
     const y = 48 - normalized * 42
     return { x, y, score }
   })
   const line = points.map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x.toFixed(2)},${point.y.toFixed(2)}`).join(' ')
-  return { line, points }
+  const fill = `${line} L97,50 L3,50 Z`
+  return { line, fill, points }
 }
 
 function AnalyticsSkeleton() {
@@ -298,7 +293,9 @@ function AnalyticsContent() {
     <main className="ui-page" data-main-content tabIndex={-1}>
       <section className="analytics-main">
         {refreshing ? (
-          <p className="analytics-refresh-status" role="status">正在更新学习数据…</p>
+          <div style={{ position: 'fixed', top: 0, left: 0, right: 0, height: 2, zIndex: 9999, background: 'rgba(0,88,188,0.15)', overflow: 'hidden' }}>
+            <div style={{ height: '100%', width: '40%', background: '#0058bc', borderRadius: 1, animation: 'analytics-loading-slide 1.2s ease-in-out infinite' }} />
+          </div>
         ) : null}
 
         {fetchError && records.length > 0 ? (
@@ -309,9 +306,8 @@ function AnalyticsContent() {
         ) : null}
 
         <header className="page-section-header analytics-header">
-          <div className="studio-page-heading">
-            <h2>写作表现</h2>
-            <p>查看写作估分变化、评分维度和下一步练习。</p>
+          <div>
+            <p className="ui-body-md analytics-intro">根据当前账号的真实批改记录生成。</p>
           </div>
           <div className="analytics-range" role="group" aria-label="分析时间范围">
             {rangeOptions.map((option) => (
@@ -366,11 +362,12 @@ function AnalyticsContent() {
 
               <GlassPanel className="analytics-card ui-hover-glow">
                 <header>
-                  <span className="ui-title-md">批改次数</span>
+                  <span className="ui-title-md">练习次数</span>
                   <MaterialIcon name="edit_document" className="text-primary" />
                 </header>
                 <div className="analytics-value">
                   <strong>{scopedRecords.length}</strong>
+                  <span className="ui-label">{scopedRecords.length > 0 ? '真实记录' : '暂无数据'}</span>
                 </div>
               </GlassPanel>
 
@@ -393,45 +390,48 @@ function AnalyticsContent() {
 
             <section className="charts-grid">
               <GlassPanel className="chart-card ui-hover-glow">
-                <h2 className="ui-title-md">IELTS 分数趋势{trend.points.length ? `（最近 ${trend.points.length} 次）` : ''}</h2>
-                {trend.points.length ? (
-                  <figure className="trend-chart">
-                    <div className="line-chart" aria-hidden="true">
-                      <div className="chart-axis">
-                        {[9, 6, 3, 0].map((score) => (
-                          <span key={score} style={{ top: `${(48 - score / 9 * 42) * 2}%` }}>{score.toFixed(1)}</span>
-                        ))}
-                      </div>
-                      <div className="trend-plot">
-                        <svg preserveAspectRatio="none" viewBox="0 0 100 50" focusable="false">
-                          {[6, 20, 34, 48].map((y) => (
-                            <line key={y} className="trend-gridline" x1="0" x2="100" y1={y} y2={y} />
-                          ))}
-                          <path className="trend-line" d={trend.line} />
-                        </svg>
-                        {trend.points.map((point, index) => (
-                          <span
-                            key={index}
-                            className="chart-point"
-                            style={{ left: `${point.x}%`, top: `${point.y * 2}%` }}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                    <div className="trend-ticks" aria-hidden="true">
-                      {trend.points.map((point, index) => <span key={index} style={{ left: `${point.x}%` }}>{index + 1}</span>)}
-                    </div>
-                    <figcaption className="trend-note">
-                      按提交顺序排列，满分 9 分。
-                      <details>
-                        <summary>查看逐次分数</summary>
-                        <ol>
-                          {trend.points.map((point, index) => <li key={index}>{point.score.toFixed(1)} 分</li>)}
-                        </ol>
-                      </details>
-                    </figcaption>
-                  </figure>
-                ) : <p className="ui-body-md">当前时间范围内暂无可显示的评分。</p>}
+                <h2 className="ui-title-md">IELTS 平均分数 (最近7次)</h2>
+                <div className="line-chart">
+                  {trend.line ? (
+                    <svg preserveAspectRatio="none" viewBox="0 0 100 50">
+                      <defs>
+                        <linearGradient id="score-gradient" x1="0%" x2="0%" y1="0%" y2="100%">
+                          <stop offset="0%" stopColor="#0058bc" stopOpacity="0.22" />
+                          <stop offset="100%" stopColor="#0058bc" stopOpacity="0" />
+                        </linearGradient>
+                      </defs>
+                      <path d={trend.fill} fill="url(#score-gradient)" />
+                      <path d={trend.line} fill="none" stroke="#0058bc" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
+                      {trend.points.map((point, index) => (
+                        <circle
+                          key={`${point.x}-${point.y}`}
+                          className="chart-point"
+                          cx={point.x}
+                          cy={point.y}
+                          fill="#ffffff"
+                          r="1.8"
+                          stroke="#0058bc"
+                          strokeWidth="0.5"
+                          tabIndex={0}
+                          role="img"
+                          aria-label={`第 ${index + 1} 次记录，${point.score.toFixed(1)} 分`}
+                        >
+                          <title>{`第 ${index + 1} 次：${point.score.toFixed(1)} 分`}</title>
+                        </circle>
+                      ))}
+                    </svg>
+                  ) : (
+                    <GlassPanel className="empty-state">
+                      <p className="ui-body-md">{isEmptyRange ? '当前时间范围内暂无练习，切换到全部时间可查看历史趋势。' : '当前时间范围内至少需要两次真实批改才能显示趋势。'}</p>
+                    </GlassPanel>
+                  )}
+                  <div className="chart-axis">
+                    <span>9.0</span>
+                    <span>7.0</span>
+                    <span>5.0</span>
+                    <span>0</span>
+                  </div>
+                </div>
               </GlassPanel>
 
               <GlassPanel className="chart-card radar-card ui-hover-glow">
@@ -442,7 +442,6 @@ function AnalyticsContent() {
 
             <GlassPanel className="chart-card ui-hover-glow">
               <h2 className="ui-title-md">错误分布</h2>
-              <p className="ui-label">所选时段内，同篇作文的同一错误模式计一次。错题本的活跃数统计已收录且处于活跃状态的错误模式。</p>
               <ErrorDistributionBars items={errorDistribution} />
             </GlassPanel>
 

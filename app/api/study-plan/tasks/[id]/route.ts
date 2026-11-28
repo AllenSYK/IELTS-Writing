@@ -137,6 +137,14 @@ async function updateAbilityProfile(service: ReturnType<typeof createSupabaseSer
 
     const diagnosis = buildStudyPlanDiagnosis(records)
 
+    await service
+      .from('study_plan_profiles')
+      .upsert({
+        user_id: userId,
+        current_level: diagnosis.currentAverage,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'user_id' })
+
     const { data: activePlan } = await service
       .from('study_plans')
       .select('id, diagnosis')

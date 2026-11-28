@@ -35,9 +35,9 @@
 .stats {
   justify-content: space-between;
   padding: 10px 14px;
-  border: 1px solid var(--studio-line);
-  border-radius: var(--studio-panel-radius);
-  background: var(--studio-paper);
+  border: 1px solid var(--glass-border-1);
+  border-radius: 14px;
+  background: var(--surface-container-low);
 }
 
 .stats dl {
@@ -58,7 +58,6 @@
   margin: 0;
   font-size: 20px;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 
 .stats dt,
@@ -74,10 +73,6 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px 12px;
   padding: 10px 14px;
-  border: 1px solid var(--studio-line);
-  border-radius: var(--studio-panel-radius);
-  background: var(--studio-paper);
-  box-shadow: none;
 }
 
 .filter {
@@ -404,8 +399,4 @@ dialog.reviewDialog:modal {
 
 .utilities > details[open] {
   grid-column: 1 / -1;
-}
-
-@media (max-width: 600px) {
-  .pageTitle { display: none; }
 }

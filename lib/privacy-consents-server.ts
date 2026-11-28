@@ -11,7 +11,9 @@ export async function loadPrivacyConsents(userId: string) {
     service.from('user_agreements').select('agreement_type, agreement_version, accepted_at')
       .eq('user_id', userId).in('agreement_version', [PrivacyAgreementVersion, TermsAgreementVersion])
   ])
-  if (explicit.error || agreements.error) throw new Error('用户授权状态暂时无法读取。')
+  // Older deployments can store consent in user_agreements alone.
+  const missingExplicitTable = explicit.error && ['42P01', 'PGRST205'].includes(explicit.error.code)
+  if ((explicit.error && !missingExplicitTable) || agreements.error) throw new Error('用户授权状态暂时无法读取。')
 
   const consents = (explicit.data ?? []).map((row) => ({
     consentType: row.consent_type as string,

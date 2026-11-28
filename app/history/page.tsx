@@ -49,10 +49,10 @@ function matchesScore(record: WritingRecordListItem, scoreFilter: ScoreFilter) {
 const HistoryCard = memo(function HistoryCard({ record, removing, onDelete }: { record: WritingRecordListItem; removing: boolean; onDelete: (record: WritingRecordListItem) => void }) {
   const taskLabel = TaskTypeLabels[record.taskType as WritingTaskType] ?? record.taskType
   const criteria = [
-    { label: record.taskType === 'task1' ? '任务完成度' : '任务回应', value: formatBand(record.taScore ?? record.trScore ?? undefined) },
-    { label: '连贯与衔接', value: formatBand(record.ccScore ?? undefined) },
-    { label: '词汇资源', value: formatBand(record.lrScore ?? undefined) },
-    { label: '语法', value: formatBand(record.graScore ?? undefined) }
+    { label: record.taskType === 'task1' ? 'TA' : 'TR', value: formatBand(record.taScore ?? record.trScore ?? undefined) },
+    { label: 'CC', value: formatBand(record.ccScore ?? undefined) },
+    { label: 'LR', value: formatBand(record.lrScore ?? undefined) },
+    { label: 'GRA', value: formatBand(record.graScore ?? undefined) }
   ]
 
   return (
@@ -77,7 +77,7 @@ const HistoryCard = memo(function HistoryCard({ record, removing, onDelete }: { 
         </div>
         <h2 className="ui-title-md">{record.title}</h2>
         <p className="history-summary">
-          {record.summary?.replace(/\bcollocations?\b/gi, '词语搭配') || (record.overallBand ? '本次批改已完成，可查看详情。' : '暂无总分。')}
+          {record.summary || (record.overallBand ? '本次批改已完成，可查看详情。' : '暂无总分。')}
         </p>
       </div>
 
@@ -89,7 +89,7 @@ const HistoryCard = memo(function HistoryCard({ record, removing, onDelete }: { 
           ))}
         </div>
         <div className="history-buttons">
-          <a className="ui-secondary-button" href={`/result?id=${record.id}`}>
+          <a className="ui-primary-button" href={`/result?id=${record.id}`}>
             查看详情
           </a>
           <button className="danger-link history-delete" type="button" aria-label="删除记录" onClick={() => onDelete(record)}>
@@ -254,10 +254,6 @@ export default function HistoryPage() {
   return (
     <main className="ui-page" data-main-content tabIndex={-1}>
       <section className="history-main">
-        <header className="studio-page-heading">
-          <h2>写作历史</h2>
-          <p>查找已提交的作文，回看原文、批注和评分。</p>
-        </header>
         <div className="history-toolbar">
           <label className="history-search">
             <MaterialIcon name="search" size={18} />

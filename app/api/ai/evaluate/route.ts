@@ -1,4 +1,3 @@
-import { getLearningTransferRestriction } from '@/lib/privacy-consents-server'
 import {
   AiConfigurationError,
   AiProviderError,
@@ -29,9 +28,6 @@ export async function POST(request: Request) {
       { status: check.status === 401 ? 401 : 403 }
     )
   }
-
-  const restriction = await getLearningTransferRestriction(check.user.id)
-  if (restriction) return restriction
 
   let body: EssayEvaluationInput
   try {

@@ -720,8 +720,7 @@ export default function StudyPlanPage() {
   const handleRetry = useCallback(async () => {
     if (!state.activeJob?.id) return
     try {
-      const response = await fetch(`/api/study-plan/generation-jobs/${state.activeJob.id}/retry`, { method: 'POST' })
-      if (!response.ok) throw new Error((await response.json().catch(() => null))?.message || '学习规划重试失败。')
+      await fetch(`/api/study-plan/generation-jobs/${state.activeJob.id}/retry`, { method: 'POST' })
       const retriedJob: GenerationJob = {
         ...state.activeJob,
         status: 'queued',
@@ -731,8 +730,8 @@ export default function StudyPlanPage() {
       }
       dispatch({ type: 'JOB_PROGRESS', job: retriedJob })
       try { localStorage.setItem('activeStudyPlanJobId', state.activeJob.id) } catch {}
-    } catch (error) {
-      pushToast({ kind: 'error', title: '重试失败', message: error instanceof Error ? error.message : undefined })
+    } catch {
+      pushToast({ kind: 'error', title: '重试失败' })
     }
   }, [state.activeJob, pushToast])
 
@@ -833,7 +832,7 @@ export default function StudyPlanPage() {
   const isLoadingPlan = state.viewMode === 'loading-plan'
   const showJobFailedBanner = isJobFailed(state.activeJob) && plan
   const today = getDateKeyInTimeZone(new Date(), profile?.timezone)
-  const examDatePassed = Boolean(plan?.goalsSnapshot?.examDate && plan.goalsSnapshot.examDate < today)
+  const examDatePassed = Boolean(profile?.examDate && profile.examDate < today)
   const planEnded = Boolean(plan?.periodEnd && plan.periodEnd < today)
 
   return (
@@ -994,10 +993,9 @@ export default function StudyPlanPage() {
 
 function StudyPlanHeader({ quota }: { quota?: StudyPlanGenerationQuota }) {
   return (
-    <header className="page-section-header study-plan-header studio-page-heading">
+    <header className="page-section-header study-plan-header">
       <div>
-        <h2>备考计划</h2>
-        <p className="ui-body-md">按考试目标和剩余时间安排练习，查看每天的任务。</p>
+        <p className="ui-body-md">根据你的目标、剩余时间和真实写作表现，动态安排整个备考周期。</p>
       </div>
       {quota ? <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <span className="task-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>

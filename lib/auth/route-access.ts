@@ -88,7 +88,6 @@ export function membershipGateHref(pathname: string, search = '') {
 export function loginDestination(redirectTo: string | undefined, rawNext: string | null) {
   const next = sanitizeAuthNext(rawNext)
   if (redirectTo === '/admin') return '/admin'
-  if (redirectTo === '/pricing' && next === '/settings') return next
   if (redirectTo === '/pricing') return next ? membershipGateHref(new URL(next, 'https://local.invalid').pathname, new URL(next, 'https://local.invalid').search) : '/pricing'
   return next || redirectTo || '/practice'
 }
@@ -174,12 +173,12 @@ export function resolveAuthRedirect({
 
   // Ordinary app pages require real membership. Support and public legal pages
   // stay available so customers can resolve payment or account problems.
-  if (!licenseActive && pathname !== '/support' && pathname !== '/settings' && route.isLoginProtectedRoute) {
+  if (!licenseActive && pathname !== '/support' && route.isLoginProtectedRoute) {
     return membershipGateHref(pathname, search)
   }
 
   // Historical account and activation URLs converge on the member center for members.
-  if (['/activate', '/dashboard'].includes(pathname)) {
+  if (['/activate', '/dashboard', '/settings'].includes(pathname)) {
     return '/billing'
   }
 

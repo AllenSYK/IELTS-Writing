@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useLayoutEffect, useRef } from 'react'
+import { useState, useCallback, useLayoutEffect, useMemo, useRef, type KeyboardEvent } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { GlassPanel } from '@/components/app-ui'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
@@ -12,6 +12,8 @@ import {
   type WritingRecord,
   type WritingRecordComponent
 } from '@/lib/writing-records'
+import { criterionKeysForTask } from '@/lib/ielts-scoring'
+import type { WritingTaskType } from '@/lib/writing-records'
 
 type CriterionSummary = {
   key: CriterionKey
@@ -105,29 +107,75 @@ function MockTaskTabs({
   )
 }
 
+function buildCriteriaForTask(
+  evaluation: EssayEvaluation | undefined,
+  taskType: 'task1' | 'task2'
+): CriterionSummary[] {
+  const keys = criterionKeysForTask(taskType as WritingTaskType)
+  return keys.map((key) => {
+    const c = evaluation?.criteria?.[key]
+    return {
+      key,
+      shortLabel: key === 'taskAchievement' ? 'TA' : key === 'taskResponse' ? 'TR' : key === 'coherenceCohesion' ? 'CC' : key === 'lexicalResource' ? 'LR' : 'GRA',
+      label: key === 'taskAchievement' ? 'Task Achievement'
+        : key === 'taskResponse' ? 'Task Response'
+        : key === 'coherenceCohesion' ? 'Coherence and Cohesion'
+        : key === 'lexicalResource' ? 'Lexical Resource'
+        : 'Grammatical Range and Accuracy',
+      score: c?.score ? formatBand(c.score) : '—',
+      feedback: c?.feedback,
+      evidence: c?.evidence,
+      whyNotHigher: c?.whyNotHigher
+    }
+  })
+}
+
 export function ScoreSummary({
   record,
   evaluation,
-  criteria,
-  mockTask,
-  onMockTaskChange
+  criteria
 }: {
   record: WritingRecord
-  evaluation?: EssayEvaluation
-  mockTask: 'task1' | 'task2'
-  onMockTaskChange: (task: 'task1' | 'task2') => void
+  evaluation: EssayEvaluation
   criteria: CriterionSummary[]
 }) {
-  const overall = formatBand(evaluation?.overallBand || evaluation?.bandEstimate)
+  const overall = formatBand(evaluation.overallBand || evaluation.bandEstimate)
   const [activeCriterion, setActiveCriterion] = useState<CriterionSummary | null>(null)
   const [isCommentExpanded, setIsCommentExpanded] = useState(false)
   const [isCommentOverflowing, setIsCommentOverflowing] = useState(false)
   const commentRef = useRef<HTMLParagraphElement>(null)
+  const [mockTask, setMockTask] = useState<'task1' | 'task2'>(() => {
+    if (record.taskType !== 'mock') return 'task1'
+    const t1 = record.components?.task1?.evaluation
+    const t1Ready = Boolean(t1?.overallBand || t1?.bandEstimate)
+    return t1Ready ? 'task1' : 'task2'
+  })
+
   const isMock = record.taskType === 'mock'
-  const mockOverall = isMock && record.evaluation.overallBand ? formatBand(record.evaluation.overallBand) : null
-  const displaySummary = evaluation
-    ? evaluation.summary || evaluation.overallFeedback || '本次未返回总体评价。'
-    : '此任务暂无独立批改报告。'
+  const task1Component = record.components?.task1
+  const task2Component = record.components?.task2
+  const t1Ready = Boolean(task1Component?.evaluation?.overallBand || task1Component?.evaluation?.bandEstimate)
+    && Boolean(task1Component?.evaluation?.taskAchievement || task1Component?.evaluation?.criteria?.taskAchievement)
+  const t2Ready = Boolean(task2Component?.evaluation?.overallBand || task2Component?.evaluation?.bandEstimate)
+    && Boolean(task2Component?.evaluation?.taskResponse || task2Component?.evaluation?.criteria?.taskResponse)
+  const mockComplete = t1Ready && t2Ready
+  const activeComponent = isMock ? (mockTask === 'task1' ? task1Component : task2Component) : undefined
+  const activeEvaluation = activeComponent?.evaluation
+
+  const mockCriteria = useMemo(() => {
+    if (!isMock) return criteria
+    return buildCriteriaForTask(activeEvaluation, mockTask)
+  }, [isMock, activeEvaluation, mockTask, criteria])
+
+  const displayCriteria = isMock ? mockCriteria : criteria
+  const displayOverall = isMock
+    ? (mockComplete ? overall : (activeEvaluation ? formatBand(activeEvaluation.overallBand || activeEvaluation.bandEstimate) : '—'))
+    : overall
+  const displaySummary = isMock
+    ? (mockComplete
+      ? (evaluation.summary || evaluation.overallFeedback || '本次未返回总体评价。')
+      : (activeEvaluation?.summary || activeEvaluation?.overallFeedback || '本次未返回该项具体说明。'))
+    : (evaluation.summary || evaluation.overallFeedback || '本次未返回总体评价。')
 
   const measureCommentOverflow = useCallback(() => {
     const comment = commentRef.current
@@ -152,13 +200,19 @@ export function ScoreSummary({
 
   const handleMockTaskChange = useCallback((task: 'task1' | 'task2') => {
     setIsCommentExpanded(false)
-    setActiveCriterion(null)
-    onMockTaskChange(task)
-  }, [onMockTaskChange])
+    setMockTask(task)
+  }, [setIsCommentExpanded, setMockTask])
 
-  function handleCardClick(criterion: CriterionSummary) {
+  const handleCardClick = useCallback((criterion: CriterionSummary) => {
     setActiveCriterion(criterion)
-  }
+  }, [setActiveCriterion])
+
+  const handleCardKeyDown = useCallback((criterion: CriterionSummary, event: KeyboardEvent) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      setActiveCriterion(criterion)
+    }
+  }, [setActiveCriterion])
 
   return (
     <>
@@ -166,8 +220,8 @@ export function ScoreSummary({
         {isMock && (
           <MockTaskTabs
             activeTask={mockTask}
-            task1Component={record.components?.task1}
-            task2Component={record.components?.task2}
+            task1Component={task1Component}
+            task2Component={task2Component}
             onChange={handleMockTaskChange}
           />
         )}
@@ -175,9 +229,9 @@ export function ScoreSummary({
         <div className="score-summary-heading">
           <div className="score-summary-hero">
             <div className="score-summary-hero-inner">
-              <div className="result-score-label">{isMock ? (mockTask === 'task1' ? 'Task 1 得分' : 'Task 2 得分') : '写作总分'}</div>
-              <ScoreLaurel score={overall} />
-              <div className="result-score-caption">{mockOverall ? `模考总分 ${mockOverall}` : '雅思写作模拟评分'}</div>
+              <div className="result-score-label">写作总分</div>
+              <ScoreLaurel score={displayOverall} />
+              <div className="result-score-caption">雅思写作模拟评分</div>
             </div>
           </div>
 
@@ -206,13 +260,14 @@ export function ScoreSummary({
         </div>
 
         <div className="criteria-grid" aria-label="四项评分">
-          {criteria.map((criterion) => (
+          {displayCriteria.map((criterion) => (
             <button
               key={criterion.key}
               className="criterion-card"
               type="button"
               aria-label={`${criterion.label}：${criterion.score}分，点击查看详细评语`}
               onClick={() => handleCardClick(criterion)}
+              onKeyDown={(e) => handleCardKeyDown(criterion, e)}
             >
               <span className="criterion-card-label">{criterion.label}</span>
               <strong className="criterion-card-score">{criterion.score}</strong>

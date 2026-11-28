@@ -1,4 +1,3 @@
-import { getLearningTransferRestriction } from '@/lib/privacy-consents-server'
 import { z } from 'zod'
 import { after } from 'next/server'
 import {
@@ -56,9 +55,6 @@ export async function POST(request: Request) {
       { status: check.status === 401 ? 401 : 403 }
     )
   }
-
-  const restriction = await getLearningTransferRestriction(check.user.id)
-  if (restriction) return restriction
 
   let body: z.infer<typeof GeneratePromptSchema>
   let promptModel: string | null = null

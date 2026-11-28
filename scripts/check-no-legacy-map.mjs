@@ -14,9 +14,8 @@
 
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, extname } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url))
+const ROOT = new URL('..', import.meta.url).pathname
 const SRC_DIRS = ['lib', 'components', 'app']
 const EXTENSIONS = new Set(['.ts', '.tsx', '.mjs', '.js'])
 

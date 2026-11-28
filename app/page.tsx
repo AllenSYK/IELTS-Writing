@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowRight, BookOpen, ClipboardList, FileText, Timer } from 'lucide-react'
+import { ArrowRight, BookOpen, ClipboardList, Timer } from 'lucide-react'
 import { BrandLogo } from '@/components/BrandLogo'
 import { BRAND_ICON_ALT, BRAND_NAME, BRAND_OG_IMAGE, SITE_ORIGIN } from '@/lib/brand'
 import styles from './home.module.css'
@@ -35,12 +35,6 @@ const criteria = [
   { name: '连贯与衔接', detail: '检查段落组织、论述推进和句子之间的衔接。' },
   { name: '词汇资源', detail: '检查用词的准确性、多样性和搭配。' },
   { name: '语法多样性与准确性', detail: '检查句式变化、语法和标点。' }
-]
-
-const practiceFormats = [
-  { title: 'Task 1', description: '图表写作', minutes: '20 分钟' },
-  { title: 'Task 2', description: '议论文写作', minutes: '40 分钟' },
-  { title: '完整模考', description: '两项连续练习', minutes: '60 分钟' }
 ]
 
 const features = [
@@ -86,55 +80,36 @@ export default function HomePage() {
     <div className={styles.page}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
       <header className={styles.header}>
-        <Link href="/" aria-label="返回首页"><BrandLogo priority /></Link>
+        <Link href="/"><BrandLogo /></Link>
         <nav aria-label="首页导航">
           <Link href="/pricing">会员方案</Link>
           <Link href="/login">登录</Link>
-          <Link className={styles.secondary} href="/register">注册</Link>
+          <Link className="ui-secondary-button" href="/register">注册</Link>
         </nav>
       </header>
 
       <main id="main-content" data-main-content tabIndex={-1}>
         <section className={styles.hero} aria-labelledby="home-title">
           <div className={styles.intro}>
-            <h1 id="home-title">练好雅思写作，<br />知道下次怎么改。</h1>
-            <p>练习 IELTS Task 1、Task 2 和完整模考。每次提交后，查看四项 AI 估分、中文批注和修改建议。</p>
+            <h1 id="home-title">雅思写作 AI 批改<br />与机考练习</h1>
+            <p>为中文考生提供雅思学术类写作练习。完成 <span lang="en">IELTS Task 1</span> 图表写作或 <span lang="en">IELTS Task 2</span> 议论文后，可以查看模拟估分、中文逐句批注和修改建议。</p>
             <div className={styles.actions}>
-              <Link className={styles.primary} href="/practice" prefetch={false}>开始练习 <ArrowRight size={18} aria-hidden="true" /></Link>
-              <Link className={styles.secondary} href="/register">注册体验</Link>
+              <Link className="ui-primary-button" href="/practice" prefetch={false}>开始练习 <ArrowRight size={18} aria-hidden="true" /></Link>
+              <Link className="ui-secondary-button" href="/register">注册体验</Link>
             </div>
           </div>
-
-          <figure className={styles.writingSample}>
-            <figcaption><FileText size={18} aria-hidden="true" /> Task 2 写作与批注示例</figcaption>
-            <blockquote lang="en">More students are choosing online courses instead of attending classes on campus.</blockquote>
-            <p lang="en" className={styles.promptQuestion}>Do the advantages of this development outweigh the disadvantages?</p>
-            <div className={styles.annotation}>
-              <p lang="en">Online courses give students <mark>more flexibility</mark>.</p>
-              <p><strong>任务回应</strong> 说明灵活性具体体现在哪里，再用一个例子支撑观点。</p>
-            </div>
-          </figure>
-        </section>
-
-        <section className={styles.formatStrip} aria-label="练习时长">
-          {practiceFormats.map(({ title, description, minutes }) => (
-            <div key={title}><strong>{title}</strong><span>{description}</span><span className={styles.duration}>{minutes}</span></div>
-          ))}
-        </section>
-
-        <section className={styles.rubric} aria-labelledby="home-scoring">
-          <div>
+          <section className={styles.scorecard} aria-labelledby="home-scoring">
             <h2 id="home-scoring">雅思写作四项评分与反馈</h2>
-            <p>按评分维度找到下一篇作文最值得改的地方。</p>
-          </div>
-          <dl>
-            {criteria.map(({ name, detail }) => (
-              <div key={name}>
-                <dt>{name}</dt>
-                <dd>{detail}</dd>
-              </div>
-            ))}
-          </dl>
+            <dl>
+              {criteria.map(({ name, detail }) => (
+                <div key={name}>
+                  <dt>{name}</dt>
+                  <dd>{detail}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className={styles.scoreNote}>AI 提供模拟估分，供练习时参考。</p>
+          </section>
         </section>
 
         <section className={styles.section} aria-labelledby="home-features">
@@ -142,7 +117,8 @@ export default function HomePage() {
           <div className={styles.features}>
             {features.map(({ icon: Icon, title, detail }) => (
               <article className={styles.feature} key={title}>
-                <h3><Icon size={20} aria-hidden="true" />{title}</h3>
+                <span className={styles.featureIcon}><Icon size={22} aria-hidden="true" /></span>
+                <h3>{title}</h3>
                 <p>{detail}</p>
               </article>
             ))}
@@ -155,17 +131,17 @@ export default function HomePage() {
             <p>试用开放时，符合资格的账号可体验一次。可选 1 天免绑卡试用，到期自动结束；也可选择 3 天绑卡试用，需先同意后续自动续费。</p>
             <p>会员可使用 AI 批改、写作模考、历史记录、错题本和学习规划。登录后可查看试用资格、当前方案和开通方式。</p>
           </div>
-          <Link className={styles.secondary} href="/pricing#free-trial">查看试用资格 <ArrowRight size={17} aria-hidden="true" /></Link>
+          <Link className="ui-secondary-button" href="/pricing#free-trial">查看试用资格 <ArrowRight size={17} aria-hidden="true" /></Link>
         </section>
 
         <section className={styles.section} aria-labelledby="home-faq">
           <h2 id="home-faq">常见问题</h2>
           <div className={styles.faq}>
             {questions.map(({ question, answer }) => (
-              <details key={question}>
-                <summary>{question}</summary>
+              <div key={question}>
+                <h3>{question}</h3>
                 <p>{answer}</p>
-              </details>
+              </div>
             ))}
           </div>
         </section>

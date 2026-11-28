@@ -267,6 +267,7 @@ function AdminModelsForm({ initialData, onSaved }: { initialData: ModelsResponse
   return (
     <main className="admin-section" data-main-content tabIndex={-1}>
       <AdminPageHeader
+        eyebrow="AI CONTROL CENTER"
         title="模型配置"
         description="设置 API 密钥、接口地址和各项功能使用的模型。保存后立即应用于新的 AI 请求。"
         actions={(
@@ -389,7 +390,7 @@ function AdminModelsForm({ initialData, onSaved }: { initialData: ModelsResponse
 
           <section className="admin-panel admin-model-assignment-panel">
             <div className="admin-panel-heading">
-              <h2>按用途分配模型</h2>
+              <div><p className="admin-eyebrow">MODEL ROUTING</p><h2>按用途分配模型</h2></div>
               <span className="admin-model-source">
                 {source === 'admin' ? <BookOpenCheck size={14} /> : <Zap size={14} />}
                 {source === 'admin' ? '后台配置' : '环境默认值'}

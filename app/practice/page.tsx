@@ -29,6 +29,7 @@ const modes = [
     subtitle: '议论文写作',
     words: '至少 250 词',
     action: '开始',
+    primary: true,
     focuses: ['grammar', 'lexical', 'cohesion', 'task'] as PracticeFocus[]
   },
   {
@@ -50,22 +51,19 @@ export default async function PracticePage({
   searchParams?: Promise<{ focus?: string; drafts?: string; draftTab?: string }>
 }) {
   const params = searchParams ? await searchParams : {}
-  const focus = params.focus && Object.hasOwn(focusLabels, params.focus) ? (params.focus as PracticeFocus) : null
+  const focus = params.focus && params.focus in focusLabels ? (params.focus as PracticeFocus) : null
 
   return (
     <main className="mode-page" data-main-content tabIndex={-1}>
       <section className="mode-main">
-        <header className="studio-page-heading">
-          <h2>开始写作练习</h2>
-          <p>单练一种题型，或按 60 分钟完成两项写作。</p>
-        </header>
         {focus ? (
           <GlassPanel level={2} className="practice-focus-banner">
             <span className="mode-icon">
               <MaterialIcon name={focusLabels[focus].icon} size={24} />
             </span>
             <div>
-              <h2 className="ui-title-md">建议练习{focusLabels[focus].title}</h2>
+              <span className="ui-label">推荐练习重点</span>
+              <h2 className="ui-title-md">{focusLabels[focus].title}</h2>
               <p className="ui-body-md">{focusLabels[focus].description}</p>
             </div>
           </GlassPanel>

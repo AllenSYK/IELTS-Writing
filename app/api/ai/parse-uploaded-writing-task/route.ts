@@ -1,4 +1,3 @@
-import { getLearningTransferRestriction } from '@/lib/privacy-consents-server'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import {
@@ -116,12 +115,6 @@ export async function POST(request: Request) {
       fallbackRequestId,
       check.status
     )
-  }
-
-  const restriction = await getLearningTransferRestriction(check.user.id)
-  if (restriction) {
-    const detail = await restriction.json() as { code: string; message: string }
-    return errorResponse(detail.code, detail.message, fallbackRequestId, restriction.status)
   }
 
   let uploadId: string | null = null

@@ -195,6 +195,7 @@ export function AdminUsersClient() {
   return (
     <main className="admin-section" data-main-content tabIndex={-1}>
       <AdminPageHeader
+        eyebrow="USER MANAGEMENT"
         title="用户管理"
         description="查看账号、会员来源、订阅、试用和实际权益到期时间。"
 
@@ -315,7 +316,7 @@ export function AdminUsersClient() {
                   <a className="admin-primary-button" href={`/admin/memberships?userId=${selected.id}&type=entitlements`}>前往赋予会员权益</a>
                 </section>
                 <section>
-                  <div className="admin-panel-heading"><h3>账号控制</h3></div>
+                  <div className="admin-panel-heading"><div><p className="admin-eyebrow">ACCOUNT CONTROL</p><h3>账号控制</h3></div></div>
                   <div className="admin-dialog-action-grid">
                     <button className="admin-secondary-button" type="button" disabled={submitting || selected.id === usersData?.currentAdminId} onClick={() => setConfirm({
                       title: selected.role === 'admin' ? '取消该账号的管理员权限？' : '授予该账号管理员权限？',

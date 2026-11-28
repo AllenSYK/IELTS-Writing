@@ -68,20 +68,3 @@ export function clearUserEphemeralBrowserState(userId: string) {
   removeMatchingUserKeys(window.localStorage, userId, EphemeralLocalPrefixes)
   removeMatchingUserKeys(window.sessionStorage, userId, EphemeralSessionPrefixes)
 }
-
-export function clearUserLearningBrowserState(userId: string) {
-  try {
-    for (const storage of [window.localStorage, window.sessionStorage]) {
-      for (const key of Object.keys(storage)) {
-        if (!belongsToUserStorageKey(key, userId)) continue
-        if (/writing-records-migrated|local-device-id/.test(key)) continue
-        if (/^(ielts-writing|aerowrite)-(managed-draft|draft|writing-records|mistake-book|timer|analytics|question-cache|generated-prompt|result-tab|study-plan)/.test(key)) {
-          removeStorageValue(storage, key)
-        }
-      }
-    }
-    return true
-  } catch {
-    return false
-  }
-}

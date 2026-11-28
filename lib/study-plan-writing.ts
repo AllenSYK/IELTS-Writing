@@ -18,7 +18,7 @@ export function studyPlanWritingHref(task: StudyPlanWritingTask) {
   const isSingleQuestionTask = mode === 'task1' || mode === 'task2'
 
   if (task.questionSource === 'question_bank') {
-    if (!isSingleQuestionTask && !task.hasAssignedMock && task.questionId?.split('+').length !== 2) return null
+    if (!isSingleQuestionTask && !task.hasAssignedMock) return null
     if (isSingleQuestionTask && task.questionId) params.set('pastPaper', task.questionId)
   }
 

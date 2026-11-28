@@ -15,7 +15,7 @@ export type WebProfile = {
 }
 
 export type WebLicenseActivation = {
-  source?: 'license' | 'stripe' | 'stripe_payment' | 'stripe_trial' | 'admin_grant' | 'gift_grant' | 'membership_migration'
+  source?: 'license' | 'stripe' | 'stripe_payment' | 'stripe_trial' | 'admin_grant' | 'membership_migration'
   id: string
   license_id: string
   user_id: string
@@ -48,7 +48,7 @@ type AccessRpcRow = {
   profile_license_expires_at: string | null
   profile_display_name: string | null
   profile_manual_average_score: number | null
-  activation_source: 'admin_grant' | 'gift_grant' | 'membership_migration' | null
+  activation_source: 'admin_grant' | 'membership_migration' | null
   activation_id: string | null
   activation_license_id: string | null
   activation_email: string | null

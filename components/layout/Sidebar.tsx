@@ -19,17 +19,15 @@ type SidebarItem = {
 }
 
 const mainItems: SidebarItem[] = [
-  { id: 'ielts', href: '/practice', label: '写作练习', icon: 'edit_note', prefetch: true, match: (pathname) => pathname === '/practice' || pathname.startsWith('/write') },
-  { id: 'question-bank', href: '/ielts/past-papers', label: '真题题库', icon: 'auto_stories', prefetch: false, match: (pathname) => pathname.startsWith('/ielts') },
-  { id: 'study-plan', href: '/study-plan', label: '学习规划', icon: 'event_note', prefetch: true, match: (pathname) => pathname === '/study-plan' },
-  { id: 'error-notebook', href: '/study-plan/errors', label: '错题本', icon: 'fact_check', prefetch: true, match: (pathname) => pathname.startsWith('/study-plan/errors') },
-  { id: 'history', href: '/history', label: '历史记录', icon: 'history', prefetch: true, match: (pathname) => pathname.startsWith('/history') || pathname.startsWith('/result') },
+  { id: 'study-plan', href: '/study-plan', label: '学习规划', icon: 'school', prefetch: true, match: (pathname) => pathname.startsWith('/study-plan') && !pathname.startsWith('/study-plan/errors') },
+  { id: 'ielts', href: '/practice', label: '写作练习', icon: 'edit_note', prefetch: true, match: (pathname) => pathname === '/practice' || pathname.startsWith('/result') || pathname.startsWith('/ielts') || pathname.startsWith('/write') },
+  { id: 'error-notebook', href: '/study-plan/errors', label: '错题本', icon: 'bug_report', prefetch: true, match: (pathname) => pathname.startsWith('/study-plan/errors') },
+  { id: 'history', href: '/history', label: '历史记录', icon: 'history', prefetch: true, match: (pathname) => pathname.startsWith('/history') },
   { id: 'analytics', href: '/analytics', label: '学习分析', icon: 'analytics', prefetch: true, match: (pathname) => pathname.startsWith('/analytics') },
-  { id: 'home', href: '/billing', label: '会员中心', icon: 'workspace_premium', prefetch: false, match: (pathname) => ['/billing', '/dashboard'].some((route) => pathname.startsWith(route)) }
+  { id: 'home', href: '/billing', label: '会员中心', icon: 'workspace_premium', prefetch: false, match: (pathname) => ['/billing', '/dashboard', '/settings'].some((route) => pathname.startsWith(route)) }
 ]
 
 const supportItems: SidebarItem[] = [
-  { id: 'settings', href: '/settings', label: '账号设置', icon: 'settings', prefetch: false, match: (pathname) => pathname === '/settings' },
   { id: 'support', href: '/support', label: '帮助与反馈', icon: 'contact_support', prefetch: false, match: (pathname) => pathname.startsWith('/support') },
   { id: 'resources', href: '/resources', label: '写作学习资料', icon: 'menu_book', prefetch: false, match: (pathname) => pathname.startsWith('/resources') },
   { id: 'terms', href: '/terms', label: '服务条款', icon: 'contract', prefetch: false, match: (pathname) => pathname.startsWith('/terms') },

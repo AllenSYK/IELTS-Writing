@@ -7,7 +7,6 @@ import {
   isActiveWebLicenseSnapshot,
   loadWebLicenseAccessSnapshot,
   type WebLicenseAccessSnapshot,
-  type WebLicenseActivation,
   type WebProfile
 } from '@/lib/web-license/access'
 
@@ -22,7 +21,7 @@ export type WebLicenseCheck =
       user: MinimalUser
       profile: WebProfile
       activation: {
-        source?: WebLicenseActivation['source']
+        source?: 'license' | 'stripe' | 'stripe_payment' | 'stripe_trial' | 'admin_grant' | 'membership_migration'
         id: string
         license_id: string
         user_id: string

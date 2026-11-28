@@ -1,4 +1,3 @@
-import { getLearningTransferRestriction } from '@/lib/privacy-consents-server'
 import { after } from 'next/server'
 import { z } from 'zod'
 import { json } from '@/lib/http'
@@ -35,9 +34,6 @@ const CreateJobSchema = z.object({
 export async function POST(request: Request) {
   const check = await requireActiveWebLicense()
   if (!check.ok) return json({ success: false, message: check.message }, { status: check.status })
-
-  const restriction = await getLearningTransferRestriction(check.user.id)
-  if (restriction) return restriction
 
   let body
   try {
@@ -145,7 +141,6 @@ export async function POST(request: Request) {
     if (body.intensity !== undefined) profileUpdates.intensity = body.intensity
     if (body.allowTimedPractice !== undefined) profileUpdates.allow_timed_practice = body.allowTimedPractice
     if (body.includeFullTests !== undefined) profileUpdates.include_full_tests = body.includeFullTests
-    if (body.preferredDays !== undefined) profileUpdates.preferred_days = body.preferredDays
     if (body.currentLevel !== undefined) profileUpdates.current_level = body.currentLevel
     if (body.questionBankRatio !== undefined) profileUpdates.question_bank_ratio = body.questionBankRatio
     if (body.aiGeneratedRatio !== undefined) profileUpdates.ai_generated_ratio = body.aiGeneratedRatio

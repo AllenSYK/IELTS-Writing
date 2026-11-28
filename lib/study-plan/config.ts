@@ -1,10 +1,13 @@
-import { validPlanDate as validDateKey } from '@/lib/study-plan-window'
 import type { PlannerPreferences } from '@/lib/study-plan/allocator'
 import type { StudyPlanGoals } from '@/lib/study-plan-types'
 
 export const adaptiveProfileColumns = 'overall_target, task1_target, task2_target, exam_date, sessions_per_week, minutes_per_session, preferred_days, include_full_tests, intensity, allow_timed_practice, question_bank_ratio, ai_generated_ratio, timezone, planner_options'
 
-export { validDateKey }
+export function validDateKey(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const time = Date.parse(value)
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value
+}
 
 export function plannerConfig(profile: Record<string, unknown> | null, settings: Record<string, unknown>, useInputFirst = false) {
   function value<T>(input: string, column: string, fallback: T): T {

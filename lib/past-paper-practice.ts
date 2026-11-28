@@ -37,7 +37,7 @@ function task2QuestionType(value: string | null | undefined): Task2QuestionType 
     : 'opinion'
 }
 
-function promptParts(source: PastPaperPracticeSource) {
+function promptParts(source: PastPaperPracticeSource, isTask1: boolean) {
   const lines = source.questionText
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -45,7 +45,7 @@ function promptParts(source: PastPaperPracticeSource) {
   return {
     promptLead: lines[0] || source.title,
     promptDetail: lines.slice(1).join('\n')
-      || (source.taskType === 'task1_academic'
+      || (isTask1
         ? 'Summarise the information by selecting and reporting the main features, and make comparisons where relevant.'
         : '')
   }
@@ -56,7 +56,7 @@ export function writingQuestionFromPastPaper(source: PastPaperPracticeSource): W
   if (!readiness.ready) throw new Error(readiness.message)
 
   const isTask1 = source.taskType.includes('task1')
-  const parts = promptParts(source)
+  const parts = promptParts(source, isTask1)
 
   if (!isTask1) {
     return {
@@ -67,20 +67,6 @@ export function writingQuestionFromPastPaper(source: PastPaperPracticeSource): W
       durationMinutes: 40,
       wordTarget: 250,
       questionType: task2QuestionType(source.task2QuestionType),
-      generatedSource: 'static-bank'
-    }
-  }
-
-  if (source.taskType === 'task1_general') {
-    return {
-      id: source.id,
-      taskType: 'task1',
-      title: source.title,
-      ...parts,
-      durationMinutes: 20,
-      wordTarget: 150,
-      questionType: 'letter',
-      trainingType: 'general',
       generatedSource: 'static-bank'
     }
   }
@@ -104,7 +90,7 @@ export function writingQuestionFromPastPaper(source: PastPaperPracticeSource): W
     durationMinutes: 20,
     wordTarget: 150,
     questionType,
-    trainingType: 'academic',
+    trainingType: source.taskType.includes('general') ? 'general' : 'academic',
     generatedSource: 'static-bank',
     chartSpec: specs.chartSpec,
     processSpec: specs.processSpec,

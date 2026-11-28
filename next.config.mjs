@@ -8,12 +8,6 @@ const nextConfig = {
     },
     optimizePackageImports: ['lucide-react', 'recharts']
   },
-  async redirects() {
-    return [
-      { source: '/mock', destination: '/write/mock', permanent: false },
-      { source: '/questions', destination: '/ielts/past-papers', permanent: false }
-    ]
-  },
   async headers() {
     const checkoutHeaders = [
           {

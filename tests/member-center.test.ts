@@ -43,7 +43,7 @@ test('inactive, expired, suspended and revoked memberships do not grant access',
 
 test('members reach the member center while unpaid accounts enter full-screen pricing', () => {
   assert.equal(resolveAuthRedirect({ pathname: '/billing', isAuthenticated: true, role: 'user', licenseActive: false }), '/pricing')
-  for (const pathname of ['/dashboard', '/activate']) {
+  for (const pathname of ['/dashboard', '/settings', '/activate']) {
     assert.equal(resolveAuthRedirect({ pathname, isAuthenticated: true, role: 'user', licenseActive: false }), '/pricing')
     assert.equal(resolveAuthRedirect({ pathname, isAuthenticated: true, role: 'user', licenseActive: true }), '/billing')
   }

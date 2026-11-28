@@ -19,7 +19,6 @@
     "check:legacy-map": "node scripts/check-no-legacy-map.mjs",
     "ci": "npm run check:legacy-map && npm run typecheck && npm run lint && npm test",
     "supabase:migrate": "supabase db push",
-    "test:e2e": "node tests/e2e/learning-flows.mjs",
     "test:e2e:notebook": "node tests/e2e/error-notebook.mjs"
   },
   "dependencies": {

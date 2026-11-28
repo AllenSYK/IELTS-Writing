@@ -39,6 +39,7 @@ export function MembershipAccessPrompt({ destination, suspended, expired, trial,
       <Link className="ui-secondary-button" href={suspended ? '/support' : '/pricing'}>{suspended ? '联系支持' : '查看会员方案'}<ArrowRight size={15} aria-hidden="true" /></Link>
     </>}
   >
+    <p className="membership-access-lead">让下一次练习，有更清晰的方向。</p>
     <ul className="membership-access-benefits"><li><Check size={16} aria-hidden="true" />AI 模拟估分与四项标准反馈</li><li><Check size={16} aria-hidden="true" />Task 1 / Task 2 写作与完整模考</li><li><Check size={16} aria-hidden="true" />学习规划、错题本与进步分析</li></ul>
     {!suspended ? <TrialChoices status={trial} loading={loading} busy={busy} consent={consent} onConsent={onConsent} onStart={onTrial} /> : null}
     {error ? <p className="auth-error" role="alert">{error}</p> : null}

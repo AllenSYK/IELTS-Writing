@@ -42,10 +42,6 @@ export async function GET(request: Request) {
       .lt('created_at', adjustmentMonth.endsAt))
   ])
 
-  if (planResult.error || profileResult.error || quotaResult.error) {
-    return observation.respond({ success: false, message: '学习规划暂时无法读取，请稍后重试。' }, { status: 503 })
-  }
-
   // Most calendar reads only load the saved plan. Fill the horizon when a local date advances.
   if (planResult.data?.adaptive_through) {
     const saved = planResult.data.preferences_snapshot as Record<string, unknown>
@@ -68,15 +64,14 @@ export async function GET(request: Request) {
     }
   }
 
-  let tasks: ReturnType<typeof mapTask>[] = []
+  let tasks: unknown[] = []
   if (planResult.data) {
     const planId = planResult.data.id
-    const { data: taskData, error: taskError } = await observation.time('tasks', () => service
+    const { data: taskData } = await observation.time('tasks', () => service
         .from('study_plan_tasks')
         .select('id, plan_id, user_id, scheduled_date, task_type, source, question_id, title, description, difficulty, priority, focus_criteria, focus_error_tags, estimated_minutes, status, writing_record_id, draft_id, started_at, completed_at, skip_reason, generated_reason, writing_mode, question_source, original_question_source, fallback_reason, training_reason, assigned_questions, is_locked, created_at, updated_at')
-        .eq('plan_id', planId).eq('user_id', userId)
+        .eq('plan_id', planId)
         .order('scheduled_date', { ascending: true }))
-    if (taskError) return observation.respond({ success: false, message: '学习任务暂时无法读取，请稍后重试。' }, { status: 503 })
     tasks = (taskData ?? []).map((t) => mapTask(t as Record<string, unknown>))
   } else {
     observation.record('tasks', 0)
@@ -136,7 +131,7 @@ function mapTask(row: Record<string, unknown>) {
     skipReason: row.skip_reason,
     generatedReason: row.generated_reason ?? '',
     writingMode: row.writing_mode,
-    questionSource: row.question_source ?? (row.source === 'ai' ? 'ai_generated' : 'question_bank'),
+    questionSource: row.question_source ?? 'question_bank',
     originalQuestionSource: row.original_question_source ?? null,
     fallbackReason: row.fallback_reason ?? null,
     createdAt: row.created_at,

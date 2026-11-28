@@ -1,4 +1,3 @@
-import { getLearningTransferRestriction } from '@/lib/privacy-consents-server'
 import { refreshRollingPlan } from '@/lib/study-plan/rolling'
 import { json } from '@/lib/http'
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/server'
@@ -13,9 +12,6 @@ import { normalizeStudyPlanTaskType } from '@/lib/study-plan-types'
 export async function POST() {
   const check = await requireActiveWebLicense()
   if (!check.ok) return json({ success: false, message: check.message }, { status: check.status })
-
-  const restriction = await getLearningTransferRestriction(check.user.id)
-  if (restriction) return restriction
 
   const service = createSupabaseServiceRoleClient()
   const userId = check.user.id

@@ -118,7 +118,9 @@ export function AdminLoginClient({
         <AuthBrandHeader subtitle="管理后台" />
 
         <header className="auth-copy">
+          <p className="auth-kicker">Admin</p>
           <h1>管理员登录</h1>
+          <p>请使用管理员账号登录。</p>
         </header>
 
         {isNotAdmin ? (

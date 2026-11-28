@@ -115,7 +115,7 @@ export function PricingCheckout({ userId, prepaidReady, paypalReady, checkoutRes
         <label><input type="radio" name="membership-purchase" value="month" checked={selected === 'month'} onChange={() => setSelected('month')} /><span>按月自动续费</span></label>
         {paypalReady ? <label><input type="radio" name="membership-purchase" value="prepaid-gbp" checked={selected === 'prepaid-gbp'} onChange={() => setSelected('prepaid-gbp')} /><span>PayPal 单次付款</span></label> : null}
       </fieldset>
-      <div className="pricing-offer-top"><h2 id="monthly-plan">{prepaid ? '30天写作会员' : '月度写作会员'}</h2><span className="pricing-plan-tag">{prepaid ? '不自动续费' : '自动续费'}</span></div>
+      <div className="pricing-offer-top"><span id="monthly-plan">{prepaid ? '30天写作会员' : '月度写作会员'}</span><span className="pricing-plan-tag">{prepaid ? '不自动续费' : '自动续费'}</span></div>
       <p className="pricing-offer-price"><span>{currency === 'gbp' ? '£' : '¥'}</span><strong>{amountText}</strong><span>/ {prepaid ? '30天' : '月'}</span></p>
       <p className="pricing-offer-caption">{prepaid ? `${currency === 'gbp' ? 'PayPal' : '支付宝 / 微信 / 银行卡'}，到期后手动续购` : '人民币计价，每月自动续费，可取消下一期'}</p>
       {children}
@@ -133,7 +133,7 @@ export function PricingCheckout({ userId, prepaidReady, paypalReady, checkoutRes
       )}
       <p className="pricing-secure"><ShieldCheck size={15} aria-hidden="true" />付款由 Stripe 安全处理，确认到账后即可开始练习</p>
       <div className="pricing-checkout-links"><button type="button" disabled={Boolean(busy)} onClick={() => void run('refresh')}><RefreshCw size={14} className={busy === 'refresh' ? 'admin-spin' : ''} aria-hidden="true" />刷新会员状态</button>{!held && !existing ? <button type="button" disabled={Boolean(busy) || Boolean(loadError)} onClick={() => setTrialOpen(true)}>先免费体验</button> : null}</div>
-      <CenteredDialog open={trialOpen} title="免费试用" className="membership-access-dialog" onClose={() => { if (!busy) setTrialOpen(false) }}>
+      <CenteredDialog open={trialOpen} title="先体验，再决定" description="每个账号可选择一种免费试用。免绑卡试用到期自动结束。" className="membership-access-dialog" onClose={() => { if (!busy) setTrialOpen(false) }}>
         <TrialChoices status={data?.trial} loading={!data} busy={busy} consent={trialConsent} onConsent={setTrialConsent} onStart={(offer) => void startTrial(offer)} />
         {error ? <p role="alert" className="pricing-checkout-error">{error}</p> : null}
       </CenteredDialog>

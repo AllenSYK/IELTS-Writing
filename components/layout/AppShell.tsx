@@ -7,8 +7,7 @@ import { Sidebar } from './Sidebar'
 import { StandaloneNavigation } from './StandaloneNavigation'
 
 const routeMeta: Array<{ match: (pathname: string) => boolean; title: string }> = [
-  { match: (pathname) => pathname === '/settings', title: '账号设置' },
-  { match: (pathname) => ['/dashboard', '/billing'].includes(pathname), title: '会员中心' },
+  { match: (pathname) => ['/dashboard', '/billing', '/settings'].includes(pathname), title: '会员中心' },
   { match: (pathname) => pathname.startsWith('/study-plan/errors'), title: '错题本' },
   { match: (pathname) => pathname.startsWith('/study-plan'), title: '学习规划' },
   { match: (pathname) => pathname === '/practice', title: '写作练习' },
@@ -60,7 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="app-route-root">
-      <div className={`app-shell${pathname === '/result' ? ' is-report' : ''}`}>
+      <div className="app-shell">
         <Sidebar />
         <div className="app-main">
           <AppHeader title={meta.title} />

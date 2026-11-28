@@ -20,7 +20,6 @@ export function AdminMembershipGrantDialog({ initialUser, initialSearch = '', on
   const debouncedSearch = useDebouncedValue(search, 320)
   const [target, setTarget] = useState<Target | null>(initialUser || null)
   const [days, setDays] = useState('30')
-  const [grantKind, setGrantKind] = useState<'manual' | 'gift'>('manual')
   const [reason, setReason] = useState('')
   const [requestId, setRequestId] = useState(() => crypto.randomUUID())
   const [busy, setBusy] = useState(false)
@@ -46,7 +45,7 @@ export function AdminMembershipGrantDialog({ initialUser, initialSearch = '', on
     setError('')
     try {
       const response = await fetch('/api/admin/memberships', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: target.id, days: Number(days), reason: reason.trim(), requestId, grantKind }) })
+        body: JSON.stringify({ userId: target.id, days: Number(days), reason: reason.trim(), requestId }) })
       const result = await response.json().catch(() => ({}))
       if (!response.ok || !result.success) throw new Error(result.message || '赋予失败，请稍后重试。')
       setSuccess(`已为 ${target.accountLabel} 增加 ${days} 天会员权益，到期时间：${formatAdminDate(result.entitlement.expiresAt)}。`)
@@ -71,9 +70,6 @@ export function AdminMembershipGrantDialog({ initialUser, initialSearch = '', on
       </> : null}
       {target ? <div className="admin-selection-bar"><span>目标账号：{target.accountLabel}<br />用户 ID：{target.id}<br />当前到期：{formatAdminDate(target.licenseExpiresAt, '尚未开通')}</span></div> : null}
       <label className="admin-field"><span>增加会员天数</span><input type="number" required min={1} max={3650} step={1} value={days} disabled={busy} onChange={(event) => { setDays(event.target.value); changed() }} /></label>
-      <label className="admin-field"><span>权益来源</span><select value={grantKind} disabled={busy} onChange={(event) => { setGrantKind(event.target.value === 'gift' ? 'gift' : 'manual'); changed() }}>
-        <option value="manual">人工开通</option><option value="gift">赠送会员</option>
-      </select></label>
       <label className="admin-field"><span>赋予原因</span><textarea required minLength={2} maxLength={500} rows={3} value={reason} disabled={busy} onChange={(event) => { setReason(event.target.value); changed() }} placeholder="例如：活动赠送、服务补偿" /></label>
       <p>已有有效会员会在到期后增加对应天数；未开通或已过期的账号从现在起生效。此操作不收款，已有 Stripe 订阅的续费设置保持原状。</p>
       {error ? <p className="auth-error" role="alert">{error}</p> : null}

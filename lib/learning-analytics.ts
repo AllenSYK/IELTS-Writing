@@ -1,11 +1,11 @@
-import { extractErrorsFromRecord } from '@/lib/error-extraction'
-import type { ErrorCategory } from '@/lib/error-notebook-types'
 import { averageTaskBand, parseBand, roundToHalfBand } from '@/lib/ielts-scoring'
 import {
   averageScore,
   scoreValue,
   type CriterionKey,
+  type EssayAnnotation,
   type EssayEvaluation,
+  type SentenceError,
   type WritingRecord
 } from '@/lib/writing-records'
 import type { UserProfile } from '@/lib/user-profile'
@@ -130,11 +130,26 @@ export function buildRadarMetrics(records: WritingRecord[], profile: UserProfile
   })
 }
 
-function bucketFromError(category: ErrorCategory): ErrorBucketKey {
-  if (['task_response', 'idea_development', 'overview', 'data_comparison', 'process_sequence'].includes(category)) return 'task'
-  if (category === 'cohesion' || category === 'paragraph_structure' || category === 'other') return 'cohesion'
-  if (['word_choice', 'collocation', 'spelling'].includes(category)) return 'lexical'
+function bucketFromAnnotation(annotation: EssayAnnotation): ErrorBucketKey {
+  if (annotation.category === 'task-response') return 'task'
+  if (annotation.category === 'coherence' || annotation.category === 'cohesion' || annotation.category === 'unclear-expression') return 'cohesion'
+  if (annotation.category === 'vocabulary' || annotation.category === 'collocation' || annotation.category === 'style' || annotation.category === 'repetition') {
+    return 'lexical'
+  }
   return 'grammar'
+}
+
+function bucketFromSentenceError(error: SentenceError): ErrorBucketKey {
+  if (error.category === 'task') return 'task'
+  if (error.category === 'cohesion' || error.category === 'other') return 'cohesion'
+  if (error.category === 'lexical') return 'lexical'
+  return 'grammar'
+}
+
+function collectEvaluationErrors(evaluation: EssayEvaluation) {
+  const annotations = evaluation.annotations ?? []
+  if (annotations.length > 0) return annotations.map(bucketFromAnnotation)
+  return (evaluation.sentenceAnnotations ?? evaluation.sentenceErrors ?? []).map(bucketFromSentenceError)
 }
 
 export function buildErrorDistribution(records: WritingRecord[]): ErrorDistributionItem[] {
@@ -145,8 +160,10 @@ export function buildErrorDistribution(records: WritingRecord[]): ErrorDistribut
     task: 0
   }
 
-  for (const record of records) {
-    for (const error of extractErrorsFromRecord(record)) counts[bucketFromError(error.category)] += 1
+  for (const attempt of collectEvaluationAttempts(records)) {
+    for (const bucket of collectEvaluationErrors(attempt.evaluation)) {
+      counts[bucket] += 1
+    }
   }
 
   const total = Object.values(counts).reduce((sum, count) => sum + count, 0)

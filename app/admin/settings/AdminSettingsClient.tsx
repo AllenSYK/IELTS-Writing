@@ -191,6 +191,7 @@ export function AdminSettingsClient() {
   return (
     <main className="admin-section" data-main-content tabIndex={-1}>
       <AdminPageHeader
+        eyebrow="ADMIN SETTINGS"
         title="系统设置"
         description="配置历史权益提醒与后台数据展示偏好；订阅和试用记录请前往会员管理。"
       />

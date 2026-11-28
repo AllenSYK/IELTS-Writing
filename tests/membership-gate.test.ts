@@ -6,7 +6,7 @@ import { stripePaymentUrl } from '@/lib/billing/client-navigation'
 const features = ['/practice', '/study-plan', '/study-plan/errors', '/history', '/analytics', '/write/task2', '/result', '/ielts/past-papers']
 
 test('unpaid and expired users enter full-screen pricing from every standard page; members keep their workspace', () => {
-  for (const pathname of [...features, '/billing', '/dashboard', '/activate']) {
+  for (const pathname of [...features, '/billing', '/dashboard', '/settings', '/activate']) {
     const gate = resolveAuthRedirect({ pathname, isAuthenticated: true, role: 'user', licenseActive: false })
     assert.ok(gate, pathname)
     assert.ok(gate.startsWith('/pricing'), pathname)
@@ -22,9 +22,6 @@ test('anonymous visitors must sign in while legal, payment information and signe
     for (const isAuthenticated of [true, false]) assert.equal(resolveAuthRedirect({ pathname, isAuthenticated, licenseActive: false }), null)
   }
   assert.equal(resolveAuthRedirect({ pathname: '/support', isAuthenticated: true, licenseActive: false }), null)
-  assert.equal(resolveAuthRedirect({ pathname: '/settings', isAuthenticated: true, licenseActive: false }), null)
-  assert.equal(resolveAuthRedirect({ pathname: '/settings', isAuthenticated: false }), '/login?next=%2Fsettings')
-  assert.equal(loginDestination('/pricing', '/settings'), '/settings')
   assert.equal(resolveAuthRedirect({ pathname: '/support', isAuthenticated: false }), '/login?next=%2Fsupport')
 })
 

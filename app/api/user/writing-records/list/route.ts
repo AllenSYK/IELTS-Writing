@@ -2,6 +2,7 @@ import { createApiObservation } from '@/lib/api-observability'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
 import { getCurrentSupabaseUser } from '@/lib/web-license/auth'
 import { parseBand } from '@/lib/ielts-scoring'
+import { SubmittedWritingRecordFilter } from '@/lib/writing-record-persistence'
 import type { WritingRecordListItem } from '@/lib/writing-records'
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -94,13 +95,28 @@ export async function GET(request: Request) {
 
   const supabase = await createSupabaseServerClient()
   const { data, error } = await observation.time('database', () => supabase
-    .rpc('list_recent_writing_record_summaries', { p_limit: 50 }))
+      .from('writing_records')
+      .select([
+        'id',
+        'task_type',
+        'title',
+        'submitted_at',
+        'processing_status',
+        'request_id',
+        'evaluation',
+        'evaluation->>summary',
+        "record_data->>'studyPlanTaskId'"
+      ].join(', '))
+      .eq('user_id', user.id)
+      .or(SubmittedWritingRecordFilter)
+      .order('submitted_at', { ascending: false })
+      .limit(50))
 
   if (error) {
     return observation.respond({ success: false, message: '历史记录读取失败' }, { status: 500 })
   }
 
-  const records: WritingRecordListItem[] = (data ?? []).map((row: unknown) => {
+  const records: WritingRecordListItem[] = (data ?? []).map((row) => {
     const r = row as unknown as Record<string, unknown>
     const evaluation = isObject(r.evaluation) ? r.evaluation as Record<string, unknown> : null
 
@@ -118,7 +134,7 @@ export async function GET(request: Request) {
       ccScore: extractCriterionFromEvaluation(evaluation, 'coherenceCohesion', 'coherence_cohesion'),
       lrScore: extractCriterionFromEvaluation(evaluation, 'lexicalResource', 'lexical_resource'),
       graScore: extractCriterionFromEvaluation(evaluation, 'grammaticalRangeAccuracy', 'grammatical_range_accuracy'),
-      studyPlanTaskId: (r.study_plan_task_id as string) || null
+      studyPlanTaskId: (r.studyPlanTaskId as string) || null
     }
   })
 

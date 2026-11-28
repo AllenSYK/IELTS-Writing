@@ -246,6 +246,7 @@ export default function RegisterPage() {
         {step === 'success' ? (
           <div className="auth-success-state">
             <span className="auth-success-orb"><CheckCircle2 size={34} /></span>
+            <p className="auth-kicker">邮箱验证成功</p>
             <h1>您的账号已创建</h1>
             <p>{message || '现在可以登录，并在会员中心查看权益和选择订阅。'}</p>
             <a className="ui-primary-button auth-main-button" href="/login">前往登录</a>
@@ -255,8 +256,9 @@ export default function RegisterPage() {
         {step === 'account' ? (
           <>
             <header className="auth-copy">
-              <h1>邮箱注册</h1>
-              <p>邮箱验证后即可创建账号。</p>
+              <p className="auth-kicker">邮箱注册</p>
+              <h1>注册账号</h1>
+              <p>先验证邮箱，再创建账号；注册后可在会员中心选择适合自己的订阅。</p>
             </header>
 
             <form className="auth-form auth-form-modern" onSubmit={handleAccountSubmit}>
@@ -343,6 +345,7 @@ export default function RegisterPage() {
         {step === 'code' ? (
           <>
             <header className="auth-copy">
+              <p className="auth-kicker">邮箱验证码</p>
               <h1>输入 6 位验证码</h1>
               <p>验证码已发送至 <strong>{maskedEmail}</strong></p>
             </header>
