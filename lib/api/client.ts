@@ -1,3 +1,7 @@
+import { withRequestDeadline } from './transport'
+
+export const SessionVerificationRequested = 'ielts:verify-session'
+
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
@@ -47,39 +51,38 @@ export async function fetchJson<T>(
 ): Promise<T> {
   const { timeoutMs = 30000, signal: externalSignal, ...init } = options
 
-  const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
-
-  const onExternalAbort = () => controller.abort('external')
-  externalSignal?.addEventListener('abort', onExternalAbort, { once: true })
-
   try {
-    const response = await fetch(url, {
-      ...init,
-      signal: controller.signal,
-      cache: init.cache ?? 'no-store'
-    })
+    return await withRequestDeadline(async (signal) => {
+      const response = await fetch(url, { ...init, signal, cache: init.cache ?? 'no-store' })
+      if (response.status === 401 && typeof window !== 'undefined' && url.startsWith('/api/') && !url.startsWith('/api/admin/')) {
+        window.dispatchEvent(new Event(SessionVerificationRequested))
+      }
+      if (response.status === 204) return undefined as T
 
-    if (response.status === 204) return undefined as T
+      let payload: unknown
+      try {
+        payload = await response.json()
+      } catch {
+        signal.throwIfAborted()
+        if (response.ok) throw new ApiError('服务器返回了无效的数据格式。', response.status, 'invalid_response')
+      }
+      signal.throwIfAborted()
 
-    const payload = await response.json().catch(() => null)
-
-    if (!response.ok) {
-      throw new ApiError(
-        safeErrorMessage(payload, `请求失败（${response.status}）`),
-        response.status,
-        safeErrorCode(payload, 'api_error'),
-        { retryable: isRetryableStatus(response.status) }
-      )
-    }
-
-    return payload as T
+      if (!response.ok) {
+        throw new ApiError(
+          safeErrorMessage(payload, `请求失败（${response.status}）`),
+          response.status,
+          safeErrorCode(payload, 'api_error')
+        )
+      }
+      return payload as T
+    }, timeoutMs, externalSignal)
   } catch (error) {
     if (error instanceof ApiError) throw error
-    if (error instanceof Error && error.name === 'AbortError') {
-      if (externalSignal?.aborted) {
-        throw new ApiError('请求已取消', 0, 'cancelled', { retryable: false })
-      }
+    if (externalSignal?.aborted) {
+      throw new ApiError('请求已取消', 0, 'cancelled', { retryable: false })
+    }
+    if (error instanceof Error && error.name === 'TimeoutError') {
       throw new ApiError('请求超时，请稍后重试', 0, 'timeout', { retryable: true })
     }
     throw new ApiError(
@@ -88,9 +91,6 @@ export async function fetchJson<T>(
       'network_error',
       { retryable: true }
     )
-  } finally {
-    clearTimeout(timeoutId)
-    externalSignal?.removeEventListener('abort', onExternalAbort)
   }
 }
 

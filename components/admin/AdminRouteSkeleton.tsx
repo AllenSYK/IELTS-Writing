@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/controls'
 import { AdminTableSkeleton } from './AdminUI'
 
 export function AdminRouteSkeleton({
@@ -11,9 +12,9 @@ export function AdminRouteSkeleton({
     <main className="admin-section admin-route-skeleton" data-main-content aria-busy="true" aria-label="正在加载页面">
       <header className="admin-page-header">
         <div className="admin-route-skeleton-heading">
-          <span />
-          <span />
-          <span />
+          <Skeleton />
+          <Skeleton />
+          <Skeleton />
         </div>
       </header>
 

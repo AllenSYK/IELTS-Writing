@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { AsyncButton, useToast } from '@/components/interaction-system'
 import { FaqDialog } from '@/components/support/FaqDialog'
@@ -240,6 +241,11 @@ export default function SupportPage() {
         </GlassPanel>
 
         <MyFeedbackList refreshToken={feedbackListToken} />
+
+        <nav className="support-legal-links" aria-label="隐私与条款">
+          <Link href="/privacy">隐私政策</Link>
+          <Link href="/terms">服务条款</Link>
+        </nav>
 
         <div className="support-grid">
           <GlassPanel className="settings-section">

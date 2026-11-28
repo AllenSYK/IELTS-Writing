@@ -63,16 +63,16 @@ test('live study-plan analysis uses newest completed record and IELTS half-band 
 })
 
 test('verified UI fixes expose a mobile navigation and the correct draft-limit tab', async () => {
-  const [sidebar, practicePage, editor, analyticsRoute, activity] = await Promise.all([
-    readFile(new URL('../components/layout/Sidebar.tsx', import.meta.url), 'utf8'),
+  const [shell, practicePage, editor, analyticsRoute, activity] = await Promise.all([
+    readFile(new URL('../components/layout/AppShell.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../app/practice/page.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../app/write/[mode]/page.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../app/api/user/writing-records/analytics/route.ts', import.meta.url), 'utf8'),
     readFile(new URL('../lib/writing-activity.ts', import.meta.url), 'utf8')
   ])
 
-  assert.match(sidebar, /sidebar-mobile-menu/)
-  assert.match(sidebar, /aria-controls="mobile-main-navigation"/)
+  assert.match(shell, /<Drawer id="mobile-main-navigation"/)
+  assert.match(shell, /controls=\{mobile \? 'mobile-main-navigation'/)
   assert.match(practicePage, /draftTab/)
   assert.match(editor, /DRAFT_LIMIT_REACHED_TASK2/)
   assert.match(analyticsRoute, /'partial'/)

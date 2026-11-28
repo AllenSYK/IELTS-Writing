@@ -1,3 +1,5 @@
+import { withRequestDeadline } from '@/lib/api/transport'
+
 export class AdminApiError extends Error {
   status: number
   code?: string
@@ -31,7 +33,7 @@ export function generateRequestId(): string {
  * 错误处理策略：
  * 1. 无网络 → 提示检查网络
  * 2. 超时 → 提示稍后重试
- * 3. 401 → 跳转登录
+ * 3. 401 → 提示重新登录
  * 4. 403 → 权限不足
  * 5. 404 → 资源不存在
  * 6. 409 → 数据冲突
@@ -44,56 +46,44 @@ export async function adminJsonFetcher<T>(url: string, init?: RequestInit): Prom
   const requestId = generateRequestId()
   
   let response: Response
+  let data: Record<string, unknown>
   try {
-    response = await fetch(url, {
-      cache: 'no-store',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Request-Id': requestId,
-        ...init?.headers,
-      },
-      ...init,
-    })
+    ({ response, data } = await withRequestDeadline(async (signal) => {
+      const headers = new Headers(init?.headers)
+      if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+      if (!headers.has('X-Request-Id')) headers.set('X-Request-Id', requestId)
+      const response = await fetch(url, { cache: 'no-store', ...init, headers, signal })
+      const id = response.headers.get('X-Request-Id') || headers.get('X-Request-Id') || requestId
+      if (response.status === 204) return { response, data: {} }
+      try {
+        const data = await response.json() as Record<string, unknown>
+        return { response, data }
+      } catch {
+        signal.throwIfAborted()
+        throw new AdminApiError('服务器返回了无效的数据格式。', response.status, 'INVALID_RESPONSE', id)
+      }
+    }, 30000, init?.signal))
   } catch (error) {
-    if (error instanceof TypeError && error.message.includes('fetch')) {
-      throw new AdminApiError('网络连接失败，请检查网络后重试。', 0, 'NETWORK_ERROR', requestId)
+    if (error instanceof AdminApiError) throw error
+    if (init?.signal?.aborted) throw new AdminApiError('请求已取消。', 0, 'ABORTED', requestId)
+    if (error instanceof Error && error.name === 'TimeoutError') {
+      throw new AdminApiError('请求超时，请稍后重试。', 0, 'TIMEOUT', requestId)
     }
-    if (error instanceof DOMException && error.name === 'AbortError') {
-      throw new AdminApiError('请求已取消。', 0, 'ABORTED', requestId)
-    }
+    if (error instanceof TypeError) throw new AdminApiError('网络连接失败，请检查网络后重试。', 0, 'NETWORK_ERROR', requestId)
     throw new AdminApiError('请求失败，请稍后重试。', 0, 'UNKNOWN', requestId)
   }
 
-  // 从响应头获取服务端生成的 requestId
-  const serverRequestId = response.headers.get('X-Request-Id') || requestId
-
-  // 204 No Content
-  if (response.status === 204) {
-    return {} as T
-  }
-
-  // 尝试解析 JSON
-  let data: Record<string, unknown>
-  try {
-    data = await response.json() as Record<string, unknown>
-  } catch {
-    // 非 JSON 响应（如 HTML 错误页）
-    throw new AdminApiError(
-      '服务器返回了无效的数据格式。',
-      response.status,
-      'INVALID_RESPONSE',
-      serverRequestId
-    )
-  }
+  if (response.status === 204) return data as T
+  const serverRequestId = response.headers.get('X-Request-Id') || new Headers(init?.headers).get('X-Request-Id') || requestId
 
   // 成功响应但业务失败
-  if (!response.ok || data.success === false) {
-    const message = getErrorMessage(response.status, data.message as string | undefined)
+  if (!response.ok || data?.success === false) {
+    const message = getErrorMessage(response.status, data?.message as string | undefined)
     throw new AdminApiError(
       message, 
       response.status, 
-      data.code as string | undefined, 
-      (data.requestId as string) || serverRequestId
+      data?.code as string | undefined,
+      (data?.requestId as string) || serverRequestId
     )
   }
 

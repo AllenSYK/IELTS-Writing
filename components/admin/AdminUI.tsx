@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Button, Skeleton } from '@/components/ui/controls'
 import { Inbox, RefreshCw } from 'lucide-react'
 import { formatAdminDateWithPreferences } from '@/lib/admin/admin-display-config'
 
@@ -73,10 +74,10 @@ export function AdminError({
         <p>{message}</p>
       </div>
       {onRetry ? (
-        <button className="admin-secondary-button" type="button" onClick={onRetry}>
+        <Button variant="secondary" onClick={onRetry}>
           <RefreshCw size={15} aria-hidden="true" />
           重试
-        </button>
+        </Button>
       ) : null}
     </div>
   )
@@ -87,7 +88,7 @@ export function AdminTableSkeleton({ columns = 8, rows = 5 }: { columns?: number
     <div className="admin-table-skeleton" aria-label="正在加载">
       {Array.from({ length: rows }).map((_, row) => (
         <div key={row} style={{ gridTemplateColumns: `repeat(${columns}, minmax(80px, 1fr))` }}>
-          {Array.from({ length: columns }).map((__, column) => <span key={column} />)}
+          {Array.from({ length: columns }).map((__, column) => <Skeleton key={column} />)}
         </div>
       ))}
     </div>

@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useLayoutEffect, useMemo, useRef, type KeyboardEvent } from 'react'
 import { ChevronDown } from 'lucide-react'
+import { useAuth } from '@/components/auth/UserSessionProvider'
+import { useRouteState } from '@/lib/use-route-state'
 import { GlassPanel } from '@/components/app-ui'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
 import { ScoreLaurel } from '@/components/evaluation/ScoreLaurel'
@@ -141,7 +143,8 @@ export function ScoreSummary({
 }) {
   const overall = formatBand(evaluation.overallBand || evaluation.bandEstimate)
   const [activeCriterion, setActiveCriterion] = useState<CriterionSummary | null>(null)
-  const [isCommentExpanded, setIsCommentExpanded] = useState(false)
+  const { userId } = useAuth()
+  const [isCommentExpanded, setIsCommentExpanded] = useRouteState(userId, `/result/${record.id}`, 'expanded-overall', false)
   const [isCommentOverflowing, setIsCommentOverflowing] = useState(false)
   const commentRef = useRef<HTMLParagraphElement>(null)
   const [mockTask, setMockTask] = useState<'task1' | 'task2'>(() => {
@@ -244,7 +247,7 @@ export function ScoreSummary({
             >
               {displaySummary}
             </p>
-            {isCommentOverflowing && (
+            {(isCommentOverflowing || isCommentExpanded) && (
               <button
                 type="button"
                 className="result-comment-toggle"

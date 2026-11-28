@@ -8,6 +8,12 @@ const nextConfig = {
     },
     optimizePackageImports: ['lucide-react', 'recharts']
   },
+  async redirects() {
+    return [
+      { source: '/resources', destination: '/', permanent: false },
+      { source: '/resources/:slug(task-1|task-2|mock-test|scoring|feedback-example|about)', destination: '/', permanent: false }
+    ]
+  },
   async headers() {
     return [
       {

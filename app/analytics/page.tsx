@@ -1,5 +1,6 @@
 'use client'
 
+import { SegmentedControl } from '@/components/ui/controls'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ErrorDistributionBars } from '@/components/analytics/ErrorDistributionBars'
 import { GoalStatusPanel } from '@/components/analytics/GoalStatusPanel'
@@ -306,22 +307,8 @@ function AnalyticsContent() {
         ) : null}
 
         <header className="page-section-header analytics-header">
-          <div>
-            <p className="ui-body-md analytics-intro">根据当前账号的真实批改记录生成。</p>
-          </div>
-          <div className="analytics-range" role="group" aria-label="分析时间范围">
-            {rangeOptions.map((option) => (
-              <button
-                key={option.id}
-                className={range === option.id ? 'is-active' : ''}
-                type="button"
-                aria-pressed={range === option.id}
-                onClick={() => setRange(option.id)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl label="分析时间范围" value={range} onChange={setRange}
+            options={rangeOptions.map(({ id, label }) => ({ value: id, label }))} />
         </header>
 
         {fetchError && records.length === 0 ? (

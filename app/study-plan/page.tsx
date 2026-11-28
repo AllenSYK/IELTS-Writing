@@ -1,7 +1,11 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import Link from 'next/link'
+import { useRouteState } from '@/lib/use-route-state'
+import { UserStorageSeparator } from '@/lib/user-storage'
+import { fetchJson } from '@/lib/api/client'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import useSWR from 'swr'
 import { GlassPanel, MaterialIcon } from '@/components/app-ui'
 import { useToast } from '@/components/interaction-system'
@@ -290,34 +294,25 @@ const initialState: PageState = {
   bootDone: false
 }
 
-class ApiResponseError extends Error {
-  status: number
-  constructor(message: string, status: number) {
-    super(message)
-    this.name = 'ApiResponseError'
-    this.status = status
-  }
-}
-
-async function fetchPlan(): Promise<PlanData> {
-  const res = await fetch('/api/study-plan')
-  const payload = await res.json().catch(() => null)
-  if (!res.ok) {
-    throw new ApiResponseError(
-      (payload && typeof payload === 'object' && 'message' in payload ? String((payload as Record<string, unknown>).message) : null) || `请求失败（${res.status}）`,
-      res.status
-    )
-  }
-  return payload as PlanData
+function fetchPlan(): Promise<PlanData> {
+  return fetchJson<PlanData>('/api/study-plan', { timeoutMs: 12000 })
 }
 
 export default function StudyPlanPage() {
   const { userId, status: authStatus } = useAuth()
+  if (authStatus === 'unauthenticated') return (
+    <main className="ui-page" data-main-content tabIndex={-1}>
+      <p>登录后可以继续查看学习规划。</p>
+      <Link className="ds-button" href="/login?next=%2Fstudy-plan">重新登录</Link>
+    </main>
+  )
+  return userId ? <StudyPlanWorkspace key={userId} userId={userId} /> : <PageSkeleton variant="chart" />
+}
+
+function StudyPlanWorkspace({ userId }: { userId: string }) {
   const { pushToast } = useToast()
 
-  // Only fetch when auth is complete and user is authenticated
-  const shouldFetch = authStatus === 'authenticated' && !!userId
-  const { data, error, mutate, isLoading } = useSWR(shouldFetch ? ['study-plan', userId] : null, fetchPlan, { revalidateOnFocus: false, shouldRetryOnError: false })
+  const { data, error, mutate, isLoading } = useSWR(['study-plan', userId], fetchPlan, { revalidateOnReconnect: true })
 
   const [state, dispatch] = useReducer(studyPlanReducer, initialState)
   const [analysisJob, setAnalysisJob] = useState<GenerationJob | null>(null)
@@ -326,10 +321,14 @@ export default function StudyPlanPage() {
   const [showSettings, setShowSettings] = useState(false)
   const [selectedTask, setSelectedTask] = useState<StudyPlanTask | null>(null)
   const [showReplanSuggestion, setShowReplanSuggestion] = useState<{ reasons: string[] } | null>(null)
-  const [calendarMonth, setCalendarMonth] = useState(() => {
+  const [currentMonth] = useState(() => {
     const now = new Date()
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
   })
+
+  const [calendarMonth, setCalendarMonth] = useRouteState(userId, '/study-plan', 'month', currentMonth)
+  const studyJobKey = userId ? 'ielts-writing-study-plan-active-job' + UserStorageSeparator + userId : ''
+  const analysisJobKey = userId ? 'ielts-writing-study-plan-active-analysis' + UserStorageSeparator + userId : ''
 
   const pollingRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -345,25 +344,9 @@ export default function StudyPlanPage() {
     }
   }, [])
 
-  // Safety timeout: if still in 'resolving' after 5 seconds, force transition to failed with retry
-  // Only start timer after auth is complete to avoid premature failure
-  useEffect(() => {
-    if (state.viewMode !== 'resolving') return
-    if (authStatus === 'loading') return
-    const timer = window.setTimeout(() => {
-      if (mountedRef.current && state.viewMode === 'resolving') {
-        dispatch({ type: 'BOOT_FAILED' })
-      }
-    }, 5000)
-    return () => window.clearTimeout(timer)
-  }, [state.viewMode, authStatus])
-
-  // Boot resolution: decide initial viewMode from SWR data only (not blocked by job restoration)
-  // Must wait for auth to be complete before resolving
+  // Resolve content independently of the generation-job lookup.
   useEffect(() => {
     if (bootResolvedRef.current) return
-    if (authStatus === 'loading') return
-    if (authStatus === 'unauthenticated') return
     if (isLoading && !data && !error) return
 
     bootResolvedRef.current = true
@@ -378,7 +361,7 @@ export default function StudyPlanPage() {
     } else {
       dispatch({ type: 'BOOT_RESOLVED_WITHOUT_PLAN' })
     }
-  }, [data, error, isLoading, authStatus])
+  }, [data, error, isLoading])
 
   // Restore active job on mount (with timeout, non-blocking)
   // Only request if localStorage indicates an active job was in progress
@@ -386,9 +369,9 @@ export default function StudyPlanPage() {
     if (!userId || jobRestored) return
 
     let storedJobId: string | null = null
-    try { storedJobId = localStorage.getItem('activeStudyPlanJobId') } catch {}
+    try { storedJobId = localStorage.getItem(studyJobKey) || localStorage.getItem('activeStudyPlanJobId') } catch {}
     let storedAnalysisJobId: string | null = null
-    try { storedAnalysisJobId = localStorage.getItem('activeAnalysisRefreshJobId') } catch {}
+    try { storedAnalysisJobId = localStorage.getItem(analysisJobKey) || localStorage.getItem('activeAnalysisRefreshJobId') } catch {}
 
     // Skip request if no stored job IDs indicate active generation
     if (!storedJobId && !storedAnalysisJobId) {
@@ -398,13 +381,12 @@ export default function StudyPlanPage() {
 
     let cancelled = false
 
+    const controller = new AbortController()
     async function restoreActiveJob() {
       try {
-        const controller = new AbortController()
-        const timeoutId = setTimeout(() => controller.abort(), 3000)
-        const res = await fetch('/api/study-plan/generation-jobs/current', { signal: controller.signal })
-        clearTimeout(timeoutId)
-        const data = await res.json() as { success?: boolean; job?: GenerationJob | null }
+        const data = await fetchJson<{ success?: boolean; job?: GenerationJob | null }>('/api/study-plan/generation-jobs/current', {
+          signal: controller.signal, timeoutMs: 3000
+        })
         if (cancelled || !mountedRef.current) return
 
         if (data.success && data.job) {
@@ -416,16 +398,16 @@ export default function StudyPlanPage() {
           if (job.jobType === 'analysis_refresh') {
             setAnalysisJob(job)
             if (isActive) {
-              try { localStorage.setItem('activeAnalysisRefreshJobId', job.id) } catch {}
+              try { localStorage.setItem(analysisJobKey, job.id) } catch {}
             } else {
-              try { localStorage.removeItem('activeAnalysisRefreshJobId') } catch {}
+              try { localStorage.removeItem(analysisJobKey) } catch {}
             }
           } else {
             if (isActive) {
               dispatch({ type: 'ACTIVE_JOB_RECOVERED', job })
-              try { localStorage.setItem('activeStudyPlanJobId', job.id) } catch {}
+              try { localStorage.setItem(studyJobKey, job.id) } catch {}
             } else {
-              try { localStorage.removeItem('activeStudyPlanJobId') } catch {}
+              try { localStorage.removeItem(studyJobKey) } catch {}
               if (isDone && job.resultPlanId) {
                 dispatch({ type: 'ACTIVE_JOB_RECOVERED', job })
               } else if (isFailed) {
@@ -435,8 +417,8 @@ export default function StudyPlanPage() {
           }
         } else {
           // No active job on server — clear stale localStorage
-          try { localStorage.removeItem('activeStudyPlanJobId') } catch {}
-          try { localStorage.removeItem('activeAnalysisRefreshJobId') } catch {}
+          try { localStorage.removeItem(studyJobKey) } catch {}
+          try { localStorage.removeItem(analysisJobKey) } catch {}
         }
       } catch {
         // Silent fail — timeout or network error does not block the page
@@ -446,20 +428,15 @@ export default function StudyPlanPage() {
     }
 
     restoreActiveJob()
-    return () => { cancelled = true }
-  }, [userId, jobRestored])
+    return () => { cancelled = true; controller.abort() }
+  }, [userId, jobRestored, studyJobKey, analysisJobKey])
 
-  // SWR data sync: update plan data without changing viewMode during replan-setup or active job
+  // Keep job and settings views intact when a background read completes.
   useEffect(() => {
-    if (!data?.plan) return
-    if (state.viewMode === 'replan-setup') return
-    if (state.viewMode === 'resolving') return
-    if (state.viewMode === 'replanning' || state.viewMode === 'generating' || state.viewMode === 'loading-plan') return
-
-    if (state.viewMode === 'plan' || state.viewMode === 'failed') {
-      dispatch({ type: 'BOOT_RESOLVED_WITH_PLAN', plan: data.plan, profile: data.profile ?? null })
-    }
-  }, [data, state.viewMode])
+    if (!data || error || (state.viewMode !== 'plan' && state.viewMode !== 'failed')) return
+    if (data.plan) dispatch({ type: 'BOOT_RESOLVED_WITH_PLAN', plan: data.plan, profile: data.profile ?? null })
+    else if (state.viewMode === 'failed') dispatch({ type: 'BOOT_RESOLVED_WITHOUT_PLAN' })
+  }, [data, error, state.viewMode])
 
   // Adaptive polling for active generation job
   useEffect(() => {
@@ -495,13 +472,13 @@ export default function StudyPlanPage() {
         const updatedJob = data.job
 
         if (updatedJob.status === 'completed') {
-          try { localStorage.removeItem('activeStudyPlanJobId') } catch {}
+          try { localStorage.removeItem(studyJobKey) } catch {}
           dispatch({ type: 'JOB_COMPLETED', job: updatedJob })
           return
         }
 
         if (updatedJob.status === 'failed' || updatedJob.status === 'timed_out' || updatedJob.status === 'cancelled') {
-          try { localStorage.removeItem('activeStudyPlanJobId') } catch {}
+          try { localStorage.removeItem(studyJobKey) } catch {}
           dispatch({ type: 'JOB_FAILED', job: updatedJob })
           pushToast({ kind: 'error', title: updatedJob.status === 'timed_out' ? '计划生成超时' : '计划生成失败', message: updatedJob.errorMessage || '请稍后重试' })
           return
@@ -525,7 +502,7 @@ export default function StudyPlanPage() {
       cancelled = true
       if (pollingRef.current) clearTimeout(pollingRef.current)
     }
-  }, [state.activeJob, state.activeJob?.id, state.activeJob?.status, pushToast])
+  }, [state.activeJob, state.activeJob?.id, state.activeJob?.status, pushToast, studyJobKey])
 
   // Load plan after job completion
   useEffect(() => {
@@ -635,7 +612,7 @@ export default function StudyPlanPage() {
         })
 
         if (job.status === 'completed') {
-          try { localStorage.removeItem('activeAnalysisRefreshJobId') } catch {}
+          try { localStorage.removeItem(analysisJobKey) } catch {}
           await mutate()
           pushToast({ kind: 'success', title: '学习数据已更新' })
           void checkReplanSuggestion()
@@ -646,7 +623,7 @@ export default function StudyPlanPage() {
         }
 
         if (job.status === 'failed' || job.status === 'timed_out') {
-          try { localStorage.removeItem('activeAnalysisRefreshJobId') } catch {}
+          try { localStorage.removeItem(analysisJobKey) } catch {}
           pushToast({ kind: 'error', title: '学习数据更新失败', message: job.errorMessage || '请稍后重试' })
           return
         }
@@ -663,7 +640,7 @@ export default function StudyPlanPage() {
 
     setTimeout(pollAnalysisJob, 500)
     return () => { cancelled = true }
-  }, [analysisJob, analysisJob?.id, analysisJob?.status, mutate, pushToast, checkReplanSuggestion])
+  }, [analysisJob, analysisJob?.id, analysisJob?.status, mutate, pushToast, checkReplanSuggestion, analysisJobKey])
 
   const isAnalysisRefreshing = analysisJob && (analysisJob.status === 'queued' || analysisJob.status === 'running')
 
@@ -706,7 +683,7 @@ export default function StudyPlanPage() {
           errorMessage: null,
           createdAt: new Date().toISOString()
         }
-        try { localStorage.setItem('activeStudyPlanJobId', json.jobId) } catch {}
+        try { localStorage.setItem(studyJobKey, json.jobId) } catch {}
         dispatch({ type: 'JOB_PROGRESS', job: realJob })
       }
       pushToast({ kind: 'success', title: '正在后台生成学习计划', message: '你可以离开此页面，完成后会自动通知。' })
@@ -714,7 +691,7 @@ export default function StudyPlanPage() {
       dispatch({ type: 'RETURN_TO_PLAN' })
       pushToast({ kind: 'error', title: '创建失败', message: '请稍后重试' })
     }
-  }, [pushToast])
+  }, [pushToast, studyJobKey])
 
   const handleRetry = useCallback(async () => {
     if (!state.activeJob?.id) return
@@ -728,11 +705,11 @@ export default function StudyPlanPage() {
         errorCode: null
       }
       dispatch({ type: 'JOB_PROGRESS', job: retriedJob })
-      try { localStorage.setItem('activeStudyPlanJobId', state.activeJob.id) } catch {}
+      try { localStorage.setItem(studyJobKey, state.activeJob.id) } catch {}
     } catch {
       pushToast({ kind: 'error', title: '重试失败' })
     }
-  }, [state.activeJob, pushToast])
+  }, [state.activeJob, pushToast, studyJobKey])
 
   const handleRefreshAnalysis = useCallback(async () => {
     if (isAnalysisRefreshing) {
@@ -760,15 +737,13 @@ export default function StudyPlanPage() {
           errorMessage: null,
           createdAt: new Date().toISOString()
         })
-        try { localStorage.setItem('activeAnalysisRefreshJobId', json.jobId) } catch {}
+        try { localStorage.setItem(analysisJobKey, json.jobId) } catch {}
       }
       pushToast({ kind: 'success', title: '正在更新学习数据' })
     } catch {
       pushToast({ kind: 'error', title: '更新失败', message: '请稍后重试' })
     }
-  }, [isAnalysisRefreshing, state.activeJob, pushToast])
-
-  if (!userId) return <PageSkeleton variant="chart" />
+  }, [isAnalysisRefreshing, state.activeJob, pushToast, analysisJobKey])
 
   if (state.viewMode === 'resolving') return <PageSkeleton variant="chart" />
 

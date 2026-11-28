@@ -1,7 +1,11 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
+import { fetchJson } from '@/lib/api/client'
+import { useRouteState } from '@/lib/use-route-state'
+import { ErrorState } from '@/components/ui/controls'
 import { GlassPanel, MaterialIcon } from '@/components/app-ui'
 import { PastPaperPageSkeleton, PastPaperSkeleton, QuestionBankLoadingStatus } from '@/components/loading/PastPaperSkeleton'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
@@ -78,24 +82,27 @@ function generateSeed(): string {
 
 export default function PastPapersPage() {
   const { userId, status: sessionStatus } = useUserSession()
-  const [page, setPage] = useState(1)
-  const [filters, setFilters] = useState<Filters>(defaultFilters)
-  const [searchInput, setSearchInput] = useState('')
-  const [showAdvanced, setShowAdvanced] = useState(false)
+  const route = '/ielts/past-papers'
+  const [page, setPage] = useRouteState(userId, route, 'page', 1)
+  const [filters, setFilters] = useRouteState(userId, route, 'filters', defaultFilters)
+  const [searchInput, setSearchInput] = useRouteState(userId, route, 'search-input', '')
+  const [showAdvanced, setShowAdvanced] = useRouteState(userId, route, 'advanced', false)
   const [availableYears, setAvailableYears] = useState<number[]>([])
-  const [sort, setSort] = useState<SortMode>('random')
-  const [seed, setSeed] = useState<string>(() => generateSeed())
+  const [sort, setSort] = useRouteState<SortMode>(userId, route, 'sort', 'random')
+  const [seed, setSeed] = useRouteState(userId, route, 'seed', '')
+
+  useEffect(() => {
+    if (userId && !seed) setSeed(generateSeed())
+  }, [userId, seed, setSeed])
   const [loadingHint, setLoadingHint] = useState<string>('')
-  const loadingStartTimeRef = useRef<number>(0)
-  const activeRequestRef = useRef<{ controller: AbortController; timedOut: boolean } | null>(null)
+  const activeRequestRef = useRef<AbortController | null>(null)
 
   const pageSize = 12
 
   useEffect(() => {
     if (!userId) return
     const controller = new AbortController()
-    void fetch('/api/past-papers/years', { signal: controller.signal })
-      .then((r) => r.json())
+    void fetchJson<{ success: boolean; years: number[] }>('/api/past-papers/years', { signal: controller.signal, timeoutMs: 15000 })
       .then((data) => {
         if (!controller.signal.aborted && data.success && Array.isArray(data.years)) {
           setAvailableYears(data.years)
@@ -106,15 +113,12 @@ export default function PastPapersPage() {
   }, [userId])
 
   useEffect(() => () => {
-    activeRequestRef.current?.controller.abort()
+    activeRequestRef.current?.abort()
   }, [])
 
   // Stable SWR key includes seed for random sort
-  const swrKey = userId ? `past-papers-${sort}-${seed}-${page}-${JSON.stringify(filters)}` : null
+  const swrKey = userId && (sort !== 'random' || seed) ? ['past-papers', userId, sort, seed, page, filters] : null
   const { data, error, isLoading, mutate } = useSWR(swrKey, async (): Promise<PapersResponse> => {
-    loadingStartTimeRef.current = Date.now()
-    setLoadingHint('')
-
     const params = new URLSearchParams()
     params.set('page', String(page))
     params.set('pageSize', String(pageSize))
@@ -134,37 +138,17 @@ export default function PastPapersPage() {
     if (filters.examDateFrom) params.set('examDateFrom', filters.examDateFrom)
     if (filters.examDateTo) params.set('examDateTo', filters.examDateTo)
 
-    activeRequestRef.current?.controller.abort()
-    const request = { controller: new AbortController(), timedOut: false }
+    activeRequestRef.current?.abort()
+    const request = new AbortController()
     activeRequestRef.current = request
-    const timeoutId = setTimeout(() => {
-      request.timedOut = true
-      request.controller.abort()
-    }, 15000)
-
     try {
-      const res = await fetch(`/api/past-papers?${params}`, { signal: request.controller.signal })
-      if (!res.ok) {
-        throw new Error(`请求失败（${res.status}）`)
-      }
-      return res.json()
-    } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError' && request.timedOut) {
-        throw new Error('请求超时，请检查网络后重试')
-      }
-      throw err
+      return await fetchJson<PapersResponse>(`/api/past-papers?${params}`, { signal: request.signal, timeoutMs: 15000 })
     } finally {
-      clearTimeout(timeoutId)
-      if (activeRequestRef.current === request) {
-        activeRequestRef.current = null
-      }
+      if (activeRequestRef.current === request) activeRequestRef.current = null
     }
   }, {
-    revalidateOnFocus: false,
-    shouldRetryOnError: false,
-    dedupingInterval: 2000,
-    errorRetryCount: 1,
-    errorRetryInterval: 3000
+    revalidateOnReconnect: true,
+    dedupingInterval: 2000
   })
 
   // Loading hint timer
@@ -174,12 +158,11 @@ export default function PastPapersPage() {
     }
 
     const startTime = Date.now()
-    loadingStartTimeRef.current = startTime
 
     const timer = setInterval(() => {
       const elapsed = Date.now() - startTime
       if (elapsed > 8000) {
-        setLoadingHint('加载时间较长，正在重试…')
+        setLoadingHint('加载时间较长，仍在等待响应…')
       } else if (elapsed > 3000) {
         setLoadingHint('题库数据较多，正在继续加载…')
       } else {
@@ -228,7 +211,13 @@ export default function PastPapersPage() {
 
   const totalPages = Math.ceil(total / pageSize)
 
-  if (sessionStatus === 'loading' || !userId) return <PastPaperPageSkeleton />
+  if (sessionStatus === 'loading') return <PastPaperPageSkeleton />
+  if (!userId) return (
+    <main className="ui-page" data-main-content tabIndex={-1}>
+      <p>登录后可以继续浏览真题。</p>
+      <Link className="ds-button" href="/login?next=%2Fielts%2Fpast-papers">重新登录</Link>
+    </main>
+  )
 
   if (error) {
     return (
@@ -242,20 +231,9 @@ export default function PastPapersPage() {
               </a>
             </div>
           </header>
-          <GlassPanel level={2} className="empty-state" style={{ textAlign: 'center', padding: 48 }}>
-            <MaterialIcon name="error" size={28} />
-            <h2 className="ui-title-md" style={{ marginTop: 16 }}>题库暂时加载失败</h2>
-            <p className="ui-body-md">请检查网络后重试</p>
-            <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 16 }}>
-              <button className="ui-primary-button" type="button" onClick={() => void mutate()}>
-                <MaterialIcon name="refresh" size={18} />
-                重新加载
-              </button>
-              <a href="/practice" className="ui-secondary-button">
-                返回练习
-              </a>
-            </div>
-          </GlassPanel>
+          <ErrorState title="题库暂时加载失败" onRetry={() => void mutate()}>
+            {error instanceof Error ? error.message : '请检查网络后重试。'}
+          </ErrorState>
         </section>
       </main>
     )

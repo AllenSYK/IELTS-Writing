@@ -32,7 +32,7 @@ export function createSupabaseBrowserClient(options: SupabaseBrowserClientOption
   const { url, key } = assertSupabasePublicConfig()
 
   if (!options.isolatedSession && !options.requestTimeoutMs) {
-    return createBrowserClient(url, key)
+    return createBrowserClient(url, key, { global: { fetch: createFetchWithTimeout(8000) } })
   }
 
   return createBrowserClient(url, key, {

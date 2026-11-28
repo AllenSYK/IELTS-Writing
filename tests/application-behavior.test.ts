@@ -264,22 +264,20 @@ test('shared app header keeps one aligned title and removes duplicate creation c
   const [header, shell, css] = await Promise.all([
     readFile(new URL('../components/layout/AppHeader.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../components/layout/AppShell.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../app/globals.css', import.meta.url), 'utf8')
+    readFile(new URL('../app/styles/workspace.css', import.meta.url), 'utf8')
   ])
 
   assert.doesNotMatch(header, /开始创作|Start Writing|app-header-create/)
   assert.doesNotMatch(header, /subtitle|ui-label/)
   assert.match(header, /<h1 className="app-header-title">/)
   assert.match(header, /className="app-header-inner"/)
-  assert.match(header, /MaterialIcon name="share"/)
-  assert.match(header, /MaterialIcon name="manage_accounts"/)
+  assert.match(header, /<Share2/)
+  assert.match(header, /<Crown/)
   assert.doesNotMatch(header, /ProfileAvatar|useUserProfile/)
-  assert.match(shell, /<AppHeader title=\{meta\.title\} \/>/)
-  assert.match(shell, /useLayoutEffect/)
-  assert.match(shell, /scrollTo\(\{ top: 0/)
-  assert.match(shell, /contentRef/)
-  assert.match(css, /\.app-header\s*\{[\s\S]*?position:\s*sticky;[\s\S]*?z-index:\s*40;/)
-  assert.match(css, /\.app-header-inner\s*\{[\s\S]*?width:\s*min\(var\(--content-max\), 100%\);[\s\S]*?margin-inline:\s*auto;/)
+  assert.match(shell, /<AppHeader title=\{meta\.title\}/)
+  assert.match(shell, /useWorkspaceScroll\(contentRef, pathname\)/)
+  assert.match(css, /\.app-header\s*\{[^}]*flex:\s*0 0 auto;/)
+  assert.match(css, /\.app-header-inner\s*\{[^}]*justify-content:\s*space-between;/)
 })
 
 test('auth forms require explicit agreement consent and record versions server-side', async () => {
@@ -445,7 +443,6 @@ test('settings profile exposes account identity and a confirmed cache-safe logou
   assert.doesNotMatch(dashboard, /dashboard-header|练习概览|<LogoutButton/)
   assert.match(dashboard, /redirect\('\/billing'\)/)
   assert.doesNotMatch(css, /\.dashboard-header\s*\{/)
-  assert.match(css, /@media \(max-width:\s*720px\)[\s\S]*?\.app-header\s*\{[\s\S]*?flex:\s*0 0 auto;/)
 })
 
 test('email auth entry pages switch reliably without a loading gate or redundant method overlay', async () => {
@@ -582,11 +579,11 @@ test('result detail keeps scores and content intact while using responsive align
   assert.match(scoreLaurel, /<strong className="result-score-value">\{score\}<\/strong>/)
   assert.doesNotMatch(scoreLaurel, /\bfetch\s*\(/)
 
-  assert.match(scoreSummary, /const \[isCommentExpanded, setIsCommentExpanded\] = useState\(false\)/)
+  assert.match(scoreSummary, /const \[isCommentExpanded, setIsCommentExpanded\] = useRouteState\(userId,/)
   assert.match(scoreSummary, /comment\.scrollHeight > comment\.clientHeight \+ 1/)
   assert.match(scoreSummary, /window\.addEventListener\('resize', measureCommentOverflow\)/)
   assert.match(scoreSummary, /className=\{`result-comment-text \$\{isCommentExpanded \? 'is-expanded' : 'is-collapsed'\}`\}/)
-  assert.match(scoreSummary, /\{isCommentOverflowing && \([\s\S]*?type="button"[\s\S]*?aria-expanded=\{isCommentExpanded\}/)
+  assert.match(scoreSummary, /isCommentOverflowing \|\| isCommentExpanded[\s\S]*?type="button"[\s\S]*?aria-expanded=\{isCommentExpanded\}/)
   assert.match(scoreSummary, /aria-controls="result-overall-comment"/)
   assert.match(scoreSummary, /onClick=\{\(\) => setIsCommentExpanded\(\(value\) => !value\)\}/)
   assert.match(scoreSummary, /\{isCommentExpanded \? '收起' : '展开全文'\}/)
@@ -598,15 +595,11 @@ test('result detail keeps scores and content intact while using responsive align
   assert.match(scoreSummary, /className="criteria-detail-btn"[\s\S]*?>[\s\S]*?查看详情/)
   assert.equal((scoreSummary.match(/查看详情/g) ?? []).length, 1)
 
-  const primaryTabs = resultPage.match(/<div className="result-tabs result-primary-tabs"[\s\S]*?<\/div>\s*<article/)?.[0] ?? ''
-  assert.equal((primaryTabs.match(/role="tab"/g) ?? []).length, 4)
-  for (const label of ['原文', '批改标注', '改写版本', '高分范文']) {
-    assert.match(primaryTabs, new RegExp(`<span>${label}<\\/span>`))
+  const primaryTabs = resultPage.match(/<TabList id=\{reportTabsId\}[\s\S]*?\/\>/)?.[0] ?? ''
+  for (const [tab, label] of [['original', '原文'], ['corrected', '批改标注'], ['revised', '改写版本'], ['model', '高分范文']]) {
+    assert.ok(primaryTabs.includes(`{ value: '${tab}', label: '${label}' }`))
   }
-  assert.match(primaryTabs, /<MaterialIcon name="auto_awesome" size=\{16\} \/>/)
-  for (const tab of ['original', 'corrected', 'revised', 'model']) {
-    assert.match(primaryTabs, new RegExp(`onClick=\\{\\(\\) => setTab\\('${tab}'\\)\\}`))
-  }
+  assert.match(primaryTabs, /onChange=\{setTab\}/)
 
   assert.match(resultPage, /href=\{`\/write\/\$\{record\.taskType\}\?record=\$\{record\.id\}`\}[^>]*>[\s\S]*?根据反馈重写\s*<\/a>/)
   assert.doesNotMatch(resultPage, /\/api\/writing-records\/[^\n]+\/rewrite/)

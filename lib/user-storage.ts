@@ -47,24 +47,29 @@ const EphemeralLocalPrefixes = [
   'ielts-writing-editor-split-',
   'ielts-writing-history-filters-v1',
   'ielts-writing-analytics-range',
-  'ielts-writing-result-tab-'
+  'ielts-writing-result-tab-',
+  'ielts-writing-study-plan-active-'
 ]
 
 const EphemeralSessionPrefixes = [
   'ielts-writing-question-cache:',
   'ielts-writing-analytics-cache',
   'ielts-writing-prompt-selection-v1',
-  'ielts-writing-scroll:'
+  'ielts-writing-scroll:',
+  'ielts-writing-route-state-v1:'
 ]
 
 function removeMatchingUserKeys(storage: Storage, userId: string, prefixes: string[]) {
   Object.keys(storage)
-    .filter((key) => belongsToUserStorageKey(key, userId) && prefixes.some((prefix) => key.startsWith(prefix)))
+    .filter((key) => {
+      const currentKey = key.replace(/^aerowrite/, CurrentStoragePrefix)
+      return belongsToUserStorageKey(key, userId) && prefixes.some((prefix) => currentKey.startsWith(prefix))
+    })
     .forEach((key) => removeStorageValue(storage, key))
 }
 
 export function clearUserEphemeralBrowserState(userId: string) {
   if (typeof window === 'undefined') return
-  removeMatchingUserKeys(window.localStorage, userId, EphemeralLocalPrefixes)
-  removeMatchingUserKeys(window.sessionStorage, userId, EphemeralSessionPrefixes)
+  try { removeMatchingUserKeys(window.localStorage, userId, EphemeralLocalPrefixes) } catch {}
+  try { removeMatchingUserKeys(window.sessionStorage, userId, EphemeralSessionPrefixes) } catch {}
 }

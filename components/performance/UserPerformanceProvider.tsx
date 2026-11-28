@@ -7,7 +7,7 @@ import { clearUserRouteMemoryCaches } from '@/lib/user-route-cache'
 
 export function UserPerformanceProvider({ children }: { children: ReactNode }) {
   const { userId } = useAuth()
-  const { cache } = useSWRConfig()
+  const { mutate } = useSWRConfig()
   const prevUserIdRef = useRef(userId)
 
   useEffect(() => {
@@ -16,12 +16,10 @@ export function UserPerformanceProvider({ children }: { children: ReactNode }) {
 
     if (previousUserId) {
       clearUserRouteMemoryCaches(previousUserId)
-      for (const key of cache.keys()) {
-        if (String(key).includes(previousUserId)) cache.delete(key)
-      }
+      void mutate((key) => Array.isArray(key) && key.includes(previousUserId), undefined, { revalidate: false })
     }
     prevUserIdRef.current = userId
-  }, [cache, userId])
+  }, [mutate, userId])
 
   return children
 }

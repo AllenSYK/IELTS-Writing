@@ -46,7 +46,7 @@ function loadRecordListOnce(userId: string) {
   let pending = pendingRecordLists.get(userId)
   if (!pending) {
     pending = loadWritingRecordsLightweight().finally(() => {
-      pendingRecordLists.delete(userId)
+      if (pendingRecordLists.get(userId) === pending) pendingRecordLists.delete(userId)
     })
     pendingRecordLists.set(userId, pending)
   }

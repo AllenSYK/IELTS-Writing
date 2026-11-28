@@ -2,6 +2,8 @@
 
 import { memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
+import { fetchJson } from '@/lib/api/client'
 import { useParams } from 'next/navigation'
 import { AsyncButton, ConfirmDialog, useDebouncedValue, useNetworkStatus, useToast } from '@/components/interaction-system'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
@@ -65,6 +67,7 @@ import {
   fetchManagedDraft,
   initialManagedDraft,
   saveManagedDraft,
+  writeLocalManagedDraft,
   type DraftTask,
   type FullTestDraftData,
   type ManagedDraftData,
@@ -272,7 +275,7 @@ function questionFromDraftTask(task: DraftTask | undefined, taskType: MockTaskTy
 
 export default function WritePage() {
   const params = useParams()
-  const { userId } = useUserSession()
+  const { userId, status: sessionStatus } = useUserSession()
   const { pushToast } = useToast()
   const online = useNetworkStatus()
   const mode = normalizeMode(params.mode)
@@ -323,6 +326,10 @@ export default function WritePage() {
   const [elapsedTime, setElapsedTime] = useState(0)
   const [studyPlanTaskId, setStudyPlanTaskId] = useState<string | null>(null)
   const [draftId, setDraftId] = useState('')
+  const [loadedOwner, setLoadedOwner] = useState<string | null>(null)
+  const hydratedOwner = useRef<string | null>(null)
+  const draftOwner = userId ?? loadedOwner
+  const loginHref = `/login?next=${encodeURIComponent(`/write/${mode}${draftId ? `?draft=${encodeURIComponent(draftId)}` : ''}`)}`
 
   const activeQuestion = mode === 'mock' ? mockQuestions?.[activeMockTask] ?? null : singleQuestion
   const activeEssay = mode === 'mock' ? mockEssays[activeMockTask] : essay
@@ -341,15 +348,14 @@ export default function WritePage() {
   )
   const totalMockWords = mockWordCounts.task1 + mockWordCounts.task2
   const loading = submitStatus !== 'idle' && submitStatus !== 'error' && submitStatus !== 'success'
-  const timerKey = userId && draftId ? timerKeyFor(userId, mode, draftId) : ''
-  const positionKey = userId ? userScopedStorageKey(`ielts-writing-editor-position-${mode}-${activeTaskType}`, userId) : ''
-  const splitKey = userId ? userScopedStorageKey(`writingEditorSplitRatio-${mode}`, userId) : ''
-  const legacySplitKey = userId ? userScopedStorageKey(`ielts-writing-editor-split-${mode}`, userId) : ''
+  const timerKey = draftOwner && draftId ? timerKeyFor(draftOwner, mode, draftId) : ''
+  const positionKey = draftOwner ? userScopedStorageKey(`ielts-writing-editor-position-${mode}-${activeTaskType}`, draftOwner) : ''
+  const splitKey = draftOwner ? userScopedStorageKey(`writingEditorSplitRatio-${mode}`, draftOwner) : ''
+  const legacySplitKey = draftOwner ? userScopedStorageKey(`ielts-writing-editor-split-${mode}`, draftOwner) : ''
   const saveAllDrafts = useCallback(
     async (showToast = false, options?: { keepalive?: boolean; activeTask?: MockTaskType }): Promise<DraftSaveOutcome> => {
-      if (!userId || !draftId) return 'skipped'
+      if (!draftOwner || !draftId || (userId && userId !== loadedOwner)) return 'skipped'
       try {
-        setSaveStatus(online ? 'saving' : 'offline')
         let draft: ManagedDraftData
         if (mode === 'mock') {
           if (!mockQuestions) return 'skipped'
@@ -373,6 +379,12 @@ export default function WritePage() {
           } satisfies SingleDraftData
         }
 
+        if (!userId) {
+          writeLocalManagedDraft(draftOwner, draftId, draft)
+          setSaveStatus('offline')
+          return 'offline'
+        }
+        setSaveStatus(online ? 'saving' : 'offline')
         const result = await saveManagedDraft(userId, draftId, mode, draft, options)
         setSaveStatus(result.offline ? 'offline' : 'saved')
         if (showToast) {
@@ -396,7 +408,7 @@ export default function WritePage() {
         return 'failed'
       }
     },
-    [activeMockTask, draftId, essay, mockEssays, mockQuestions, mockWordCounts.task1, mockWordCounts.task2, mode, online, promptSelection, pushToast, singleQuestion, userId]
+    [activeMockTask, draftId, draftOwner, essay, loadedOwner, mockEssays, mockQuestions, mockWordCounts.task1, mockWordCounts.task2, mode, online, promptSelection, pushToast, singleQuestion, userId]
   )
   const mockTask1Id = mockQuestions?.task1?.id
   const mockTask2Id = mockQuestions?.task2?.id
@@ -415,7 +427,7 @@ export default function WritePage() {
   }, [mode, essay, mockEssays.task1, mockEssays.task2, singleQuestionId, mockTask1Id, mockTask2Id])
 
   const flushDraftSave = useCallback((options?: { keepalive?: boolean; force?: boolean }): Promise<DraftSaveOutcome> => draftSaveQueueRef.current.run(async () => {
-    if (!userId || !draftId || !hydrated) return 'skipped'
+    if (!draftOwner || !draftId || !hydrated) return 'skipped'
     const fingerprint = getDraftFingerprint()
     if (fingerprint === lastSavedFingerprintRef.current && !options?.keepalive && !options?.force
       && !(online && lastSavedOutcomeRef.current === 'offline')) {
@@ -434,7 +446,7 @@ export default function WritePage() {
       // saveAllDrafts handles its own error state
       return 'failed'
     }
-  }), [userId, draftId, hydrated, getDraftFingerprint, online, saveAllDrafts])
+  }), [draftOwner, draftId, hydrated, getDraftFingerprint, online, saveAllDrafts])
 
   const scheduleDraftSave = useCallback(() => {
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
@@ -462,10 +474,13 @@ export default function WritePage() {
   }, [evaluationStartTime, loading])
 
   useEffect(() => {
-    if (!userId) return
+    if (!userId || hydratedOwner.current === userId) return
     let cancelled = false
+    const controller = new AbortController()
 
     window.queueMicrotask(() => {
+      if (cancelled) return
+      setHydrated(false)
       void (async () => {
         const searchParams = new URLSearchParams(window.location.search)
         const requestedSelection = selectionFromSearchParams(searchParams)
@@ -693,18 +708,21 @@ export default function WritePage() {
         const initialTimeLeft = Math.max(0, Math.ceil((endAt - Date.now()) / 1000))
         timeLeftRef.current = initialTimeLeft
 
-        if (studyPlanTaskId && !cancelled) {
-          try {
-            await fetch(`/api/study-plan/tasks/${studyPlanTaskId}/start`, { method: 'POST' })
-          } catch { /* non-critical */ }
-        }
-
+        if (cancelled) return
+        hydratedOwner.current = userId
+        setLoadedOwner(userId)
         setHydrated(true)
+        if (studyPlanTaskId) {
+          void fetchJson(`/api/study-plan/tasks/${studyPlanTaskId}/start`, {
+            method: 'POST', signal: controller.signal, timeoutMs: 12000
+          }).catch(() => {})
+        }
       })()
     })
 
     return () => {
       cancelled = true
+      controller.abort()
     }
   }, [mode, pushToast, userId])
 
@@ -767,11 +785,11 @@ export default function WritePage() {
 
   // 网络恢复后自动重试未成功的保存，兑现“恢复后自动同步”的提示。
   useEffect(() => {
-    if (!online || !hydrated || showExitConfirm) return
+    if (!userId || !online || !hydrated || showExitConfirm) return
     if (saveStatus !== 'error' && saveStatus !== 'offline') return
     const retryTimer = window.setTimeout(() => void flushDraftSave({ force: true }), 5000)
     return () => window.clearTimeout(retryTimer)
-  }, [flushDraftSave, hydrated, online, saveStatus, showExitConfirm])
+  }, [flushDraftSave, hydrated, online, saveStatus, showExitConfirm, userId])
 
   useEffect(() => {
     if (!hydrated || !draftId || !activeQuestion || initialSnapshotSavedRef.current === draftId) return
@@ -1336,6 +1354,7 @@ export default function WritePage() {
   }
 
   function requestSubmit() {
+    if (!userId) return
     if (hasWordShortfall()) {
       setShowShortfallConfirm(true)
       return
@@ -1424,7 +1443,13 @@ export default function WritePage() {
       ? `当前 Task 1 为 ${mockWordCounts.task1}/150 words，Task 2 为 ${mockWordCounts.task2}/250 words。你可以继续写，也可以确认提交并接受可能影响评分的风险。`
       : `当前 ${wordCount} words，建议至少 ${wordTarget} words。你可以继续写，也可以确认提交并接受可能影响评分的风险。`
 
-  if (!userId || !hydrated || !activeQuestion) return <PageSkeleton variant="editor" />
+  if (sessionStatus === 'unauthenticated' && !loadedOwner) return (
+    <main className="ui-page" data-main-content tabIndex={-1}>
+      <p>登录后可以继续打开写作草稿。</p>
+      <Link className="ds-button" href={loginHref}>重新登录</Link>
+    </main>
+  )
+  if (!hydrated || !activeQuestion || (userId && userId !== loadedOwner)) return <PageSkeleton variant="editor" />
 
   return (
     <main className="exam-page" data-main-content tabIndex={-1}>
@@ -1619,7 +1644,8 @@ export default function WritePage() {
               <MaterialIcon name="spellcheck" size={18} />
               拼写检查：{spellcheck ? '开' : '关'}
             </button>
-            <AsyncButton
+            {!userId ? <Link className="ds-button ds-button--secondary" href={loginHref} target="_blank"
+              rel="noopener noreferrer">重新登录后提交</Link> : <AsyncButton
               className="submit-essay-button"
               icon="check_circle"
               loading={loading}
@@ -1629,7 +1655,7 @@ export default function WritePage() {
               onClick={requestSubmit}
             >
               {loading ? '正在批改…' : submitStatus === 'error' ? '重新批改' : mode === 'mock' ? '提交测试' : '提交作文'}
-            </AsyncButton>
+            </AsyncButton>}
           </div>
 
           <div className="editor-canvas">

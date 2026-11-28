@@ -31,7 +31,9 @@ test('user shell navigation uses Next links with intentional prefetching', async
   const header = await readFile(new URL('../components/layout/AppHeader.tsx', import.meta.url), 'utf8')
 
   assert.match(sidebar, /import Link from ['"]next\/link['"]/)
-  assert.ok((sidebar.match(/<Link\b/g) ?? []).length >= 5, 'expected desktop and mobile sidebar links')
+  assert.match(sidebar, /items\.map/)
+  assert.match(sidebar, /<Link\b/)
+  assert.match(sidebar, /href:\s*'\/ielts\/past-papers'/)
   assert.match(sidebar, /href:\s*'\/practice',[\s\S]*?prefetch:\s*true/)
   assert.match(sidebar, /label:\s*'帮助与反馈',[\s\S]*?prefetch:\s*false/)
   assert.match(sidebar, /prefetch=\{item\.prefetch\}/)
@@ -72,9 +74,8 @@ test('interactive buttons declare their form behavior explicitly', async () => {
 test('past-paper filters cancel superseded and unmounted requests', async () => {
   const page = await readFile(new URL('../app/ielts/past-papers/page.tsx', import.meta.url), 'utf8')
 
-  assert.match(page, /activeRequestRef\.current\?\.controller\.abort\(\)/)
-  assert.match(page, /request\.controller\.signal/)
-  assert.match(page, /request\.timedOut/)
+  assert.match(page, /activeRequestRef\.current\?\.abort\(\)/)
+  assert.match(page, /signal: request\.signal, timeoutMs: 15000/)
 })
 
 test('UserProfileProvider wraps all authenticated routes in AppRuntime', async () => {
@@ -158,7 +159,7 @@ test('study-plan SWR key includes userId', async () => {
 test('study-plan boot resolution does not depend on jobRestored', async () => {
   const page = await readFile(new URL('../app/study-plan/page.tsx', import.meta.url), 'utf8')
 
-  const bootEffect = page.match(/Boot resolution[\s\S]*?\}, \[data, error, isLoading, authStatus\]/)
+  const bootEffect = page.match(/Resolve content independently[\s\S]*?\}, \[data, error, isLoading\]/)
   assert.ok(bootEffect, 'Boot resolution effect should exist')
   assert.doesNotMatch(bootEffect[0], /jobRestored/)
 })
@@ -167,7 +168,8 @@ test('study-plan current job request has timeout', async () => {
   const page = await readFile(new URL('../app/study-plan/page.tsx', import.meta.url), 'utf8')
 
   assert.match(page, /AbortController/)
-  assert.match(page, /setTimeout.*controller\.abort.*3000/)
+  assert.match(page, /signal: controller\.signal, timeoutMs: 3000/)
+  assert.match(page, /controller\.abort\(\)/)
 })
 
 test('study-plan uses useAuth instead of useUserSession', async () => {

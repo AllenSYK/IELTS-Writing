@@ -37,3 +37,17 @@ AUDIT_PUBLIC_SMOKE=1 node tests/audit/browser-baseline.mjs "$audit_dir/result" "
 ```
 
 浏览器脚本可省略第二个目录参数来做独立采样。输出含图片、浏览器结果 JSON 和本地日志。在同 Chromium、操作系统、系统字体和像素比例下比较快照。其他已有 E2E 可在同样隔离的副本分别运行。测试命令的外部服务边界见 [数据库基线](DATABASE-BASELINE.md) 和 [图表保护](TASK1-PROTECTION.md)。
+
+## 2026-11-28 · 模块 01
+
+| 检查 | 结果 |
+| --- | --- |
+| `npm run ci` | 工作树通过旧地图守卫、类型检查、ESLint 0 错误 4 条已有警告、323 项测试。纯 Git 基线的地图守卫仍有已知旧协议差异。 |
+| `npm run build` | 回环测试配置下生产构建通过，保留原生 SWC 缺失时的 WASM 降级。 |
+| `npm run test:e2e`、`npm run test:e2e:notebook` | 各自在独立临时副本通过，使用测试后端。 |
+| 官网浏览器测试 | 首页及定价公开访问，退役资料重定向，抓取、无 JS、响应式和键盘通过。 |
+| Chrome、Playwright WebKit | 组件交互、65 秒模拟闲置、401、15 秒超时及第一次重试、768px 与 390px 触屏视口检查通过。 |
+| Safari 26.5.2 | 实机本地预览输入、菜单、弹窗、抽屉、Esc、焦点回退及标签页返回后的首次点击通过。 |
+| Task 1 | 34 个源文件指纹一致，30 张输出逐字节一致。Chromium 冻结 4 秒后保留写作内容、计时和同步。 |
+
+沿用模块 00 的回环运行命令，设置 `MODULE01_BROWSER=1 AUDIT_PUBLIC_SMOKE=1` 同时运行完整浏览器验收。可用 `MODULE01_ONLY=1` 单独验证模块 01，浏览器依赖为 Chrome 和对应 Playwright 的 WebKit。 [模块证据](MODULE-01.md) [浏览器测试](../../tests/audit/module01-browser.mjs)

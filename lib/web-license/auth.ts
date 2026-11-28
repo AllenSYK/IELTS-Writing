@@ -1,4 +1,4 @@
-import type { User } from '@supabase/supabase-js'
+import type { SessionUser } from '@/lib/auth/session-user'
 import { cache } from 'react'
 import type { ApiObservation } from '@/lib/api-observability'
 import { createSupabaseServerClient, createSupabaseServiceRoleClient } from '@/lib/supabase/server'
@@ -13,12 +13,10 @@ import {
 export { assertTrustedAdminMutationRequest } from '@/lib/admin/trusted-origin'
 export type { WebProfile } from '@/lib/web-license/access'
 
-type MinimalUser = Pick<User, 'id'> & { email?: string | null; phone?: string | null }
-
 export type WebLicenseCheck =
   | {
       ok: true
-      user: MinimalUser
+      user: SessionUser
       profile: WebProfile
       activation: {
         source?: 'license' | 'stripe' | 'stripe_payment' | 'stripe_trial'
@@ -42,10 +40,10 @@ export type WebLicenseCheck =
       status: number
       code: string
       message: string
-      user?: MinimalUser
+      user?: SessionUser
     }
 
-export const getCurrentSupabaseUser = cache(async function getCurrentSupabaseUser(): Promise<MinimalUser | null> {
+export const getCurrentSupabaseUser = cache(async function getCurrentSupabaseUser(): Promise<SessionUser | null> {
   const supabase = await createSupabaseServerClient()
   const { data, error } = await supabase.auth.getClaims()
   if (error || !data?.claims?.sub) return null
@@ -100,12 +98,12 @@ export async function requireActiveWebLicense(observation?: ApiObservation): Pro
   return webLicenseCheckFromSnapshot(user, snapshot)
 }
 
-export const checkActiveWebLicenseForUser = cache(async function checkActiveWebLicenseForUser(user: MinimalUser): Promise<WebLicenseCheck> {
+export const checkActiveWebLicenseForUser = cache(async function checkActiveWebLicenseForUser(user: SessionUser): Promise<WebLicenseCheck> {
   return webLicenseCheckFromSnapshot(user, await getWebLicenseAccessSnapshot(user.id))
 })
 
 function webLicenseCheckFromSnapshot(
-  user: MinimalUser,
+  user: SessionUser,
   snapshot: WebLicenseAccessSnapshot
 ): WebLicenseCheck {
   if (!isActiveWebLicenseSnapshot(snapshot)) {

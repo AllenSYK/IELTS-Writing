@@ -1,3 +1,4 @@
+import { fetchJson } from '@/lib/api/client'
 import { z } from 'zod'
 import { prepareTask1ChartSpec, type Task1ChartKind } from '@/lib/task1-chart-schema'
 import { readStorageValue, userScopedStorageKey } from '@/lib/user-storage'
@@ -552,17 +553,9 @@ function canUseAccountApi() {
 }
 
 async function requestAccountApi<T>(url: string, init?: RequestInit) {
-  const response = await fetch(url, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...init?.headers
-    },
-    cache: 'no-store'
-  })
-  const data = await response.json().catch(() => ({})) as T & { message?: string }
-  if (!response.ok) throw new Error(data.message || '账号数据请求失败')
-  return data
+  const headers = new Headers(init?.headers)
+  if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+  return fetchJson<T>(url, { ...init, headers })
 }
 
 export type WritingRecordListItem = {

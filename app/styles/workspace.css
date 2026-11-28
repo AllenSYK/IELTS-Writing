@@ -1,0 +1,215 @@
+.app-shell {
+  height: 100dvh;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: clamp(216px, 19vw, 260px) minmax(0, 1fr);
+  background: var(--ds-canvas);
+}
+
+.app-shell[data-sidebar-expanded="false"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.app-shell[data-sidebar-expanded="false"] > .sidebar {
+  display: none;
+}
+
+.sidebar {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-4);
+  border-inline-end: 1px solid var(--ds-border);
+  background: var(--ds-sidebar);
+  color: var(--ds-ink);
+  font-family: var(--font-ui);
+  animation: ds-drawer-enter var(--motion-slide) var(--motion-curve) both;
+}
+
+.sidebar-logo {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-icon);
+}
+
+.sidebar-logo .brand-logo-name { color: var(--ds-ink); }
+
+.sidebar-nav,
+.sidebar-bottom nav {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.sidebar-link {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-button);
+  color: var(--ds-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: background-color var(--motion-hover) ease, transform var(--motion-hover) var(--motion-curve);
+}
+
+.sidebar-link svg { flex: none; }
+
+.sidebar-link:hover {
+  background: var(--ds-hover);
+  color: var(--ds-ink);
+}
+
+.sidebar-link[aria-current="page"] {
+  background: var(--ds-selected);
+  color: var(--ds-ink);
+  font-weight: 650;
+}
+
+.sidebar-link:active {
+  transform: scale(0.985);
+  transition-duration: var(--motion-press);
+}
+
+.sidebar-bottom {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--ds-border);
+}
+
+.sidebar-usage {
+  font-size: 0.8125rem;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  min-height: 64px;
+  flex: 0 0 auto;
+  padding: var(--space-2) var(--container-padding);
+  border-bottom: 1px solid var(--ds-border);
+  background: var(--ds-canvas);
+  color: var(--ds-ink);
+  font-family: var(--font-ui);
+}
+
+.app-header-inner,
+.app-header-leading,
+.app-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.app-header-inner {
+  justify-content: space-between;
+  width: 100%;
+}
+
+.app-header-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+
+.app-content:not(.is-member-center, [data-report-content]) {
+  padding-inline: var(--container-padding);
+}
+
+.support-legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-block: var(--space-6);
+}
+
+.support-legal-links a {
+  color: var(--ds-action);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.admin-workspace {
+  background: var(--ds-canvas);
+}
+
+.admin-workspace :is(.admin-sidebar, .admin-topbar) {
+  color: var(--ds-ink);
+  background: var(--ds-sidebar);
+  border-color: var(--ds-border);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.admin-workspace .admin-sidebar-item.is-active {
+  background: var(--ds-selected);
+  color: var(--ds-ink);
+}
+
+@media (max-width: 820px) {
+  .app-shell,
+  .app-shell[data-sidebar-expanded="false"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-shell > .sidebar { display: none; }
+  .app-header { padding-inline: var(--space-4); }
+}
+
+:is(.app-shell:not([data-workspace="report"]), .admin-workspace, .standalone-document) :is(.ui-glass, .admin-panel, .settings-section, .legal-card),
+.app-shell .membership-page :is(.membership-status-card, .membership-trial-section, .membership-purchase, .membership-billing-records, .membership-details-grid > *) {
+  background: var(--ds-surface);
+  border-color: var(--ds-border);
+  border-radius: var(--radius-surface);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.standalone-document { background: var(--ds-canvas); }
+
+.standalone-document :is(.page-section-header p, .legal-card .legal-section p) {
+  color: var(--ds-muted);
+}
+
+.app-shell :is(.result-score-value, .result-title, .original-essay-text, .annotation-prose, .membership-plan-price strong) {
+  font-family: var(--font-editorial);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell .result-score-value { color: var(--ds-action); }
+
+:is(.app-shell, .standalone-document, .admin-workspace, .ds-dialog) :is(.ui-primary-button, .primary-button):not(:disabled) {
+  background: var(--ds-action);
+  border-color: transparent;
+  color: var(--ds-on-action);
+}
+
+:is(.app-shell, .standalone-document, .admin-workspace, .ds-dialog) :is(.ui-primary-button, .primary-button):not(:disabled):hover {
+  background: var(--ds-action-hover);
+}
+
+:is(.app-shell, .standalone-document, .admin-workspace, .ds-dialog) :is(.ui-secondary-button, .glass-button) {
+  background: var(--ds-surface);
+  border-color: var(--ds-border);
+  color: var(--ds-ink);
+}
+
+:is(.app-shell, .standalone-document, .admin-workspace, .ds-dialog) :is(.ui-secondary-button, .glass-button):not(:disabled):hover {
+  background: var(--ds-hover);
+  border-color: var(--ds-control-border);
+}
+
+.study-calendar-today { margin-inline-start: auto; }
+
+.sidebar-usage small {
+  margin-inline-start: var(--space-1);
+  color: var(--ds-muted);
+}

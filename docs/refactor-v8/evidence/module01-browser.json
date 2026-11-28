@@ -1,0 +1,65 @@
+{
+  "date": "2026-11-28",
+  "browsers": {
+    "Chrome": {
+      "preview": true,
+      "desktop": true,
+      "tabletAndMobileTouch": true,
+      "timeoutAndFirstRetry": true,
+      "simulatedIdleMs": 65000,
+      "backgroundAuthLookups": 1,
+      "editorPreserved": true,
+      "expiredSessionDraftPreserved": true,
+      "routeScrollAndFilters": true
+    },
+    "WebKit": {
+      "preview": true,
+      "desktop": true,
+      "tabletAndMobileTouch": true,
+      "timeoutAndFirstRetry": true,
+      "simulatedIdleMs": 65000,
+      "backgroundAuthLookups": 1,
+      "editorPreserved": true,
+      "expiredSessionDraftPreserved": true,
+      "routeScrollAndFilters": true
+    }
+  },
+  "safari": {
+    "version": "26.5.2",
+    "manual": [
+      "input",
+      "menu",
+      "dialog",
+      "drawer",
+      "Escape",
+      "focus restore",
+      "background-tab first click"
+    ]
+  },
+  "stalledBodyBefore": {
+    "headersStatus": 200,
+    "configuredTimeoutMs": 15000,
+    "stillLoadingAtMs": 17000
+  },
+  "chromiumFreeze": {
+    "editMs": 59,
+    "freezeMs": 4000,
+    "resumeMs": 28,
+    "textPreserved": true,
+    "timerBefore": "20:00",
+    "timerAfter": "19:55",
+    "draftWritesBefore": 0,
+    "draftWritesAfter": 1
+  },
+  "task1": {
+    "protectedSourceCount": 34,
+    "protectedCSSFingerprintCount": 129,
+    "screenshots": 30,
+    "pixelDifferences": 0
+  },
+  "fixtureConsoleNotes": [
+    "error: Connecting to 'http://127.0.0.1:47330/auth/v1/user' violates the following Content Security Policy directive: \"connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.stripe.com https://*.link.com\". The action has been blocked.",
+    "error: Fetch API cannot load http://127.0.0.1:47330/auth/v1/user. Refused to connect because it violates the document's Content Security Policy.",
+    "error: TypeError: Failed to fetch"
+  ]
+}

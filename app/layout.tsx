@@ -7,17 +7,24 @@ import { BRAND_DESCRIPTION, BRAND_ICON_ALT, BRAND_NAME, BRAND_OG_IMAGE, BRAND_SH
 import { getCurrentSupabaseUser } from '@/lib/web-license/auth'
 import './globals.css'
 import './styles/web-audit-refactor.css'
+import './styles/design-tokens.css'
+import './styles/theme.css'
+import './styles/design-components.css'
+import './styles/workspace.css'
 
 const SERVER_SESSION_TIMEOUT_MS = 3000
 
 async function loadInitialSessionUser() {
+  let timer: ReturnType<typeof setTimeout> | undefined
   try {
     return await Promise.race([
       getCurrentSupabaseUser(),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), SERVER_SESSION_TIMEOUT_MS))
+      new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), SERVER_SESSION_TIMEOUT_MS) })
     ])
   } catch {
     return null
+  } finally {
+    clearTimeout(timer)
   }
 }
 

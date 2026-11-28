@@ -10,13 +10,15 @@ import {
   useState,
   type ReactNode
 } from 'react'
+import { isAuthSessionMissingError } from '@supabase/supabase-js'
+import type { SessionUser } from '@/lib/auth/session-user'
+import { SessionVerificationRequested } from '@/lib/api/client'
+import { subscribeToBrowserRecovery } from '@/lib/browser-recovery'
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser'
 import { clearUserEphemeralBrowserState } from '@/lib/user-storage'
 import { accountDisplayName } from '@/lib/phone-auth'
 
 type UserSessionStatus = 'loading' | 'authenticated' | 'unauthenticated'
-
-type SessionUser = { id: string; email?: string | null; phone?: string | null }
 
 type AuthContextValue = {
   userId: string | null
@@ -66,10 +68,12 @@ export function UserSessionProvider({ children, initialUser = null }: UserSessio
       return null
     }
   }, [])
-  const initialUserRef = useRef(initialUser)
   const currentUserIdRef = useRef<string | null>(initialUser?.id ?? null)
   const currentStatusRef = useRef<UserSessionStatus>(initialUser ? 'authenticated' : 'loading')
-  const initAttemptRef = useRef(0)
+  const lastKnownUserId = useRef(initialUser?.id ?? null)
+  const generation = useRef(0)
+  const activeLookup = useRef<Promise<string | null> | null>(null)
+  const lastLookup = useRef(0)
   const [userId, setUserId] = useState<string | null>(initialUser?.id ?? null)
   const [accountLabel, setAccountLabel] = useState<string | null>(
     initialUser ? accountDisplayName(initialUser) : null
@@ -79,104 +83,82 @@ export function UserSessionProvider({ children, initialUser = null }: UserSessio
   const applyUser = useCallback((user: SessionUser | null) => {
     const nextUserId = user?.id ?? null
     const nextStatus: UserSessionStatus = nextUserId ? 'authenticated' : 'unauthenticated'
+    if (nextUserId) lastKnownUserId.current = nextUserId
+    setAccountLabel(user ? accountDisplayName(user) : null)
     if (currentUserIdRef.current === nextUserId && currentStatusRef.current === nextStatus) return
     currentUserIdRef.current = nextUserId
     currentStatusRef.current = nextStatus
     setUserId(nextUserId)
-    setAccountLabel(user ? accountDisplayName(user) : null)
     setStatus(nextStatus)
   }, [])
 
-  const refreshUser = useCallback(async () => {
+  const refreshUser = useCallback(() => {
     if (!supabase) {
-      if (!initialUserRef.current) applyUser(null)
-      return currentUserIdRef.current
+      if (currentStatusRef.current === 'loading') applyUser(null)
+      return Promise.resolve(currentUserIdRef.current)
     }
-    try {
-      const { data, error } = await withTimeout(
-        supabase.auth.getUser(),
-        AUTH_LOOKUP_TIMEOUT_MS,
-        'auth:getUser'
-      )
-      if (error) throw error
-      applyUser(data.user ?? null)
-      return data.user?.id ?? null
-    } catch {
-      // 拉取失败时保留已有身份，避免误判为未登录。
-      return currentUserIdRef.current
-    }
+    if (activeLookup.current) return activeLookup.current
+    const currentGeneration = generation.current
+    lastLookup.current = Date.now()
+    const lookup = withTimeout(supabase.auth.getUser(), AUTH_LOOKUP_TIMEOUT_MS, 'auth:getUser')
+      .then(({ data, error }) => {
+        if (currentGeneration !== generation.current) return
+        if (!error || isAuthSessionMissingError(error) || error.status === 401) {
+          applyUser(data.user ?? null)
+        } else if (currentStatusRef.current === 'loading') {
+          applyUser(null)
+        }
+      })
+      .catch(() => {
+        if (currentGeneration === generation.current && currentStatusRef.current === 'loading') applyUser(null)
+      })
+      .finally(() => {
+        if (activeLookup.current === lookup) activeLookup.current = null
+      })
+      .then(() => currentUserIdRef.current)
+    activeLookup.current = lookup
+    return lookup
   }, [applyUser, supabase])
 
   const prepareForLogout = useCallback(() => {
-    const activeUserId = currentUserIdRef.current
+    generation.current += 1
+    activeLookup.current = null
+    const activeUserId = lastKnownUserId.current
+    lastKnownUserId.current = null
     if (activeUserId) clearUserEphemeralBrowserState(activeUserId)
-    initialUserRef.current = null
-    currentUserIdRef.current = null
-    currentStatusRef.current = 'unauthenticated'
-    setUserId(null)
-    setAccountLabel(null)
-    setStatus('unauthenticated')
-  }, [])
+    applyUser(null)
+  }, [applyUser])
 
-  const retryAuth = useCallback(() => {
-    if (!supabase) {
-      applyUser(initialUserRef.current ?? null)
-      return
-    }
-    if (currentStatusRef.current === 'loading') {
-      initAttemptRef.current += 1
-    }
-    void refreshUser()
-  }, [applyUser, refreshUser, supabase])
+  const retryAuth = useCallback(() => { void refreshUser() }, [refreshUser])
 
   useEffect(() => {
-    if (!supabase) {
-      applyUser(initialUserRef.current ?? null)
-      return
-    }
-    // StrictMode 下首次 effect 会被清理：不在此处写入“已初始化”标记，
-    // 否则清理后不会再发起查询，状态会永远停在 loading。
-    const attempt = ++initAttemptRef.current
-    let cancelled = false
-
-    void (async () => {
-      try {
-        const { data, error } = await withTimeout(
-          supabase.auth.getUser(),
-          AUTH_LOOKUP_TIMEOUT_MS,
-          'auth:getUser'
-        )
-        if (cancelled || attempt !== initAttemptRef.current) return
-        if (error) throw error
-        applyUser(data.user ?? null)
-      } catch {
-        if (cancelled || attempt !== initAttemptRef.current) return
-        if (initialUserRef.current) {
-          // 服务端已确认身份：保留该结果，不因客户端查询失败而掉线。
-          return
-        }
-        applyUser(null)
-      }
-    })()
-
-    return () => {
-      cancelled = true
-    }
-  }, [applyUser, supabase])
-
-  useEffect(() => {
-    if (!supabase) return
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+    const subscription = supabase?.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
-        prepareForLogout()
-        return
-      }
-      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+        // Auth may revoke an expired session. Preserve scoped local drafts until explicit logout.
+        generation.current += 1
+        activeLookup.current = null
+        applyUser(null)
+      } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+        generation.current += 1
+        activeLookup.current = null
         applyUser(session?.user ?? null)
       }
-    })
-    return () => data.subscription.unsubscribe()
-  }, [applyUser, prepareForLogout, supabase])
+    }).data.subscription
+    void refreshUser()
+
+    const verifySession = () => {
+      if (Date.now() - lastLookup.current >= 5000) void refreshUser()
+    }
+    const releaseRecovery = subscribeToBrowserRecovery(verifySession)
+    window.addEventListener(SessionVerificationRequested, verifySession)
+    return () => {
+      generation.current += 1
+      activeLookup.current = null
+      subscription?.unsubscribe()
+      releaseRecovery()
+      window.removeEventListener(SessionVerificationRequested, verifySession)
+    }
+  }, [applyUser, refreshUser, supabase])
 
   const authValue = useMemo(
     () => ({ userId, status }),

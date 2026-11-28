@@ -1,7 +1,8 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { SWRConfig } from 'swr'
+import { useAuth } from '@/components/auth/UserSessionProvider'
 
 /**
  * 管理端 SWR 缓存策略
@@ -15,27 +16,18 @@ import { SWRConfig } from 'swr'
  * 写操作后使用精准 mutate()，不全局刷新
  */
 export function AdminDataProvider({ children }: { children: ReactNode }) {
+  const { userId, status } = useAuth()
+  return status === 'authenticated' ? <AdminScopedCache key={userId}>{children}</AdminScopedCache> : null
+}
+
+function AdminScopedCache({ children }: { children: ReactNode }) {
+  const [cache] = useState(() => new Map())
   return (
-    <SWRConfig
-      value={{
-        // 默认去重间隔 5 秒，列表数据较短
-        dedupingInterval: 5_000,
-        // 保留旧数据避免闪烁
-        keepPreviousData: true,
-        // 聚焦时不自动刷新，由各组件按需控制
-        revalidateOnFocus: false,
-        // 网络恢复时刷新
-        revalidateOnReconnect: true,
-        // 不自动重试，避免重复请求
-        shouldRetryOnError: false,
-        // 错误重试次数
-        errorRetryCount: 0,
-        // 自定义 fetcher 错误处理
-        onError: (error) => {
-          console.error('[AdminSWR]', error.message)
-        }
-      }}
-    >
+    <SWRConfig value={{
+      provider: () => cache,
+      keepPreviousData: true,
+      onError: (error) => console.error('[AdminSWR]', error.message)
+    }}>
       {children}
     </SWRConfig>
   )

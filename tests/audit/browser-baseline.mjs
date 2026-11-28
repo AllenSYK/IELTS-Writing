@@ -17,6 +17,7 @@ assert.ok(!(await readdir('.')).some((file) => file === '.env' || (file.startsWi
   'Run in an isolated copy built with the loopback fixture configuration.')
 
 const fixtures = JSON.parse(await readFile(new URL('./task1-fixtures.json', import.meta.url), 'utf8'))
+const module01 = process.env.MODULE01_BROWSER === '1' || process.env.MODULE01_ONLY === '1'
 const questions = new Map(fixtures.map(({ question }) => [question.id, question]))
 const actor = { id: '8fb7738d-2286-4435-8fb7-7a679c8ed228', email: 'audit@example.invalid', role: 'authenticated', aud: 'authenticated' }
 const recordId = 'd004f33c-a7bb-4863-95b9-321b31421dc8'
@@ -56,6 +57,11 @@ const fixture = createServer(async (request, response) => {
     response.end(request.method === 'HEAD' ? undefined : JSON.stringify(value))
   }
   const row = (value) => send(single ? value : value ? [value] : [])
+  if (module01 && url.pathname === '/stalled-body') {
+    response.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' })
+    response.write('{"success":true,"items":[')
+    return
+  }
   if (request.method === 'OPTIONS') return send(null, 204)
   if (url.pathname === '/auth/v1/user') {
     return request.headers.authorization === 'Bearer ' + token ? send(actor) : send({}, 401)
@@ -96,7 +102,8 @@ await once(fixture, 'listening')
 const app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '47331'], {
   // Use a build made with the same local URL. Run from a sandbox copy without .env files.
   env: { PATH: process.env.PATH, NEXT_TELEMETRY_DISABLED: '1', NEXT_PUBLIC_SUPABASE_URL: dbOrigin,
-    NEXT_PUBLIC_SUPABASE_ANON_KEY: 'local-fixture-anon', SUPABASE_SERVICE_ROLE_KEY: 'local-fixture-service' },
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: 'local-fixture-anon', SUPABASE_SERVICE_ROLE_KEY: 'local-fixture-service',
+    IELTS_DESIGN_PREVIEW: module01 ? '1' : '' },
   stdio: ['ignore', 'pipe', 'pipe']
 })
 let serverLog = ''
@@ -148,6 +155,10 @@ try {
     assert.ok(app.exitCode === null && attempt < 49, 'Local production build did not start')
     await new Promise((resolve) => setTimeout(resolve, 200))
   }
+  if (process.env.MODULE01_ONLY === '1') {
+    const { verifyModule01 } = await import('./module01-browser.mjs')
+    report.module01 = await verifyModule01({ appOrigin, dbOrigin, output, cookie, writer })
+  } else {
   if (process.env.AUDIT_PUBLIC_SMOKE === '1') {
     const publicTest = spawn(process.execPath, ['tests/e2e/public-site.mjs'], {
       env: { ...process.env, PUBLIC_SITE_TEST_URL: appOrigin }, stdio: 'inherit'
@@ -286,6 +297,11 @@ try {
     draftWritesBefore: writesBeforeFreeze, draftWritesAfter: draftWrites.length }
   await context.close()
   assert.deepEqual(report.differences, [], 'Visual baseline differences')
+  if (process.env.MODULE01_BROWSER === '1') {
+    const { verifyModule01 } = await import('./module01-browser.mjs')
+    report.module01 = await verifyModule01({ appOrigin, dbOrigin, output, cookie, writer })
+  }
+  }
 } finally {
   await mkdir(output, { recursive: true })
   report.errors = [...new Set(report.errors)]

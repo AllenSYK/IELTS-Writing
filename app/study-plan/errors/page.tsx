@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import useSWR from 'swr'
+import { fetchJson } from '@/lib/api/client'
+import { useRouteState } from '@/lib/use-route-state'
 import { GlassPanel, MaterialIcon } from '@/components/app-ui'
 import { useToast } from '@/components/interaction-system'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
@@ -52,26 +54,22 @@ type OccurrencesData = {
   total: number
 }
 
-const fetcher = async (key: string | readonly [string, string]) => {
-  const url = typeof key === 'string' ? key : key[0]
-  const r = await fetch(url)
-  if (!r.ok) throw new Error(`请求失败 (${r.status})`)
-  return r.json()
-}
+const fetcher = <T,>(key: string | readonly [string, string]) => fetchJson<T>(typeof key === 'string' ? key : key[0])
 
 export default function ErrorNotebookPage() {
   const { userId } = useUserSession()
   const { pushToast } = useToast()
-  const [category, setCategory] = useState<string>('')
-  const [status, setStatus] = useState<string>('')
-  const [sort, setSort] = useState<string>('recent')
-  const [page, setPage] = useState(1)
-  const [selectedPattern, setSelectedPattern] = useState<ErrorPattern | null>(null)
   const [reviewingPattern, setReviewingPattern] = useState<ErrorPattern | null>(null)
   const [backfilling, setBackfilling] = useState(false)
   const [backfillProgress, setBackfillProgress] = useState<BackfillResult | null>(null)
   const [recordFilter, setRecordFilter] = useState<string | null>(null)
   const [recordFilterReady, setRecordFilterReady] = useState(false)
+  const route = `/study-plan/errors/${recordFilter ?? ''}`
+  const [category, setCategory] = useRouteState(userId, route, 'category', '')
+  const [status, setStatus] = useRouteState(userId, route, 'status', '')
+  const [sort, setSort] = useRouteState(userId, route, 'sort', 'recent')
+  const [page, setPage] = useRouteState(userId, route, 'page', 1)
+  const [selectedId, setSelectedId] = useRouteState<string | null>(userId, route, 'open-record', null)
 
   useEffect(() => {
     window.queueMicrotask(() => {
@@ -86,7 +84,6 @@ export default function ErrorNotebookPage() {
     const url = new URL(window.location.href)
     url.searchParams.delete('record')
     window.history.replaceState(window.history.state, '', url)
-    setPage(1)
   }, [])
 
   const params = new URLSearchParams()
@@ -152,6 +149,7 @@ export default function ErrorNotebookPage() {
   }
 
   const patterns = data?.patterns ?? []
+  const selectedPattern = patterns.find((pattern) => pattern.id === selectedId)
   const stats = data?.stats ?? { total: 0, active: 0, improving: 0, mastered: 0 }
   const hasPatterns = patterns.length > 0
   const hasRecords = (backfillStatus?.totalRecords ?? 0) > 0
@@ -272,7 +270,7 @@ export default function ErrorNotebookPage() {
               <ErrorPatternCard
                 key={pattern.id}
                 pattern={pattern}
-                onView={() => setSelectedPattern(pattern)}
+                onView={() => setSelectedId(pattern.id)}
                 onReview={() => setReviewingPattern(pattern)}
               />
             ))}
@@ -307,9 +305,9 @@ export default function ErrorNotebookPage() {
           <ErrorDetailDialog
             pattern={selectedPattern}
             userId={userId}
-            onClose={() => setSelectedPattern(null)}
+            onClose={() => setSelectedId(null)}
             onReview={() => {
-              setSelectedPattern(null)
+              setSelectedId(null)
               setReviewingPattern(selectedPattern)
             }}
           />

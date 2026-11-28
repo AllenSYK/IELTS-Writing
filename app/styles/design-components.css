@@ -1,0 +1,475 @@
+.ds-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-button);
+  background: var(--ds-action);
+  color: var(--ds-on-action);
+  font: 600 0.875rem/1.35 var(--font-ui);
+  touch-action: manipulation;
+  transition: background-color var(--motion-hover) ease, color var(--motion-hover) ease, transform var(--motion-hover) var(--motion-curve);
+}
+
+.ds-button:not(:disabled):hover {
+  background-color: var(--ds-action-hover);
+}
+
+.ds-button:not(:disabled):active {
+  transform: scale(0.98);
+  transition-duration: var(--motion-press);
+}
+
+.ds-button--secondary {
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  border-color: var(--ds-control-border);
+}
+
+.ds-button--quiet {
+  background: transparent;
+  color: var(--ds-ink);
+}
+
+:is(.ds-button--quiet, .ds-button--secondary):not(:disabled):hover {
+  background-color: var(--ds-hover);
+}
+
+.ds-button--danger,
+.ds-button--danger:not(:disabled):hover {
+  background: var(--ds-danger);
+  color: var(--ds-surface);
+}
+
+.ds-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.63;
+}
+
+.ds-icon-button {
+  padding: 0;
+  flex: none;
+  width: 44px;
+  border-radius: var(--radius-icon);
+}
+
+:is(.ds-button, .ds-field, .ds-check input, .ds-switch input, .sidebar-link):focus-visible,
+.ds-segments label:has(input:focus-visible) {
+  outline: 2px solid var(--ds-focus);
+  outline-offset: 2px;
+}
+
+.ds-spinner {
+  animation: ds-spin 800ms linear infinite;
+}
+
+@keyframes ds-spin {
+  to { transform: rotate(1turn); }
+}
+
+.ds-field {
+  min-height: 44px;
+  min-width: 0;
+  border: 1px solid var(--ds-control-border);
+  border-radius: var(--radius-field);
+  padding: var(--space-2) var(--space-3);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  font-family: var(--font-ui);
+}
+
+textarea.ds-field {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.ds-field[aria-invalid="true"] {
+  border-color: var(--ds-danger);
+  outline-color: var(--ds-danger);
+}
+
+.ds-check,
+.ds-switch {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ds-check input,
+.ds-progress {
+  accent-color: var(--ds-action);
+}
+
+.ds-switch input {
+  appearance: none;
+  width: 36px;
+  height: 20px;
+  margin: 0;
+  padding: 2px;
+  border: 1px solid var(--ds-control-border);
+  border-radius: 20px;
+  background: var(--ds-hover);
+  color: var(--ds-control-border);
+}
+
+.ds-switch input::before {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: currentColor;
+  transition: transform var(--motion-slide) var(--motion-curve);
+}
+
+.ds-switch input:checked {
+  background: var(--ds-action);
+  color: var(--ds-on-action);
+  border-color: var(--ds-action);
+}
+
+.ds-switch input:checked::before {
+  transform: translateX(16px);
+}
+
+.ds-switch input:disabled,
+.ds-check input:disabled {
+  opacity: 0.55;
+}
+
+.ds-segments {
+  min-width: 0;
+  padding: var(--space-1);
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-field);
+  background: var(--ds-hover);
+}
+
+.ds-segments-track {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+}
+
+.ds-segments-selection {
+  pointer-events: none;
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: -1;
+  border-radius: var(--radius-icon);
+  background: var(--ds-surface);
+  transition: transform var(--motion-slide) var(--motion-curve);
+}
+
+.ds-segments label {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 36px;
+  display: grid;
+  place-items: center;
+  padding-inline: var(--space-2);
+  text-align: center;
+  border-radius: var(--radius-icon);
+  cursor: pointer;
+}
+
+.ds-segments input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.ds-segments label:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.56;
+}
+
+.ds-segments input:checked + span {
+  font-weight: 650;
+}
+
+dialog.ds-dialog {
+  --on-surface: var(--ds-ink);
+  --on-surface-variant: var(--ds-muted);
+  --outline: var(--ds-control-border);
+  border-color: var(--ds-border);
+  border-radius: var(--radius-overlay);
+  color: var(--ds-ink);
+  background: var(--ds-surface);
+  box-shadow: var(--ds-shadow);
+  font-family: var(--font-ui);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  animation: ds-dialog-enter var(--motion-overlay) var(--motion-curve) both;
+}
+
+dialog.ds-dialog::backdrop {
+  background: var(--ds-backdrop);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  animation: ds-fade-in var(--motion-overlay) ease both;
+}
+
+.ds-dialog .centered-dialog-body {
+  overscroll-behavior: contain;
+}
+
+dialog.ds-confirm {
+  width: min(480px, calc(100vw - var(--space-8)));
+}
+
+@keyframes ds-fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes ds-dialog-enter {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+dialog.ds-drawer {
+  inset: 0 auto 0 0;
+  margin: 0;
+  translate: none;
+  height: 100dvh;
+  max-height: none;
+  width: min(86vw, 320px);
+  max-width: none;
+  padding: var(--space-4);
+  padding-block-start: max(var(--space-4), env(safe-area-inset-top));
+  padding-block-end: max(var(--space-4), env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 0;
+  background: var(--ds-sidebar);
+  animation: ds-drawer-enter var(--motion-slide) var(--motion-curve) both;
+}
+
+dialog.ds-drawer .centered-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+@keyframes ds-drawer-enter {
+  from { opacity: 0; transform: translateX(-24px); }
+}
+
+.ds-popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: max-content;
+  max-width: calc(100% - var(--space-4));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-2);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--radius-overlay);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  color-scheme: var(--ds-scheme);
+  box-shadow: var(--ds-shadow);
+  z-index: 70;
+}
+
+.ds-popover[data-open="true"] {
+  animation: ds-dialog-enter var(--motion-hover) var(--motion-curve) both;
+}
+
+.ds-popover [role="menuitem"] {
+  display: flex;
+  justify-content: start;
+  width: 100%;
+  text-align: start;
+}
+
+.ds-tooltip {
+  position: relative;
+  display: inline-flex;
+}
+
+.ds-tooltip > [role="tooltip"] {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + var(--space-1));
+  inset-inline-start: 0;
+  width: max-content;
+  max-width: 180px;
+  padding: var(--space-2);
+  border-radius: var(--radius-icon);
+  background: var(--ds-ink);
+  color: var(--ds-surface);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-hover) ease;
+}
+
+.ds-tooltip[data-dismissed="false"]:is(:hover, :has(:focus-visible)) > [role="tooltip"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.ds-tooltip > [role="tooltip"]::before {
+  position: absolute;
+  inset: calc(-1 * var(--space-1)) 0 100%;
+  content: "";
+}
+
+.ds-skeleton {
+  display: block;
+  min-height: 1em;
+  border-radius: var(--radius-icon);
+  background: var(--ds-selected);
+}
+
+.ds-progress {
+  width: 100%;
+}
+
+.ds-usage {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  flex: none;
+  font: 600 0.75rem/1 var(--font-editorial);
+}
+
+.ds-usage svg,
+.ds-usage-label {
+  grid-area: 1 / 1;
+}
+
+.ds-usage svg {
+  width: 100%;
+  fill: none;
+  stroke-width: 3;
+  transform: rotate(-90deg);
+}
+
+.ds-usage-track { stroke: var(--ds-control-border); opacity: 0.65; }
+.ds-usage-value { stroke: var(--ds-action); stroke-linecap: round; }
+
+.ds-list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.ds-state {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding-block: var(--space-5);
+}
+
+.ds-state :is(h2, p) {
+  margin: 0;
+}
+
+.ds-calendar-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ds-calendar-header h2 {
+  margin-block: 0;
+  font: 600 1.125rem/1.3 var(--font-editorial);
+}
+
+@media (forced-colors: active) {
+  .ds-switch input { appearance: auto; }
+  .ds-switch input::before { display: none; }
+  .ds-segments input:checked + span { text-decoration: underline; }
+  .ds-usage circle { stroke: CanvasText; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-spinner { animation: none; }
+}
+
+:root.reduce-motion .ds-spinner { animation: none; }
+
+.ds-preview {
+  min-height: 100%;
+  padding: clamp(var(--space-4), 5vw, var(--space-12));
+  background: var(--ds-canvas);
+  color: var(--ds-ink);
+  font-family: var(--font-ui);
+}
+
+.ds-preview > h1 {
+  margin-block: 0 var(--space-8);
+  font: 600 clamp(1.75rem, 4vw, 2.5rem)/1.25 var(--font-editorial);
+}
+
+.ds-preview > section {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 52rem;
+  padding-block: var(--space-6);
+  border-top: 1px solid var(--ds-border);
+}
+
+.ds-preview h2 { margin-block: 0 var(--space-2); }
+
+.ds-preview label:has(.ds-field) {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.ds-preview-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ds-tabs {
+  position: relative;
+  display: flex;
+  width: 100%;
+  border-block-end: 1px solid var(--ds-border);
+}
+
+.ds-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radius-icon) var(--radius-icon) 0 0;
+  padding: var(--space-1);
+  background: transparent;
+  color: var(--ds-muted);
+  font: 600 0.875rem/1.35 var(--font-ui);
+  overflow-wrap: anywhere;
+}
+
+.ds-tab.is-active { color: var(--ds-ink); }
+.ds-tab:hover:enabled { background: var(--ds-hover); }
+.ds-tab:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: -3px; }
+
+.ds-tabs-indicator {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  border-block-end: 2px solid var(--ds-action);
+  transition: transform var(--motion-slide) var(--motion-curve);
+  pointer-events: none;
+}
+
+[dir="rtl"] .ds-tabs-indicator {
+  left: auto;
+  right: 0;
+  scale: -1 1;
+}

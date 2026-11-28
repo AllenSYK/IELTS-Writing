@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import Image from 'next/image'
 import { AnnotatedEssay } from '@/components/evaluation/AnnotatedEssay'
 import { AnnotationDialog } from '@/components/evaluation/AnnotationDialog'
@@ -9,6 +9,7 @@ import { ScoreSummary } from '@/components/evaluation/ScoreSummary'
 import { ConfirmDialog, useToast } from '@/components/interaction-system'
 import { PageSkeleton } from '@/components/loading/PageSkeleton'
 import { GlassPanel, MaterialIcon } from '@/components/app-ui'
+import { TabList } from '@/components/ui/TabList'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
 import { Task1Visual } from '@/components/task1/Task1Visual'
 import {
@@ -136,6 +137,7 @@ export default function ResultPage() {
   const { userId } = useUserSession()
   const [record, setRecord] = useState<WritingRecord | null>(null)
   const [loaded, setLoaded] = useState(false)
+  const reportTabsId = useId()
   const [tab, setTab] = useState<ResultTab>('corrected')
   const [annotationFilter, setAnnotationFilter] = useState<AnnotationFilter>('all')
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null)
@@ -520,23 +522,16 @@ export default function ResultPage() {
                   ) : null}
                 </div>
               ) : null}
-              <div className="result-tabs result-primary-tabs" role="tablist" aria-label="作文版本">
-                <button className={`result-tab ${tab === 'original' ? 'is-active' : ''}`} type="button" role="tab" aria-selected={tab === 'original'} onClick={() => setTab('original')}>
-                  <span>原文</span>
-                </button>
-                <button className={`result-tab ${tab === 'corrected' ? 'is-active' : ''}`} type="button" role="tab" aria-selected={tab === 'corrected'} onClick={() => setTab('corrected')}>
-                  <span>批改标注</span>
-                </button>
-                <button className={`result-tab ${tab === 'revised' ? 'is-active' : ''}`} type="button" role="tab" aria-selected={tab === 'revised'} onClick={() => setTab('revised')}>
-                  <span>改写版本</span>
-                </button>
-                <button className={`result-tab ${tab === 'model' ? 'is-active' : ''}`} type="button" role="tab" aria-selected={tab === 'model'} onClick={() => setTab('model')}>
-                  <MaterialIcon name="auto_awesome" size={16} />
-                  <span>高分范文</span>
-                </button>
-              </div>
+              <TabList id={reportTabsId} label="作文版本" className="result-primary-tabs" value={tab} onChange={setTab}
+                options={[
+                  { value: 'original', label: '原文' },
+                  { value: 'corrected', label: '批改标注' },
+                  { value: 'revised', label: '改写版本' },
+                  { value: 'model', label: '高分范文' }
+                ]} />
 
-              <article className={`essay-prose result-document-content ${tab === 'corrected' ? 'annotation-prose' : ''}`} role="tabpanel">
+              <article className={`essay-prose result-document-content ${tab === 'corrected' ? 'annotation-prose' : ''}`}
+                id={`${reportTabsId}-panel`} aria-labelledby={`${reportTabsId}-tab-${tab}`} role="tabpanel" tabIndex={0}>
                 {tab === 'original' ? (
                   <div className="original-essay-view">
                     <div className="original-essay-hint">

@@ -1,7 +1,10 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
+import { useAuth } from '@/components/auth/UserSessionProvider'
+import { useRouteState } from '@/lib/use-route-state'
 import { GlassPanel, MaterialIcon } from '@/components/app-ui'
+import { Button, Calendar } from '@/components/ui/controls'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
 import { getDateKeyInTimeZone } from '@/lib/date-utils'
 import type { StudyPlan, StudyPlanTask, StudyPlanTaskType } from '@/lib/study-plan-types'
@@ -18,16 +21,10 @@ function taskSourceLabel(task: StudyPlanTask) {
 }
 
 function getTaskColor(taskType: string, completed: boolean): string {
-  if (completed) return '#34a853'
-  switch (taskType) {
-    case 'task1': return '#7c6cf0'
-    case 'task2': return '#4a90d9'
-    case 'full_test': return '#3a6eb5'
-    case 'error_review': return '#e8913a'
-    case 'grammar_drill': case 'vocabulary_drill': return '#9c7cb0'
-    case 'review': return '#6bb59a'
-    default: return '#7c6cf0'
-  }
+  if (completed) return 'var(--success)'
+  return taskType === 'task1' || taskType === 'task2' || taskType === 'full_test'
+    ? 'var(--ds-action)'
+    : 'var(--ds-control-border)'
 }
 
 export function MonthCalendar({ plan, currentMonth, onMonthChange, onSelectTask }: {
@@ -36,6 +33,8 @@ export function MonthCalendar({ plan, currentMonth, onMonthChange, onSelectTask 
   onMonthChange: (m: string) => void
   onSelectTask: (task: StudyPlanTask) => void
 }) {
+  const { userId } = useAuth()
+  const [dateSelection, setDateSelection] = useRouteState<string | null>(userId, `/study-plan/${plan.id}`, 'open-date', null)
   const today = getDateKeyInTimeZone()
   const [year, month] = currentMonth.split('-').map(Number)
   const firstDay = new Date(year, month - 1, 1)
@@ -72,21 +71,8 @@ export function MonthCalendar({ plan, currentMonth, onMonthChange, onSelectTask 
 
   return (
     <GlassPanel className="study-calendar">
-      <div className="study-calendar-header">
-        <div className="study-calendar-navigation">
-          <button className="ui-icon-button" type="button" aria-label="上个月" onClick={prevMonth}>
-            <MaterialIcon name="chevron_left" size={20} />
-          </button>
-          <h2 className="ui-title-md" aria-live="polite">{monthLabel}</h2>
-          <button className="ui-icon-button" type="button" aria-label="下个月" onClick={nextMonth}>
-            <MaterialIcon name="chevron_right" size={20} />
-          </button>
-        </div>
-        <button className="ui-secondary-button" type="button" onClick={goToday} style={{ fontSize: 12, padding: '4px 10px' }}>
-          今天
-        </button>
-      </div>
-
+      <Calendar label={monthLabel} onPrevious={prevMonth} onNext={nextMonth}
+        actions={<Button variant="secondary" className="study-calendar-today" onClick={goToday}>今天</Button>}>
       <p className="study-calendar-hint">点击有任务的日期查看当天安排。</p>
       <div className="study-calendar-weekdays">
         {weekDays.map((d) => (
@@ -117,6 +103,9 @@ export function MonthCalendar({ plan, currentMonth, onMonthChange, onSelectTask 
               isPast={isPast}
               completedCount={completedCount}
               totalCount={totalCount}
+              showDetail={totalCount > 0 && dateSelection === dateKey}
+              onOpen={() => setDateSelection(dateKey)}
+              onClose={() => setDateSelection(null)}
               onSelectTask={onSelectTask}
             />
           )
@@ -124,11 +113,12 @@ export function MonthCalendar({ plan, currentMonth, onMonthChange, onSelectTask 
       </div>
 
       <CalendarLegend />
+      </Calendar>
     </GlassPanel>
   )
 }
 
-function CalendarDay({ day, dateKey, tasks, isToday, isPast, completedCount, totalCount, onSelectTask }: {
+function CalendarDay({ day, dateKey, tasks, isToday, isPast, completedCount, totalCount, showDetail, onOpen, onClose, onSelectTask }: {
   day: number
   dateKey: string
   tasks: StudyPlanTask[]
@@ -136,9 +126,11 @@ function CalendarDay({ day, dateKey, tasks, isToday, isPast, completedCount, tot
   isPast: boolean
   completedCount: number
   totalCount: number
+  showDetail: boolean
+  onOpen: () => void
+  onClose: () => void
   onSelectTask: (task: StudyPlanTask) => void
 }) {
-  const [showDetail, setShowDetail] = useState(false)
   const totalMinutes = tasks.reduce((s, t) => s + t.estimatedMinutes, 0)
   const isRestDay = totalCount === 0 && !isPast
 
@@ -151,12 +143,12 @@ function CalendarDay({ day, dateKey, tasks, isToday, isPast, completedCount, tot
       <div
         className={`study-calendar-day ${totalCount > 0 ? 'has-tasks' : ''}`}
         style={{ borderColor, background: bg, opacity }}
-        onClick={() => { if (totalCount > 0) setShowDetail(true) }}
+        onClick={() => { if (totalCount > 0) onOpen() }}
         role={totalCount > 0 ? 'button' : undefined}
         aria-label={totalCount > 0 ? `${dateKey}，${totalCount} 个任务，已完成 ${completedCount} 个，预计 ${totalMinutes} 分钟` : undefined}
         aria-current={isToday ? 'date' : undefined}
         tabIndex={totalCount > 0 ? 0 : undefined}
-        onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && totalCount > 0) { e.preventDefault(); setShowDetail(true) } }}
+        onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && totalCount > 0) { e.preventDefault(); onOpen() } }}
       >
         <span style={{ ...styles.calendarDayNum, fontWeight: isToday ? 700 : 400, color: isToday ? 'var(--primary)' : undefined }}>
           {day}
@@ -179,8 +171,8 @@ function CalendarDay({ day, dateKey, tasks, isToday, isPast, completedCount, tot
                     fontSize: 10,
                     padding: '0 4px',
                     borderRadius: 3,
-                    background: isAi ? 'linear-gradient(135deg, #8b5cf6, #6366f1)' : 'var(--primary-container)',
-                    color: isAi ? '#fff' : 'var(--on-primary-container)',
+                    background: isAi ? 'var(--ds-selected)' : 'var(--ds-hover)',
+                    color: isAi ? 'var(--ds-ink)' : 'var(--ds-muted)',
                     alignSelf: 'flex-start',
                     lineHeight: '16px',
                     fontWeight: 600
@@ -215,12 +207,12 @@ function CalendarDay({ day, dateKey, tasks, isToday, isPast, completedCount, tot
         <CenteredDialog
           open
           title={`${dateKey} · ${totalCount} 个任务`}
-          onClose={() => setShowDetail(false)}
+          onClose={() => onClose()}
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <p className="ui-label">总时长：{totalMinutes} 分钟</p>
             {tasks.map((task) => (
-              <TaskMiniCard key={task.id} task={task} onSelect={() => { setShowDetail(false); onSelectTask(task) }} />
+              <TaskMiniCard key={task.id} task={task} onSelect={() => { onClose(); onSelectTask(task) }} />
             ))}
           </div>
         </CenteredDialog>
@@ -253,8 +245,8 @@ function TaskMiniCard({ task, onSelect }: { task: StudyPlanTask; onSelect: () =>
             fontSize: 9,
             padding: '1px 5px',
             borderRadius: 4,
-            background: isAi ? 'linear-gradient(135deg, #8b5cf6, #6366f1)' : 'var(--primary-container)',
-            color: isAi ? '#fff' : 'var(--on-primary-container)',
+            background: isAi ? 'var(--ds-selected)' : 'var(--ds-hover)',
+            color: isAi ? 'var(--ds-ink)' : 'var(--ds-muted)',
             fontWeight: 600
           }}>
             {sourceLabel}

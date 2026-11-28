@@ -7,6 +7,8 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -14,6 +16,9 @@ import {
   type ReactNode
 } from 'react'
 import { MaterialIcon } from '@/components/app-ui'
+import { Button } from '@/components/ui/controls'
+import { Dialog } from '@/components/ui/overlays'
+export { EmptyState } from '@/components/ui/controls'
 
 type ToastKind = 'success' | 'error' | 'warning' | 'info' | 'loading'
 
@@ -49,15 +54,13 @@ function isTypingTarget(target: EventTarget | null) {
   return tag === 'input' || tag === 'textarea' || tag === 'select' || target.isContentEditable
 }
 
-function useScrollAndFocusRestoration(routeKey: string) {
-  useEffect(() => {
-    window.requestAnimationFrame(() => {
-      const main = document.querySelector<HTMLElement>('[data-main-content], main')
-      if (main && !main.hasAttribute('tabindex')) {
-        main.setAttribute('tabindex', '-1')
-      }
-      main?.focus({ preventScroll: true })
-    })
+function useKeyboardRouteFocus(routeKey: string) {
+  useLayoutEffect(() => {
+    const active = document.activeElement
+    if (!active?.matches('a:focus-visible') || !active.closest('.sidebar')) return
+    if (document.querySelector('dialog:modal')) return
+    const main = document.querySelector<HTMLElement>('.app-content [data-main-content]')
+    main?.focus({ preventScroll: true })
   }, [routeKey])
 }
 
@@ -286,6 +289,7 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
               setSelected(0)
             }}
             onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
               if (event.key === 'Escape') onOpenChange(false)
               if (event.key === 'ArrowDown') {
                 event.preventDefault()
@@ -345,6 +349,7 @@ function GlobalShortcuts({ onCommand }: { onCommand: () => void }) {
 
   useEffect(() => {
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || document.querySelector('dialog.native-modal[open]')) return
       const modifier = event.metaKey || event.ctrlKey
       if (modifier && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -382,41 +387,15 @@ function GlobalShortcuts({ onCommand }: { onCommand: () => void }) {
   return null
 }
 
-function NetworkBanner({ online }: { online: boolean }) {
-  const wasOffline = useRef(false)
-  const { pushToast } = useToast()
-
-  useEffect(() => {
-    if (!online) {
-      wasOffline.current = true
-      return
-    }
-    if (wasOffline.current) {
-      pushToast({ kind: 'success', title: '网络已恢复', message: '本地草稿会继续保留并可重新同步。' })
-      wasOffline.current = false
-    }
-  }, [online, pushToast])
-
-  if (online) return null
-
-  return (
-    <div className="network-banner" role="status">
-      <MaterialIcon name="wifi_off" size={18} />
-      <span>当前离线。写作可继续，本地草稿不会丢失。</span>
-    </div>
-  )
-}
-
 export function AppInteractionProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const routeKey = pathname
   const [toasts, setToasts] = useState<Toast[]>([])
   const [commandOpen, setCommandOpen] = useState(false)
-  const online = useOnlineState()
   const motion = useReducedMotionPreference()
   const lastErrorTitles = useRef(new Map<string, number>())
 
-  useScrollAndFocusRestoration(routeKey)
+  useKeyboardRouteFocus(routeKey)
 
   const dismissToast = useCallback((id: string) => {
     setToasts((current) => current.filter((toast) => toast.id !== id))
@@ -454,7 +433,6 @@ export function AppInteractionProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={context}>
       <MotionContext.Provider value={motion}>
         <GlobalShortcuts onCommand={openCommand} />
-        <NetworkBanner online={online} />
         <div className="route-stage" data-route-key={routeKey}>
           {children}
         </div>
@@ -465,117 +443,57 @@ export function AppInteractionProvider({ children }: { children: ReactNode }) {
   )
 }
 
-export function ConfirmDialog({
-  open,
-  title,
-  message,
-  confirmLabel = '确认',
-  cancelLabel = '取消',
-  tone = 'default',
-  verificationText,
-  verificationLabel = '请输入上方账号以确认',
-  onConfirm,
-  onCancel
-}: {
+type ConfirmDialogProps = {
   open: boolean
   title: string
   message: string
   confirmLabel?: string
+  busy?: boolean
+  error?: boolean
   cancelLabel?: string
   tone?: 'default' | 'danger' | 'warning' | 'primary'
   verificationText?: string
   verificationLabel?: string
   onConfirm: () => void
   onCancel: () => void
-}) {
-  const confirmRef = useRef<HTMLButtonElement>(null)
-  const verificationRef = useRef<HTMLInputElement>(null)
+}
+
+export function ConfirmDialog({ open, ...props }: ConfirmDialogProps) {
+  return open ? <OpenConfirmDialog key={props.verificationText} {...props} /> : null
+}
+
+function OpenConfirmDialog({
+  title,
+  message,
+  confirmLabel = '确认',
+  busy = false,
+  error = false,
+  cancelLabel = '取消',
+  tone = 'default',
+  verificationText,
+  verificationLabel = '请输入上方账号以确认',
+  onConfirm,
+  onCancel
+}: Omit<ConfirmDialogProps, 'open'>) {
   const [verificationValue, setVerificationValue] = useState('')
-
-  useEffect(() => {
-    if (!open) return
-    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const focusFrame = window.requestAnimationFrame(() => {
-      setVerificationValue('')
-      if (verificationText) verificationRef.current?.focus()
-      else confirmRef.current?.focus()
-    })
-    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') onCancel()
-    }
-    document.body.classList.add('modal-open')
-    window.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.body.classList.remove('modal-open')
-      window.cancelAnimationFrame(focusFrame)
-      window.removeEventListener('keydown', handleKeyDown)
-      previouslyFocused?.focus({ preventScroll: true })
-    }
-  }, [onCancel, open, verificationText])
-
-  if (!open) return null
-
-  // 根据 tone 确定图标和按钮样式
-  const iconConfig = {
-    default: { icon: 'info', buttonClass: 'ui-primary-button' },
-    danger: { icon: 'warning', buttonClass: 'danger-action-button' },
-    warning: { icon: 'warning', buttonClass: 'warning-action-button' },
-    primary: { icon: 'info', buttonClass: 'ui-primary-button' }
-  }
-  
-  const config = iconConfig[tone] || iconConfig.default
+  const variant = tone === 'danger' ? 'danger' : 'primary'
 
   return (
-    <div className="dialog-layer" role="presentation" onMouseDown={tone === 'danger' ? undefined : onCancel}>
-      <section
-        className="confirm-dialog"
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="confirm-title"
-        aria-describedby="confirm-message"
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <span className={`confirm-icon ${tone}`}>
-          <MaterialIcon name={config.icon} size={22} />
-        </span>
-        <div>
-          <h2 id="confirm-title" className="ui-title-md">
-            {title}
-          </h2>
-          <p id="confirm-message" className="ui-body-md">
-            {message}
-          </p>
-        </div>
-        {verificationText ? (
-          <label className="confirm-verification">
-            <span>{verificationLabel}</span>
-            <strong>{verificationText}</strong>
-            <input
-              ref={verificationRef}
-              value={verificationValue}
-              onChange={(event) => setVerificationValue(event.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-              aria-label={verificationLabel}
-            />
-          </label>
-        ) : null}
-        <div className="confirm-actions">
-          <button className="ui-secondary-button" type="button" onClick={onCancel}>
-            {cancelLabel}
-          </button>
-          <button
-            ref={confirmRef}
-            className={config.buttonClass}
-            type="button"
-            onClick={onConfirm}
-            disabled={Boolean(verificationText) && verificationValue !== verificationText}
-          >
-            {confirmLabel}
-          </button>
-        </div>
-      </section>
-    </div>
+    <Dialog open title={title} description={error ? undefined : message} className="ds-confirm" closeDisabled={busy} showClose={false}
+      dismissOnBackdrop={tone !== 'danger'} onClose={onCancel}
+      footer={<>
+        <Button variant="secondary" onClick={onCancel} disabled={busy}>{cancelLabel}</Button>
+        <Button variant={variant} onClick={onConfirm} busy={busy}
+          disabled={Boolean(verificationText) && verificationValue !== verificationText}>{confirmLabel}</Button>
+      </>}>
+      {error && <p className="ui-body-md" role="alert">{message}</p>}
+      {verificationText && <label className="confirm-verification">
+        <span>{verificationLabel}</span>
+        <strong>{verificationText}</strong>
+        <input className="ds-field" value={verificationValue} onChange={(event) => setVerificationValue(event.target.value)}
+          autoComplete="off" spellCheck={false} autoFocus />
+      </label>}
+    </Dialog>
   )
 }
 
@@ -602,15 +520,16 @@ export function AsyncButton({
   type?: 'button' | 'submit'
   disabled?: boolean
 }) {
+  const reasonId = useId()
   const isDisabled = Boolean(disabled || loading || disabledReason)
   return (
-    <button
+    <Button
       className={`${className} async-button ${loading ? 'is-loading' : ''} ${success ? 'is-success' : ''} ${error ? 'is-error' : ''}`}
       type={type}
       onClick={onClick}
       disabled={isDisabled}
       aria-busy={loading || undefined}
-      aria-describedby={disabledReason ? 'button-disabled-reason' : undefined}
+      aria-describedby={disabledReason ? reasonId : undefined}
       title={disabledReason}
     >
       <span className="async-button-content">
@@ -618,26 +537,11 @@ export function AsyncButton({
         <span>{children}</span>
       </span>
       {disabledReason ? (
-        <span id="button-disabled-reason" className="sr-only">
+        <span id={reasonId} className="sr-only">
           {disabledReason}
         </span>
       ) : null}
-    </button>
-  )
-}
-
-export function EmptyState({ title, message, href, action }: { title: string; message: string; href?: string; action?: string }) {
-  return (
-    <section className="empty-state refined-empty" aria-live="polite">
-      <MaterialIcon name="inbox" size={28} />
-      <h2 className="ui-title-md">{title}</h2>
-      <p className="ui-body-md">{message}</p>
-      {href && action ? (
-        <a className="ui-primary-button" href={href}>
-          {action}
-        </a>
-      ) : null}
-    </section>
+    </Button>
   )
 }
 

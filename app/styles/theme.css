@@ -1,0 +1,81 @@
+:root {
+  --ds-canvas: #faf9f5;
+  --ds-surface: #fff;
+  --ds-sidebar: #f5f4ee;
+  --ds-selected: #e8e6dd;
+  --ds-ink: #141413;
+  --ds-muted: #52514e;
+  --ds-accent: #c6613f;
+  --ds-action: #a44a2f;
+  --ds-action-hover: #8d3e27;
+  --ds-on-action: #fff;
+  --ds-border: #dedbd1;
+  --ds-control-border: #8d887e;
+  --ds-focus: #99624a;
+  --ds-danger: #9e3831;
+  --ds-hover: #efede6;
+  --ds-backdrop: rgb(20 20 19 / 36%);
+  --ds-shadow: 0 12px 32px rgb(20 20 19 / 13%);
+  --ds-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ds-canvas: #151515;
+    --ds-surface: #20201f;
+    --ds-sidebar: #1a1a19;
+    --ds-selected: #373531;
+    --ds-ink: #f3f0e9;
+    --ds-muted: #c4beb2;
+    --ds-accent: #e3997e;
+    --ds-action: #eb9b80;
+    --ds-action-hover: #f5b29a;
+    --ds-on-action: #251711;
+    --ds-border: #49463f;
+    --ds-control-border: #938b7c;
+    --ds-focus: #d89e81;
+    --ds-danger: #f5a29b;
+    --ds-hover: #2b2a27;
+    --ds-backdrop: rgb(0 0 0 / 62%);
+    --ds-shadow: 0 12px 32px rgb(0 0 0 / 35%);
+    --ds-scheme: dark;
+  }
+}
+
+@media (forced-colors: active) {
+  :root {
+    --ds-focus: Highlight;
+  }
+}
+
+:is(.app-shell, .standalone-document, .admin-workspace, .ds-preview, .ds-dialog) {
+  color-scheme: var(--ds-scheme);
+  --focus-color: var(--ds-focus);
+}
+
+:is(.app-shell:not([data-workspace="report"]), .standalone-document, .admin-workspace) {
+  --surface: var(--ds-canvas);
+  --surface-bright: var(--ds-canvas);
+  --surface-dim: var(--ds-selected);
+  --surface-container-lowest: var(--ds-surface);
+  --surface-container-low: var(--ds-sidebar);
+  --surface-container: var(--ds-hover);
+  --surface-container-high: var(--ds-hover);
+  --surface-container-highest: var(--ds-selected);
+  --surface-variant: var(--ds-selected);
+  --on-surface: var(--ds-ink);
+  --on-surface-variant: var(--ds-muted);
+  --text-primary: var(--ds-ink);
+  --text-secondary: var(--ds-muted);
+  --text-tertiary: var(--ds-muted);
+  --primary: var(--ds-action);
+  --primary-container: var(--ds-action-hover);
+  --primary-fixed: var(--ds-selected);
+  --primary-fixed-dim: var(--ds-hover);
+  --on-primary: var(--ds-on-action);
+  --on-primary-fixed-variant: var(--ds-ink);
+  --outline: var(--ds-control-border);
+  --outline-variant: var(--ds-border);
+  color: var(--ds-ink);
+  font-family: var(--font-ui);
+}
