@@ -70,6 +70,7 @@ export type EssayAnnotation = {
   end: number
   originalText: string
   replacement?: string
+  action?: 'delete'
   category: EssayAnnotationCategory
   severity: EssayAnnotationSeverity
   scoreCriterion: EssayScoreCriterion
@@ -77,6 +78,8 @@ export type EssayAnnotation = {
   explanationEn?: string
   impactOnScore: string
   suggestion: string
+  skillId?: string
+  uncertainty?: string
   unresolved?: boolean
   blockIndex?: number
   blockId?: string
@@ -92,6 +95,7 @@ export type AcceptedAnnotationChange = {
 }
 
 export type SentenceError = {
+  annotationId?: string
   original: string
   correction: string
   explanation: string
@@ -101,7 +105,30 @@ export type SentenceError = {
   chineseExplanation?: string
 }
 
+export type AssessmentScore = {
+  algorithmVersion: string
+  rawOverall: number
+  displayOverall: number
+  rawCriteria?: [number, number, number, number]
+  promptVersion?: string
+  modelVersion?: string
+  taskType?: WritingTaskType
+  status?: 'complete' | 'partial'
+  assessmentId?: string
+}
+
+export const ModelEssayTargetBands = [6, 6.5, 7, 7.5, 8, 8.5, 9] as const
+export type ModelEssaySample = {
+  targetBand: number
+  text: string
+  model: string
+  provider: string
+  modelVersion?: string
+}
+
 export type EssayEvaluation = {
+  scoring?: AssessmentScore
+  uncertainty?: string
   overallBand: string
   bandEstimate: string
   taskAchievement?: CriterionScore
@@ -124,6 +151,7 @@ export type EssayEvaluation = {
   suggestions?: string[]
   revisedEssay?: string
   modelEssay?: string
+  modelExamples?: ModelEssaySample[]
   annotationWarnings?: string[]
   feedback: string[]
   provider?: string
@@ -140,6 +168,7 @@ export type WritingRecordComponent = {
   durationSeconds: number
   wordCount: number
   evaluation?: EssayEvaluation
+  acceptedChanges?: AcceptedAnnotationChange[]
   questionId?: string
   questionType?: string
   trainingType?: string

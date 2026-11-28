@@ -50,3 +50,10 @@ Task 1 新题库通过适配器产出现有 `Task1Visual` 接收的 `chartType`�
 - `question_upload_candidates` 存储授权、上传及来源引用、识别原件、题型、已知主题、完整度、特征、重复检测和审核状态。批次和投稿信息仅授予服务角色。对应 API 校验当前管理员以及可信请求来源。
 - `question_bank_batches` 与 `question_bank_lines` 保存批次、来源行、原始资料、规范化结果、特征、预览差异和审批结果。已收录题用现有 `past_paper_questions.id`。新题保存特征向量且保护其内容版本。 `question_exam_occurrences` 与批次证据表保留同题复现、多个报道来源及回滚轨迹。
 - `past_paper_questions.task1_visual_data` 可携带 `question-bank-v1` 包装。读端适配至现有 chart、map、process 和练习题类型。旧表数据继续经原先转换器进入同一图表。 `task1_general` 映射到 `task1` 的信件练习。
+
+## 2026-11-28 · 模块 05 评估与报告
+
+- 评分响应的 `scoring` 保存任务、原始分项、原始平均、显示分档、算法、Prompt、托管模型版本与完整度。正式任务带 `assessmentId`。快速评分预览和旧版报告不会签发可用事件。
+- `writing_assessments` 为每份成功注册的评估记录原文和题干指纹、用户、任务、结果及发生时刻。绑定时保存不可变原文及题干快照，并生成 `essay_id + task_type + assessment_version` 唯一序列，过期未绑定项随评分请求清理。报告删除级联删除已绑定版本。表和当前版本视图仅服务角色可用。
+- `current_writing_assessment_events` 为模块 06 暴露 `event_id, event_type, user_id, essay_id, assessment_id, assessment_version, task_type, question_id, raw_criteria, raw_overall, display_overall, annotations, occurred_at, validity`。每个论文任务仅返回当前有效版本。模考综合不另发事件。查看报告不触发写入。
+- `GET/POST /api/user/writing-records/[id]/assessment` 读取本人的版本摘要或重评原文。范文请求可指定 `targetBand`，留存按任务及当前版本关联的 `modelExamples`。历史摘要 RPC 在兼容原形的 `evaluation` 投影中加入 `questionTypes`。

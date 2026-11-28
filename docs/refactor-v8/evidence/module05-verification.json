@@ -1,0 +1,64 @@
+{
+  "module": "05",
+  "date": "2026-11-28",
+  "startCommit": "c7ede257bc6444589d82fd8afc6702a9545bd718",
+  "status": "partially verified",
+  "ci": {
+    "testsPassed": 342,
+    "eslintErrors": 0,
+    "existingEslintWarnings": 3
+  },
+  "postgres": {
+    "version": "17.12",
+    "checks": [
+      "Owner, prompt and essay binding",
+      "Partial mock and original-precision aggregate",
+      "Repeated save, version promotion and unavailable superseded receipt",
+      "Current evidence selection, ownership, RLS and record deletion",
+      "Immutable essay and prompt snapshots, AssessmentCompleted event type"
+    ]
+  },
+  "task1": {
+    "visualSamples": 15,
+    "screenshotsMatchedByteForByte": 30,
+    "draftRestoredAfterFrozenTab": true,
+    "browserVersion": "159.0.8154.6"
+  },
+  "pending": [
+    "Live AI supplier and billed usage in an isolated environment",
+    "Full Supabase Auth and Data API integration",
+    "Historical production PDF entitlement and baseline"
+  ],
+  "production": {
+    "deployed": false,
+    "databaseWrite": false,
+    "payment": false,
+    "pushed": false
+  },
+  "browser": {
+    "engine": "159.0.8154.6",
+    "loopbackStack": true,
+    "responsiveChecks": [
+      "desktop report, dialog focus, original text, cached example and printable PDF",
+      "390px report, annotation selection and history filters"
+    ],
+    "legacyLearningE2E": "passed",
+    "legacyErrorNotebookE2E": "passed",
+    "pdf": {
+      "format": "A4",
+      "pagesInFixture": 3,
+      "renderedPagesInspected": true,
+      "contents": [
+        "Task 1 chart and source essay",
+        "Chinese criterion feedback and exact quotations",
+        "Sentence annotations and saved model example"
+      ]
+    }
+  },
+  "build": "passed with the loopback configuration",
+  "scoringTransport": "Local streaming-provider contract invoked and verified",
+  "isolatedCommitCandidate": {
+    "typecheck": "passed",
+    "focusedTestsPassed": 9
+  }
+}

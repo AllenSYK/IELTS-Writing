@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useId, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import { AnnotatedEssay } from '@/components/evaluation/AnnotatedEssay'
 import { AnnotationDialog } from '@/components/evaluation/AnnotationDialog'
 import { EvaluationLayout } from '@/components/evaluation/EvaluationLayout'
@@ -9,6 +10,8 @@ import { ScoreSummary } from '@/components/evaluation/ScoreSummary'
 import { ConfirmDialog, useToast } from '@/components/interaction-system'
 import { PageSkeleton } from '@/components/loading/PageSkeleton'
 import { GlassPanel, MaterialIcon } from '@/components/app-ui'
+import { Button, Select } from '@/components/ui/controls'
+import styles from '@/components/evaluation/report.module.css'
 import { TabList } from '@/components/ui/TabList'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
 import { Task1Visual } from '@/components/task1/Task1Visual'
@@ -23,6 +26,8 @@ import { getQuestionById } from '@/lib/ielts-questions'
 import type { Task1ChartSpec, Task1ProcessSpec, Task1MapSpec } from '@/lib/task1-chart-schema'
 import {
   EssayAnnotationLabels,
+  ModelEssayTargetBands,
+  WritingRecordsUpdatedEvent,
   TaskTypeLabels,
   formatBand,
   formatDate,
@@ -141,13 +146,22 @@ export default function ResultPage() {
   const [tab, setTab] = useState<ResultTab>('corrected')
   const [annotationFilter, setAnnotationFilter] = useState<AnnotationFilter>('all')
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null)
-  const [acceptedChanges, setAcceptedChanges] = useState<AcceptedAnnotationChange[]>([])
+  const annotationAnchor = useRef<HTMLButtonElement>(null)
+  const [overlapIds, setOverlapIds] = useState<string[]>([])
+  const openAnnotation = useCallback((id: string, trigger: HTMLButtonElement) => {
+    annotationAnchor.current = trigger
+    setOverlapIds(trigger.dataset.annotationIds?.split(' ') ?? [])
+    setSelectedAnnotationId(id)
+  }, [])
   const [ignoredIds, setIgnoredIds] = useState<Set<string>>(() => new Set())
   const [showAcceptAllConfirm, setShowAcceptAllConfirm] = useState(false)
   const [generatingDerivative, setGeneratingDerivative] = useState<'revised' | 'model' | null>(null)
-  const [revisedSubTab, setRevisedSubTab] = useState<RevisedSubTab>('annotation')
   const [mistakeSaved, setMistakeSaved] = useState(false)
   const [mistakeSaving, setMistakeSaving] = useState(false)
+  const [targetBand, setTargetBand] = useState(8)
+  const [regradeOpen, setRegradeOpen] = useState(false)
+  const [regrading, setRegrading] = useState(false)
+  const [revisedSubTab, setRevisedSubTab] = useState<RevisedSubTab>('annotation')
   const [mockAnnotationTask, setMockAnnotationTask] = useState<'task1' | 'task2'>('task2')
 
   useEffect(() => {
@@ -160,7 +174,7 @@ export default function ResultPage() {
       if (cancelled) return
       setRecord(nextRecord)
       if (nextRecord) {
-        setAcceptedChanges(nextRecord.acceptedChanges ?? [])
+        setMockAnnotationTask(nextRecord.components?.task1 ? 'task1' : 'task2')
         setIgnoredIds(new Set())
         setMistakeSaved(false)
         const storedTab = window.localStorage.getItem(userScopedStorageKey(`ielts-writing-result-tab-${nextRecord.id}`, userId)) as ResultTab | null
@@ -182,16 +196,17 @@ export default function ResultPage() {
   if (!record) return <EmptyResult />
 
   const evaluation = record.evaluation
-  const isMock = record.taskType === 'mock'
+  const isMock = record.taskType === 'mock' && Boolean(record.components?.task1 || record.components?.task2)
   const mockActiveComponent = isMock ? record.components?.[mockAnnotationTask] : undefined
-  const effectiveEvaluation = isMock && mockActiveComponent?.evaluation ? mockActiveComponent.evaluation : evaluation
-  const originalEssay = isMock && mockActiveComponent?.essay ? mockActiveComponent.essay : (record.originalEssay || record.essay)
-  const allAnnotations = (isMock ? (effectiveEvaluation.annotations ?? []) : (evaluation.annotations ?? []))
+  const effectiveEvaluation = isMock ? mockActiveComponent?.evaluation : evaluation
+  const originalEssay = isMock ? mockActiveComponent?.essay ?? '' : (record.originalEssay || record.essay)
+  const acceptedChanges = (isMock ? mockActiveComponent?.acceptedChanges : record.acceptedChanges) ?? []
+  const allAnnotations = effectiveEvaluation?.annotations ?? []
   const unresolvedAnnotations = allAnnotations.filter((annotation) => !isResolvedAnnotation(annotation, originalEssay))
   const acceptedIds = new Set(acceptedChanges.map((change) => change.annotationId))
   const activeAnnotations = allAnnotations.filter((annotation) => !ignoredIds.has(annotation.id) && !acceptedIds.has(annotation.id))
   const annotationCounts = countAnnotations(activeAnnotations)
-  const pendingCount = activeAnnotations.filter((a) => a.replacement && isResolvedAnnotation(a, originalEssay)).length
+  const pendingCount = activeAnnotations.filter((a) => (a.replacement || a.action === 'delete') && isResolvedAnnotation(a, originalEssay)).length
   const visibleAnnotations = activeAnnotations.filter((annotation) => annotationMatchesFilter(annotation, annotationFilter))
   const effectiveSelectedAnnotationId = visibleAnnotations.some((annotation) => annotation.id === selectedAnnotationId)
     ? selectedAnnotationId
@@ -200,11 +215,12 @@ export default function ResultPage() {
     ? visibleAnnotations.find((annotation) => annotation.id === effectiveSelectedAnnotationId) ?? null
     : null
   const modifiedEssay = applyAcceptedAnnotationChanges(originalEssay, acceptedChanges, allAnnotations)
-  const correctedEssay = effectiveEvaluation.correctedEssay?.trim()
-  const revisedEssay = effectiveEvaluation.improvedEssay?.trim() || effectiveEvaluation.revisedEssay?.trim()
-  const modelEssay = effectiveEvaluation.modelEssay?.trim()
-  const criteriaSummaries = criterionKeysForTask(record.taskType).map((key) => {
-    const criterion = effectiveEvaluation.criteria?.[key]
+  const correctedEssay = effectiveEvaluation?.correctedEssay?.trim()
+  const revisedEssay = effectiveEvaluation?.improvedEssay?.trim() || effectiveEvaluation?.revisedEssay?.trim()
+  const modelExample = effectiveEvaluation?.modelExamples?.find((item) => item.targetBand === targetBand)
+  const modelEssay = modelExample?.text || (targetBand === 8 ? effectiveEvaluation?.modelEssay?.trim() : undefined)
+  const criteriaSummaries = criterionKeysForTask(isMock ? mockAnnotationTask : record.taskType).map((key) => {
+    const criterion = effectiveEvaluation?.criteria?.[key]
     return {
       key,
       shortLabel: key === 'taskAchievement' ? 'TA' : key === 'taskResponse' ? 'TR' : key === 'coherenceCohesion' ? 'CC' : key === 'lexicalResource' ? 'LR' : 'GRA',
@@ -216,15 +232,24 @@ export default function ResultPage() {
     }
   })
 
-  const bankQuestion = record.taskType === 'task1' && !record.chartSpec && !record.processSpec && !record.mapSpec && !record.imageUrl && record.questionId
-    ? getQuestionById(record.questionId)
+  const report = isMock ? mockActiveComponent : record
+  const isTask1 = report?.taskType === 'task1'
+  const bankQuestion = isTask1 && !report.chartSpec && !report.processSpec && !report.mapSpec && !report.imageUrl && report.questionId
+    ? getQuestionById(report.questionId)
     : null
-  const effectiveChartSpec = (record.chartSpec || bankQuestion?.chartSpec) as Task1ChartSpec | undefined
-  const effectiveProcessSpec = (record.processSpec || bankQuestion?.processSpec) as Task1ProcessSpec | undefined
-  const effectiveMapSpec = (record.mapSpec || bankQuestion?.mapSpec) as Task1MapSpec | undefined
-  const effectiveImageUrl = record.imageUrl || bankQuestion?.image
-  const effectiveQuestionType = record.questionType || bankQuestion?.questionType || 'line_chart'
-  const hasChartData = record.taskType === 'task1' && (effectiveChartSpec || effectiveProcessSpec || effectiveMapSpec || effectiveImageUrl)
+  const effectiveChartSpec = (report?.chartSpec || bankQuestion?.chartSpec) as Task1ChartSpec | undefined
+  const effectiveProcessSpec = (report?.processSpec || bankQuestion?.processSpec) as Task1ProcessSpec | undefined
+  const effectiveMapSpec = (report?.mapSpec || bankQuestion?.mapSpec) as Task1MapSpec | undefined
+  const effectiveImageUrl = report?.imageUrl || bankQuestion?.image
+  const effectiveQuestionType = report?.questionType || bankQuestion?.questionType || 'line_chart'
+  const hasChartData = isTask1 && (effectiveChartSpec || effectiveProcessSpec || effectiveMapSpec || effectiveImageUrl)
+
+  function changeMockTask(task: 'task1' | 'task2') {
+    setMockAnnotationTask(task)
+    setSelectedAnnotationId(null)
+    setIgnoredIds(new Set())
+    setAnnotationFilter('all')
+  }
 
   async function copyText(label: string, text: string) {
     try {
@@ -295,13 +320,9 @@ export default function ResultPage() {
 
   function persistAcceptedChanges(nextChanges: AcceptedAnnotationChange[]) {
     if (!record || !userId) return
-    const updated: WritingRecord = {
-      ...record,
-      originalEssay,
-      acceptedChanges: nextChanges,
-      annotationVersion: evaluation.annotationVersion || record.annotationVersion || 1
-    }
-    setAcceptedChanges(nextChanges)
+    const updated: WritingRecord = isMock
+      ? { ...record, components: { ...record.components, [mockAnnotationTask]: { ...mockActiveComponent!, acceptedChanges: nextChanges } } }
+      : { ...record, originalEssay, acceptedChanges: nextChanges, annotationVersion: evaluation.annotationVersion || record.annotationVersion || 1 }
     setRecord(updated)
     void saveWritingRecord(userId, updated).catch(() => {
       pushToast({ kind: 'error', title: '修改同步失败', message: '本次修改仍保留在当前设备，可稍后重试。' })
@@ -309,7 +330,7 @@ export default function ResultPage() {
   }
 
   function acceptAnnotation(annotation: EssayAnnotation) {
-    if (!annotation.replacement || acceptedIds.has(annotation.id) || !isResolvedAnnotation(annotation, originalEssay)) return
+    if ((!annotation.replacement && annotation.action !== 'delete') || acceptedIds.has(annotation.id) || !isResolvedAnnotation(annotation, originalEssay)) return
     const acceptedAnnotations = acceptedChanges
       .map((change) => allAnnotations.find((item) => item.id === change.annotationId))
       .filter((item): item is EssayAnnotation => Boolean(item))
@@ -326,7 +347,7 @@ export default function ResultPage() {
         start: annotation.start,
         end: annotation.end,
         originalText: annotation.originalText,
-        replacement: annotation.replacement,
+        replacement: annotation.replacement ?? '',
         acceptedAt: new Date().toISOString()
       }
     ]
@@ -365,7 +386,7 @@ export default function ResultPage() {
     const candidates = [
       ...existingAnnotations,
       ...visibleAnnotations.filter((annotation) =>
-        Boolean(annotation.replacement) &&
+        Boolean(annotation.replacement || annotation.action === 'delete') &&
         !ignoredIds.has(annotation.id) &&
         !acceptedIds.has(annotation.id) &&
         isResolvedAnnotation(annotation, originalEssay)
@@ -379,7 +400,7 @@ export default function ResultPage() {
         start: annotation.start,
         end: annotation.end,
         originalText: annotation.originalText,
-        replacement: annotation.replacement as string,
+        replacement: annotation.replacement ?? '',
         acceptedAt: new Date().toISOString()
       }
     )
@@ -389,40 +410,24 @@ export default function ResultPage() {
   }
 
   async function generateDerivative(kind: 'revised' | 'model') {
-    if (!record || !userId || generatingDerivative) return
+    if (!record || !userId || !effectiveEvaluation || generatingDerivative) return
     setGeneratingDerivative(kind)
     try {
       const response = await fetch('/api/ai/essay-derivative', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ recordId: record.id, kind })
+        body: JSON.stringify({ recordId: record.id, kind, task: isMock ? mockAnnotationTask : undefined, targetBand })
       })
       const data = await response.json() as {
         success?: boolean
         message?: string
         text?: string
-        nextSteps?: string[]
+        record?: WritingRecord
       }
       if (!response.ok || !data.success || !data.text) {
         throw new Error(data.message || '生成失败，请稍后重试。')
       }
-      const freshRecord = await getWritingRecordFromServer(userId, record.id)
-      if (freshRecord) {
-        setRecord(freshRecord)
-      } else {
-        const updatedEvaluation = {
-          ...record.evaluation,
-          ...(kind === 'revised'
-            ? {
-                improvedEssay: data.text,
-                revisedEssay: data.text,
-                nextSteps: data.nextSteps || [],
-                suggestions: data.nextSteps || []
-              }
-            : { modelEssay: data.text })
-        }
-        setRecord({ ...record, evaluation: updatedEvaluation })
-      }
+      if (data.record) setRecord(data.record)
       pushToast({ kind: 'success', title: kind === 'revised' ? '改写版本已生成' : '高分范文已生成' })
     } catch (error) {
       pushToast({
@@ -432,6 +437,45 @@ export default function ResultPage() {
       })
     } finally {
       setGeneratingDerivative(null)
+    }
+  }
+
+  async function regrade() {
+    if (!record || regrading) return
+    setRegrading(true)
+    try {
+      const response = await fetch(`/api/user/writing-records/${record.id}/assessment`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ task: isMock ? mockAnnotationTask : undefined })
+      })
+      const data = await response.json() as { record?: WritingRecord; message?: string }
+      if (!response.ok || !data.record) throw new Error(data.message || '重新批改失败。')
+      setRecord(data.record)
+      setSelectedAnnotationId(null)
+      setIgnoredIds(new Set())
+      setRegradeOpen(false)
+      window.dispatchEvent(new CustomEvent(WritingRecordsUpdatedEvent, { detail: { userId } }))
+      pushToast({ kind: 'success', title: '新版批改已保存' })
+    } catch (error) {
+      setRegradeOpen(false)
+      pushToast({ kind: 'error', title: '重新批改未完成', message: error instanceof Error ? error.message : undefined })
+    } finally {
+      setRegrading(false)
+    }
+  }
+
+  async function shareSummary() {
+    if (!record) return
+    const score = formatBand(record.evaluation.overallBand)
+    const criteria = effectiveEvaluation ? criteriaSummaries.map((item) => `${item.shortLabel} ${item.score}`).join(' · ') : ''
+    const text = [record.title, `Overall ${score}`, isMock ? `Task ${mockAnnotationTask === 'task1' ? '1' : '2'}` : '',
+      criteria, '空与梦 IELTS Writing · AI 模拟评分'].filter(Boolean).join('\n')
+    if (!navigator.share) return copyText('成绩摘要', text)
+    try {
+      await navigator.share({ title: 'IELTS Writing 成绩摘要', text })
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) await copyText('成绩摘要', text)
     }
   }
 
@@ -449,6 +493,15 @@ export default function ResultPage() {
         </header>
 
         <div className="result-actions-row">
+          <Link className="ui-secondary-button" href="/history">返回历史</Link>
+          <Link className="ui-secondary-button" href={`/result/print/${record.id}`} prefetch={false}>导出 PDF</Link>
+          <Button variant="secondary" onClick={shareSummary}>分享成绩</Button>
+          {isMock && !record.evaluation.overallBand && record.requestId?.startsWith('draft-') && (
+            <Link className="ui-secondary-button" href={`/write/mock?draft=${encodeURIComponent(record.requestId)}&record=${record.id}&recover=1`}>恢复模考草稿</Link>
+          )}
+          {report && (record.taskType !== 'mock' || isMock) && <Button variant="secondary" onClick={() => setRegradeOpen(true)} disabled={Boolean(generatingDerivative)}>
+            {effectiveEvaluation ? '重新批改' : '批改此任务'}
+          </Button>}
           {Boolean((record as Record<string, unknown>).studyPlanTaskId) && (
             <a className="ui-primary-button" href="/study-plan">
               <MaterialIcon name="school" size={18} />
@@ -494,7 +547,9 @@ export default function ResultPage() {
           scoreSummary={
             <ScoreSummary
               record={record}
-              evaluation={evaluation}
+              evaluation={effectiveEvaluation}
+              mockTask={mockAnnotationTask}
+              onMockTaskChange={changeMockTask}
               criteria={criteriaSummaries}
             />
           }
@@ -508,11 +563,11 @@ export default function ResultPage() {
                       chartSpec={effectiveChartSpec}
                       processSpec={effectiveProcessSpec}
                       mapSpec={effectiveMapSpec}
-                      title={record.title}
+                      title={report?.title ?? record.title}
                     />
                   ) : effectiveImageUrl ? (
                     <Image
-                      alt={record.title}
+                      alt={report?.title ?? record.title}
                       src={effectiveImageUrl}
                       width={720}
                       height={400}
@@ -532,7 +587,11 @@ export default function ResultPage() {
 
               <article className={`essay-prose result-document-content ${tab === 'corrected' ? 'annotation-prose' : ''}`}
                 id={`${reportTabsId}-panel`} aria-labelledby={`${reportTabsId}-tab-${tab}`} role="tabpanel" tabIndex={0}>
-                {tab === 'original' ? (
+                {isMock && !mockActiveComponent ? (
+                  <p role="status">这条历史模考记录没有可供显示的独立任务数据。</p>
+                ) : isMock && !effectiveEvaluation && tab !== 'original' ? (
+                  <p role="status">此任务暂无批改报告。原文仍可查看，也可以根据反馈重写后重新提交。</p>
+                ) : tab === 'original' ? (
                   <div className="original-essay-view">
                     <div className="original-essay-hint">
                       <MaterialIcon name="info" size={16} />
@@ -549,7 +608,7 @@ export default function ResultPage() {
                       {acceptedChanges.length > 0 && <span>已接受 {acceptedChanges.length} 处</span>}
                       {ignoredIds.size > 0 && <span>已忽略 {ignoredIds.size} 处</span>}
                     </div>
-                    {evaluation.annotationWarnings?.length ? (
+                    {effectiveEvaluation?.annotationWarnings?.length ? (
                       <div className="annotation-generating-status" role="alert">
                         <MaterialIcon name="warning" size={18} />
                         <strong>部分批注生成失败。分数和现有反馈仍可查看，也可以点击「根据反馈重写」后重新提交批改。</strong>
@@ -565,7 +624,7 @@ export default function ResultPage() {
                       essay={originalEssay}
                       annotations={visibleAnnotations}
                       selectedId={effectiveSelectedAnnotationId}
-                      onSelect={setSelectedAnnotationId}
+                      onSelect={openAnnotation}
                     />
                     {acceptedChanges.length > 0 ? (
                       <section className="modified-essay-preview" aria-label="修改后版本">
@@ -652,16 +711,19 @@ export default function ResultPage() {
                     )}
                   </div>
                 ) : (
-                  modelEssay || (
-                    <div className="derivative-empty-state">
-                      <h2>高分范文尚未生成</h2>
-                      <p>需要时再生成，避免拖慢核心评分与批注。</p>
-                      <button className="ui-primary-button" type="button" disabled={Boolean(generatingDerivative)} onClick={() => generateDerivative('model')}>
-                        <MaterialIcon name="auto_awesome" size={18} />
-                        {generatingDerivative === 'model' ? '正在生成' : '生成高分范文'}
-                      </button>
+                  <>
+                    <div className={styles.modelSettings}>
+                      <label>目标分
+                        <Select value={targetBand} onChange={(event) => setTargetBand(Number(event.target.value))}
+                          disabled={generatingDerivative === 'model'}>
+                          {ModelEssayTargetBands.map((band) => <option key={band} value={band}>{band.toFixed(1)}</option>)}
+                        </Select>
+                      </label>
+                      {!modelEssay && <Button busy={generatingDerivative === 'model'} disabled={Boolean(generatingDerivative)}
+                        onClick={() => generateDerivative('model')}>生成范文</Button>}
                     </div>
-                  )
+                    {modelEssay && <pre className="original-essay-text" lang="en">{modelEssay}</pre>}
+                  </>
                 )}
               </article>
             </GlassPanel>
@@ -671,6 +733,9 @@ export default function ResultPage() {
 
       <AnnotationDialog
         annotation={selectedAnnotation}
+        anchorRef={annotationAnchor}
+        overlapIds={overlapIds}
+        practiceHref={`/study-plan/errors?record=${record.id}`}
         annotations={visibleAnnotations}
         originalEssay={originalEssay}
         acceptedIds={acceptedIds}
@@ -684,6 +749,11 @@ export default function ResultPage() {
         onResetAll={resetAcceptedChanges}
         onAcceptAllRequest={() => setShowAcceptAllConfirm(true)}
       />
+
+      <ConfirmDialog open={regradeOpen} title={effectiveEvaluation ? '重新批改这篇原文？' : '批改此任务？'}
+        message="将使用会员 AI 额度。完成后保存为该任务的最新批改版本。"
+        confirmLabel="开始批改" cancelLabel="取消" busy={regrading}
+        onCancel={() => setRegradeOpen(false)} onConfirm={regrade} />
 
       <ConfirmDialog
         open={showAcceptAllConfirm}

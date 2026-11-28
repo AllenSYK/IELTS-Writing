@@ -30,6 +30,7 @@ import {
 import {
   WritingEvaluationError,
   combineMockEvaluation,
+  partialMockEvaluation,
   evaluationErrorMessage,
   requestEssayEvaluation,
   requestMockEvaluation,
@@ -1175,24 +1176,10 @@ export default function WritePage() {
       let evaluation: EssayEvaluation
       if (task1Evaluation && task2Evaluation) {
         evaluation = combineMockEvaluation(task1Evaluation, task2Evaluation, mockEssays.task1)
-      } else if (task1Evaluation) {
-        evaluation = {
-          ...task1Evaluation,
-          overallBand: '',
-          bandEstimate: '',
-          summary: task1Evaluation.summary || task1Evaluation.overallFeedback || '',
-          overallFeedback: task1Evaluation.summary || task1Evaluation.overallFeedback || '',
-          annotationWarnings: [`Task 2 批改失败：${task2Error}`]
-        }
       } else {
-        evaluation = {
-          ...task2Evaluation!,
-          overallBand: '',
-          bandEstimate: '',
-          summary: task2Evaluation!.summary || task2Evaluation!.overallFeedback || '',
-          overallFeedback: task2Evaluation!.summary || task2Evaluation!.overallFeedback || '',
-          annotationWarnings: [`Task 1 批改失败：${task1Error}`]
-        }
+        evaluation = task1Evaluation
+          ? partialMockEvaluation(task1Evaluation, 'task2', task2Error ?? undefined)
+          : partialMockEvaluation(task2Evaluation!, 'task1', task1Error ?? undefined)
       }
 
       const originalEssay = `Task 1\n${mockEssays.task1}\n\nTask 2\n${mockEssays.task2}`

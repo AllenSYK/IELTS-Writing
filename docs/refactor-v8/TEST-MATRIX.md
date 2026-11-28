@@ -90,3 +90,7 @@ AUDIT_PUBLIC_SMOKE=1 node tests/audit/browser-baseline.mjs "$audit_dir/result" "
 | Task 1 | 32 个源/共享文件与开工指纹一致，两处练习适配接入。15 个样本的 30 张截图逐字节一致，冻结后计时及草稿恢复。 |
 
 沿用上文回环构建。用 `MODULE04_ONLY=1 node tests/audit/browser-baseline.mjs "$audit_dir/module04"` 单独回放浏览器，或设置 `MODULE04_BROWSER=1 AUDIT_PUBLIC_SMOKE=1` 连同基线运行。数据库命令为 `node tests/audit/module04-postgres.mjs <embedded-postgres 安装目录>`。浏览器使用本地 Supabase HTTP 夹具，OCR 图片采用固定识别结果。 [机器证据](evidence/module04-verification.json)
+
+## 2026-11-28 · 模块 05
+
+验证记录见 [模块 05 证据](evidence/module05-verification.json)。工作区用 `npm run ci`。本地 PostgreSQL 测试用 `node tests/audit/module05-postgres.mjs <embedded-postgres 所在目录>`。浏览器沿用模块 00 的隔离构建，设置 `MODULE05_BROWSER=1` 比对 30 张受保护截图并运行桌面与移动报告检查。只跑报告可使用 `MODULE05_ONLY=1`。

@@ -1,12 +1,14 @@
 import { z } from 'zod'
 import { withAiOperation } from '@/lib/ai-gateway'
+import { getLearningTransferRestriction } from '@/lib/privacy-consents-server'
 import {
   AiConfigurationError,
   AiProviderError,
   apiStatusForAiError,
   getEffectiveGradingAiConfig
 } from '@/lib/ai-provider'
-import { evaluateEssayWithAi, planEssayGrading } from '@/lib/ielts-evaluation'
+import { assertAssessableEssay, evaluateEssayWithAi, planEssayGrading } from '@/lib/ielts-evaluation'
+import { issueWritingAssessment } from '@/lib/writing-assessment-server'
 import { recordAiUsage } from '@/lib/ai-usage'
 import { apiError, json } from '@/lib/http'
 import { EssayEvaluationInputSchema, type EssayEvaluationInput } from '@/lib/ielts-evaluation'
@@ -38,6 +40,9 @@ export async function POST(request: Request) {
     )
   }
 
+  const restriction = await getLearningTransferRestriction(check.user.id)
+  if (restriction) return restriction
+
   let body: EssayEvaluationInput
   try {
     const input: unknown = await request.json()
@@ -52,6 +57,7 @@ export async function POST(request: Request) {
 
   let gradingModel: string | null = null
   try {
+    assertAssessableEssay(body.essay)
     const config = await getEffectiveGradingAiConfig()
     gradingModel = config.model
     const evaluation = await withAiOperation({ userId: check.user.id, request, eligible: true, eligibleUntil: check.activation.expires_at, operationId: requestId }, () => evaluateEssayWithAi(body, {
@@ -80,7 +86,7 @@ export async function POST(request: Request) {
       success: true
     })
     return json({
-      ...evaluation,
+      ...(body.phase === 'quick' ? evaluation : await issueWritingAssessment(check.user.id, body, evaluation)),
       protected: true
     })
   } catch (error) {
@@ -113,6 +119,7 @@ export async function POST(request: Request) {
           message: apiKeyMissing
             ? '请联系管理员在管理端配置 API 密钥。'
             : '模型名称或 API Base URL 不正确。',
+          requestId,
           missing: error.missing
         },
         { status: 503 }
@@ -123,12 +130,13 @@ export async function POST(request: Request) {
         {
           error: error.code,
           message: error.message,
+          requestId,
           providerStatus: error.status
         },
-        { status: apiStatusForAiError(error) }
+        { status: error.code === 'ai_essay_unassessable' ? 422 : apiStatusForAiError(error) }
       )
     }
-    return apiError(error, 'AI evaluation failed.')
+    return json({ error: 'ai_evaluation_failed', message: '批改服务暂时无法完成请求。', requestId }, { status: 500 })
   }
 }
 
@@ -154,13 +162,13 @@ async function evaluateMock(
       throw failed.reason
     }
     return json({
-      results: results.map((result) => result.status === 'fulfilled' ? { evaluation: result.value } : {
+      results: await Promise.all(results.map(async (result, index) => result.status === 'fulfilled' ? { evaluation: tasks[index].phase === 'quick' ? result.value : await issueWritingAssessment(check.user.id, tasks[index], result.value) } : {
         message: result.reason instanceof AiProviderError ? result.reason.message : '批改暂时失败，请稍后重试。'
-      })
+      }))
     })
   } catch (error) {
     if (error instanceof AiProviderError) {
-      return json({ error: error.code, message: error.message, requestId }, { status: apiStatusForAiError(error) })
+      return json({ error: error.code, message: error.message, requestId }, { status: error.code === 'ai_essay_unassessable' ? 422 : apiStatusForAiError(error) })
     }
     return json({ error: 'ai_evaluation_failed', message: '模考批改暂时无法完成。', requestId }, { status: 503 })
   }

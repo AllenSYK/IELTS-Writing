@@ -64,6 +64,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const fullScreenRoute =
     pathname === '/' ||
     pathname === '/design-system' ||
+    pathname.startsWith('/result/print/') ||
     pathname === '/resources' ||
     pathname.startsWith('/resources/') ||
     pathname.startsWith('/write') ||

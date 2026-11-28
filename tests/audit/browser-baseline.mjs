@@ -7,6 +7,7 @@ import { createServer } from 'node:http'
 import { basename, join, resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { questionBankFixture, verifyModule04 } from './module04-browser.mjs'
+import { scoringFixture, verifyModule05 } from './module05-browser.mjs'
 import { memberQuotaFixture, verifyQuotaSidebar } from './module03-browser.mjs'
 
 const appOrigin = 'http://127.0.0.1:47331'
@@ -20,6 +21,7 @@ assert.ok(!(await readdir('.')).some((file) => file === '.env' || (file.startsWi
 
 const fixtures = JSON.parse(await readFile(new URL('./task1-fixtures.json', import.meta.url), 'utf8'))
 const module01 = process.env.MODULE01_BROWSER === '1' || process.env.MODULE01_ONLY === '1'
+const module05 = process.env.MODULE05_ONLY === '1' || process.env.MODULE05_BROWSER === '1'
 const module04 = process.env.MODULE04_BROWSER === '1' || process.env.MODULE04_ONLY === '1'
 const questions = new Map(fixtures.map(({ question }) => [question.id, question]))
 const actor = { id: '8fb7738d-2286-4435-8fb7-7a679c8ed228', email: 'audit@example.invalid', role: 'authenticated', aud: 'authenticated' }
@@ -29,7 +31,7 @@ const recordId = 'd004f33c-a7bb-4863-95b9-321b31421dc8'
 const recordDate = '2026-11-27T12:00:00Z'
 const essay = 'The table compares travel habits across five cities.'
 const evaluation = { overallBand: '6.5', bandEstimate: '6.5', summary: 'Audit fixture feedback.', criteria: {} }
-const record = {
+const sampleRecord = {
   id: recordId, user_id: actor.id, task_type: 'task1', submitted_at: recordDate, processing_status: 'complete',
   original_essay: essay, evaluation, record_data: {
     id: recordId, ownerUserId: actor.id, taskType: 'task1', title: 'Audit fixture report', submittedAt: recordDate,
@@ -37,6 +39,7 @@ const record = {
     questionId: fixtures[0].question.id, questionType: fixtures[0].question.questionType, chartSpec: fixtures[0].question.chartSpec
   }
 }
+const record = module05 ? scoringFixture(sampleRecord) : sampleRecord
 const expiry = Math.floor(Date.now() / 1000) + 3600
 const date = new Date(expiry * 1000).toISOString()
 const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url')
@@ -105,6 +108,16 @@ const fixture = createServer(async (request, response) => {
       question_source: 'question_bank', status: 'in_progress', training_reason: { timed: true },
       assigned_questions: { task1: { actual: 'question_bank', question } }
     } : null)
+  }
+  if (module05 && resource === 'rpc/list_recent_writing_record_summaries') {
+    return send([{ id: recordId, title: record.record_data.title, task_type: 'task1',
+      submitted_at: recordDate, processing_status: 'complete',
+      evaluation: { ...record.evaluation, questionTypes: [record.record_data.questionType] } }])
+  }
+  if (module05 && resource === 'writing_records' && request.method === 'POST') {
+    const chunks = []
+    for await (const chunk of request) chunks.push(chunk)
+    return row(JSON.parse(Buffer.concat(chunks)))
   }
   if (resource === 'writing_records' && url.searchParams.get('id') === 'eq.' + recordId) return row(record)
   if (resource === 'rpc/sync_writing_draft') {
@@ -175,7 +188,11 @@ try {
     assert.ok(app.exitCode === null && attempt < 49, 'Local production build did not start')
     await new Promise((resolve) => setTimeout(resolve, 200))
   }
-  if (process.env.MODULE04_ONLY === '1') {
+  if (process.env.MODULE05_ONLY === '1') {
+    await mkdir(output, { recursive: true })
+    browser = await chromium.launch()
+    report.module05 = await verifyModule05({ browser, appOrigin, cookie, output, record })
+  } else if (process.env.MODULE04_ONLY === '1') {
     browser = await chromium.launch()
     report.module04 = await verifyModule04({ browser, appOrigin, cookie, adminCookie, fixture: intakeFixture })
   } else if (process.env.MODULE03_ONLY === '1') {
@@ -328,6 +345,7 @@ try {
     const { verifyModule01 } = await import('./module01-browser.mjs')
     report.module01 = await verifyModule01({ appOrigin, dbOrigin, output, cookie, writer })
   }
+  if (module05) report.module05 = await verifyModule05({ browser, appOrigin, cookie, output, record })
   if (module04) report.module04 = await verifyModule04({ browser, appOrigin, cookie, adminCookie, fixture: intakeFixture })
   if (process.env.MODULE03_BROWSER === '1') report.module03 = await verifyQuotaSidebar({ browser, appOrigin, cookie, output })
   }

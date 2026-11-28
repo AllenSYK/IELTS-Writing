@@ -1,7 +1,8 @@
 import {
-  calculateWritingOverall,
+  calculateMockScore,
+  rawTaskOverall,
+  ScoringAlgorithmVersion,
   formatBandNumber,
-  parseBand,
   weightedCriterionScore
 } from '@/lib/ielts-scoring'
 import { normalizeEvaluation } from '@/lib/writing-records'
@@ -32,6 +33,7 @@ export type EvaluationErrorKind =
   | 'membership-quota'
   | 'rate-limit'
   | 'service'
+  | 'unassessable'
   | 'invalid-response'
   | 'unknown'
 
@@ -51,6 +53,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function providerErrorKind(status: number, code: string | undefined): EvaluationErrorKind {
   if (code?.startsWith('ai_member_') && code !== 'ai_member_inactive' || code === 'ai_operation_busy') return 'membership-quota'
+  if (code === 'ai_essay_unassessable') return 'unassessable'
   if (status === 401) return 'authentication'
   if (code === 'AI_KEY_MISSING') return 'configuration'
   if (code === 'ai_api_key_invalid') return 'api-key'
@@ -89,6 +92,7 @@ export function evaluationErrorMessage(error: unknown) {
     quota: { title: '模型额度已耗尽', message: '模型服务额度已耗尽，请充值或更换有额度的 API Key。' },
     'rate-limit': { title: '请求限制', message: '请求过于频繁，请等待一分钟后重试。' },
     service: { title: '服务繁忙', message: '批改服务繁忙，请稍后重试。' },
+    unassessable: { title: '作文无法评估', message: error.message },
     'invalid-response': { title: '格式异常', message: '批改结果解析失败，请重新提交。' },
     unknown: { title: '批改失败', message: '批改失败，请稍后重试。' }
   }
@@ -210,13 +214,12 @@ export function combineMockEvaluation(
   task2: EssayEvaluation,
   task1Essay = ''
 ): EssayEvaluation {
-  const task1Band = parseBand(task1.overallBand || task1.bandEstimate)
-  const task2Band = parseBand(task2.overallBand || task2.bandEstimate)
-  if (task1Band === null || task2Band === null) {
+  const combined = calculateMockScore(rawTaskOverall(task1, 'task1'), rawTaskOverall(task2, 'task2'))
+  if (!combined) {
     throw new WritingEvaluationError('invalid-response', '模考评分结果无法计算，请重新批改。')
   }
 
-  const overall = formatBandNumber(calculateWritingOverall(task1Band, task2Band))
+  const overall = formatBandNumber(combined.displayOverall)
   const taskAchievement = criterionFrom(task1, 'taskAchievement')
   const taskResponse = criterionFrom(task2, 'taskResponse')
   const criteria: Partial<Record<CriterionKey, CriterionScore>> = {
@@ -232,6 +235,7 @@ export function combineMockEvaluation(
   ]
 
   return {
+    scoring: { ...combined, taskType: 'mock', algorithmVersion: ScoringAlgorithmVersion },
     overallBand: overall,
     bandEstimate: overall,
     taskAchievement,
@@ -240,8 +244,8 @@ export function combineMockEvaluation(
     lexicalResource: criteria.lexicalResource,
     grammaticalRangeAccuracy: criteria.grammaticalRangeAccuracy,
     criteria,
-    summary: `完整模考预估分数为 ${overall}。Task 2 按约两倍权重计入总分。`,
-    overallFeedback: `完整模考预估分数为 ${overall}。Task 2 按约两倍权重计入总分。`,
+    summary: `完整模考预估分数为 ${overall}。Task 2 按两倍权重计入总分。`,
+    overallFeedback: `完整模考预估分数为 ${overall}。Task 2 按两倍权重计入总分。`,
     strengths: [...(task1.strengths ?? []), ...(task2.strengths ?? [])].slice(0, 6),
     weaknesses: [...(task1.weaknesses ?? []), ...(task2.weaknesses ?? [])].slice(0, 6),
     annotations,
@@ -258,5 +262,16 @@ export function combineMockEvaluation(
     annotationWarnings: [...(task1.annotationWarnings ?? []), ...(task2.annotationWarnings ?? [])],
     provider: task2.provider || task1.provider,
     model: task2.model || task1.model
+  }
+}
+
+export function partialMockEvaluation(completed: EssayEvaluation, missing: 'task1' | 'task2', reason?: string): EssayEvaluation {
+  return {
+    overallBand: '',
+    bandEstimate: '',
+    feedback: [],
+    summary: '两项任务都完成批改后才计算完整模考分数。',
+    annotationWarnings: [`${missing === 'task1' ? 'Task 1' : 'Task 2'} 待批改${reason ? ` · ${reason}` : ''}`],
+    annotationVersion: completed.annotationVersion
   }
 }

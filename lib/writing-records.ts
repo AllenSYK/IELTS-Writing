@@ -165,6 +165,7 @@ function normalizeEssayAnnotation(value: unknown, index: number): EssayAnnotatio
     end,
     originalText,
     replacement,
+    action: value.action === 'delete' ? 'delete' : undefined,
     category,
     severity: normalizeSeverity(value.severity),
     scoreCriterion: normalizeScoreCriterion(value.scoreCriterion, category),
@@ -172,6 +173,8 @@ function normalizeEssayAnnotation(value: unknown, index: number): EssayAnnotatio
     explanationEn: typeof value.explanationEn === 'string' ? value.explanationEn : undefined,
     impactOnScore: typeof value.impactOnScore === 'string' ? value.impactOnScore : '该问题会影响对应评分维度的准确性或清晰度。',
     suggestion,
+    skillId: typeof value.skillId === 'string' ? value.skillId : undefined,
+    uncertainty: typeof value.uncertainty === 'string' ? value.uncertainty : undefined,
     unresolved: Boolean(value.unresolved) || start < 0 || end <= start,
     blockIndex: typeof value.blockIndex === 'number' && Number.isFinite(value.blockIndex)
       ? Math.max(0, Math.trunc(value.blockIndex))
@@ -242,7 +245,27 @@ function normalizeSentenceError(value: SentenceError): SentenceError {
   }
 }
 
-export function normalizeEvaluation(value: unknown): EssayEvaluation | null {
+const AssessmentScoreSchema = z.object({
+  algorithmVersion: z.string(),
+  rawOverall: z.number().min(0).max(9),
+  displayOverall: z.number().min(0).max(9),
+  rawCriteria: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),
+  promptVersion: z.string().optional(),
+  modelVersion: z.string().optional(),
+  taskType: z.enum(['task1', 'task2', 'mock']).optional(),
+  status: z.enum(['complete', 'partial']).optional(),
+  assessmentId: z.string().uuid().optional()
+})
+
+const ModelExampleSchema = z.object({
+  targetBand: z.number().min(6).max(9).multipleOf(0.5),
+  text: z.string().trim().min(1),
+  model: z.string(),
+  provider: z.string(),
+  modelVersion: z.string().optional()
+})
+
+export function normalizeEvaluation(value: unknown, allowUnscored = false): EssayEvaluation | null {
   if (!isObject(value)) return null
   // v1 records used bandEstimate, overallFeedback, sentenceErrors, suggestions and revisedEssay.
   const criteria = isObject(value.criteria) ? { ...value.criteria } : {}
@@ -259,7 +282,7 @@ export function normalizeEvaluation(value: unknown): EssayEvaluation | null {
     : typeof rawBandEstimate === 'number' && Number.isFinite(rawBandEstimate)
       ? String(rawBandEstimate)
       : ''
-  if (!bandEstimate) return null
+  if (!bandEstimate && !allowUnscored) return null
 
   const sentenceAnnotations = Array.isArray(value.sentenceAnnotations)
     ? value.sentenceAnnotations.filter(isSentenceError).map(normalizeSentenceError)
@@ -301,6 +324,8 @@ export function normalizeEvaluation(value: unknown): EssayEvaluation | null {
   const normalizedOverall = serverOverall === null ? bandEstimate : formatBandNumber(serverOverall)
 
   return {
+    scoring: AssessmentScoreSchema.safeParse(value.scoring).data,
+    uncertainty: typeof value.uncertainty === 'string' ? value.uncertainty : undefined,
     overallBand: normalizedOverall,
     bandEstimate: normalizedOverall,
     taskAchievement,
@@ -326,6 +351,7 @@ export function normalizeEvaluation(value: unknown): EssayEvaluation | null {
     improvedEssay: typeof value.improvedEssay === 'string' ? value.improvedEssay : typeof value.revisedEssay === 'string' ? value.revisedEssay : '',
     revisedEssay: typeof value.revisedEssay === 'string' ? value.revisedEssay : typeof value.improvedEssay === 'string' ? value.improvedEssay : '',
     modelEssay: typeof value.modelEssay === 'string' ? value.modelEssay : '',
+    modelExamples: z.array(ModelExampleSchema).max(7).safeParse(value.modelExamples).data,
     annotationWarnings: Array.isArray(value.annotationWarnings)
       ? value.annotationWarnings.filter((item): item is string => typeof item === 'string')
       : [],
@@ -467,8 +493,8 @@ export function normalizeWritingRecord(record: WritingRecord): WritingRecord {
     acceptedChanges,
     annotationVersion: typeof rawRecord.annotationVersion === 'number'
       ? rawRecord.annotationVersion
-      : (normalizeEvaluation(record.evaluation)?.annotationVersion ?? (acceptedChanges.length > 0 ? 1 : undefined)),
-    evaluation: normalizeEvaluation(record.evaluation) || record.evaluation,
+      : (normalizeEvaluation(record.evaluation, record.taskType === 'mock')?.annotationVersion ?? (acceptedChanges.length > 0 ? 1 : undefined)),
+    evaluation: normalizeEvaluation(record.evaluation, record.taskType === 'mock') || record.evaluation,
     chartSpec: normalizeStoredChartSpec(rawRecord.chartSpec, rawRecord.questionType),
     components: normalizeComponents(record.components)
   }
@@ -481,7 +507,6 @@ function normalizeComponents(value: unknown): WritingRecord['components'] {
     const component = value[key]
     if (!isObject(component)) continue
     const evaluation = normalizeEvaluation(component.evaluation)
-    if (!evaluation) continue
     output[key] = {
       taskType: key,
       title: typeof component.title === 'string' ? component.title : TaskTypeLabels[key],
@@ -489,7 +514,10 @@ function normalizeComponents(value: unknown): WritingRecord['components'] {
       essay: typeof component.essay === 'string' ? component.essay : '',
       durationSeconds: typeof component.durationSeconds === 'number' ? component.durationSeconds : 0,
       wordCount: typeof component.wordCount === 'number' ? component.wordCount : countWords(typeof component.essay === 'string' ? component.essay : ''),
-      evaluation,
+      evaluation: evaluation ?? undefined,
+      acceptedChanges: Array.isArray(component.acceptedChanges)
+        ? component.acceptedChanges.map(normalizeAcceptedChange).filter((change): change is AcceptedAnnotationChange => change !== null)
+        : undefined,
       questionId: typeof component.questionId === 'string' ? component.questionId : undefined,
       questionType: typeof component.questionType === 'string' ? component.questionType : undefined,
       trainingType: typeof component.trainingType === 'string' ? component.trainingType : undefined,
@@ -510,7 +538,7 @@ export function parseStoredWritingRecord(value: unknown): WritingRecord | null {
   const parsed = StoredWritingRecordSchema.safeParse(value)
   if (!parsed.success) return null
   const stored = parsed.data
-  const evaluation = normalizeEvaluation(stored.evaluation)
+  const evaluation = normalizeEvaluation(stored.evaluation, stored.taskType === 'mock')
   if (!evaluation) return null
 
   return normalizeWritingRecord({
@@ -573,6 +601,7 @@ export type WritingRecordListItem = {
   lrScore: string | null
   graScore: string | null
   studyPlanTaskId: string | null
+  questionTypes?: string[]
 }
 
 export async function loadWritingRecordsLightweight(): Promise<WritingRecordListItem[]> {
@@ -630,7 +659,7 @@ async function saveWritingRecordToServer(userId: string, record: WritingRecord) 
 export async function saveWritingRecord(userId: string, record: WritingRecord) {
   if (typeof window === 'undefined') return
   const records = loadWritingRecords(userId).filter((item) => !sharesDedupKey(item, record))
-  const evaluation = normalizeEvaluation(record.evaluation) || record.evaluation
+  const evaluation = normalizeEvaluation(record.evaluation, record.taskType === 'mock') || record.evaluation
   const normalizedRecord = normalizeWritingRecord({
     ...record,
     ownerUserId: userId,
@@ -673,12 +702,11 @@ export function replaceWritingRecords(userId: string, records: WritingRecord[]) 
 export async function deleteWritingRecord(userId: string, id: string) {
   const records = loadWritingRecords(userId)
   const deleted = records.find((record) => record.id === id) ?? null
-  if (!deleted) return null
   if (canUseAccountApi()) {
     await requestAccountApi(`/api/user/writing-records/${encodeURIComponent(id)}`, {
       method: 'DELETE'
     })
-  }
+  } else if (!deleted) return null
   replaceWritingRecords(userId, records.filter((record) => record.id !== id))
   return deleted
 }

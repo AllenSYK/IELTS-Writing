@@ -138,7 +138,7 @@ test('account average override is persisted and learning analytics applies half-
   assert.match(accountSettings, /保存并同步/)
   assert.match(analyticsPage, /manualAverageScore \?\?/)
   assert.match(analyticsPage, /roundToHalfBand\(calculatedAverage\)/)
-  assert.match(scoring, /fraction < 0\.25[\s\S]*?fraction < 0\.75/)
+  assert.match(scoring, /Math\.floor\(2 \* value \+ 0\.5\) \/ 2/)
 })
 
 test('legacy browser storage values migrate without deleting the original value', () => {
@@ -552,44 +552,24 @@ test('result annotations open in one centered dialog without scrollIntoView', as
 })
 
 test('result detail keeps scores and content intact while using responsive aligned layout', async () => {
-  const [resultPage, scoreSummary, scoreLaurel, css, appShell] = await Promise.all([
+  const [resultPage, scoreSummary, css, appShell] = await Promise.all([
     readFile(new URL('../app/result/page.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../components/evaluation/ScoreSummary.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../components/evaluation/ScoreLaurel.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../app/styles/web-audit-refactor.css', import.meta.url), 'utf8'),
     readFile(new URL('../components/layout/AppShell.tsx', import.meta.url), 'utf8')
   ])
 
   assert.match(resultPage, /<h2 className="ui-title-display result-title">\{record\.title\}<\/h2>/)
-  assert.match(scoreSummary, /<div className="result-score-label">写作总分<\/div>/)
-  assert.match(scoreSummary, /<ScoreLaurel score=\{displayOverall\} \/>/)
-  assert.match(scoreSummary, /<div className="result-score-caption">雅思写作模拟评分<\/div>/)
-  assert.doesNotMatch(scoreSummary, /scorePosition|numericOverall|result-score-decoration/)
-  assert.doesNotMatch(scoreSummary, /接近 7 分|当前水平|分数等级|四项评分明细/)
-
-  assert.match(scoreLaurel, /function LaurelBranch/)
-  assert.equal((scoreLaurel.match(/<LaurelBranch/g) ?? []).length, 2)
-  assert.equal((scoreLaurel.match(/<svg/g) ?? []).length, 1)
-  assert.match(scoreLaurel, /result-score-laurel-branch-left/)
-  assert.match(scoreLaurel, /result-score-laurel-branch-right/)
-  assert.match(scoreLaurel, /<strong className="result-score-value">\{score\}<\/strong>/)
-  assert.doesNotMatch(scoreLaurel, /\bfetch\s*\(/)
-
-  assert.match(scoreSummary, /const \[isCommentExpanded, setIsCommentExpanded\] = useRouteState\(userId,/)
-  assert.match(scoreSummary, /comment\.scrollHeight > comment\.clientHeight \+ 1/)
-  assert.match(scoreSummary, /window\.addEventListener\('resize', measureCommentOverflow\)/)
-  assert.match(scoreSummary, /className=\{`result-comment-text \$\{isCommentExpanded \? 'is-expanded' : 'is-collapsed'\}`\}/)
-  assert.match(scoreSummary, /isCommentOverflowing \|\| isCommentExpanded[\s\S]*?type="button"[\s\S]*?aria-expanded=\{isCommentExpanded\}/)
-  assert.match(scoreSummary, /aria-controls="result-overall-comment"/)
-  assert.match(scoreSummary, /onClick=\{\(\) => setIsCommentExpanded\(\(value\) => !value\)\}/)
-  assert.match(scoreSummary, /\{isCommentExpanded \? '收起' : '展开全文'\}/)
+  assert.match(scoreSummary, /<span>Overall<\/span>/)
+  assert.match(scoreSummary, /data-writing-overall>\{overall\}/)
+  assert.match(scoreSummary, /平台模拟分档/)
+  assert.match(scoreSummary, /查看完整评价/)
+  assert.match(scoreSummary, /<CenteredDialog open=\{detail !== null\}/)
+  assert.match(scoreSummary, /原文依据/)
+  assert.match(scoreSummary, /进一步提分的要求/)
+  assert.match(scoreSummary, /criteria\.map\(\(item\) =>/)
+  assert.match(scoreSummary, /className="criterion-card-score">\{item\.score\}/)
   assert.doesNotMatch(scoreSummary, /\bfetch\s*\(/)
-
-  assert.match(scoreSummary, /displayCriteria\.map\(\(criterion\) =>/)
-  assert.match(scoreSummary, /<strong className="criterion-card-score">\{criterion\.score\}<\/strong>/)
-  assert.match(scoreSummary, /className="criterion-card"[\s\S]*?onClick=\{\(\) => handleCardClick\(criterion\)\}/)
-  assert.match(scoreSummary, /className="criteria-detail-btn"[\s\S]*?>[\s\S]*?查看详情/)
-  assert.equal((scoreSummary.match(/查看详情/g) ?? []).length, 1)
 
   const primaryTabs = resultPage.match(/<TabList id=\{reportTabsId\}[\s\S]*?\/\>/)?.[0] ?? ''
   for (const [tab, label] of [['original', '原文'], ['corrected', '批改标注'], ['revised', '改写版本'], ['model', '高分范文']]) {

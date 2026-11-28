@@ -50,3 +50,9 @@ Q_safe=P−F−B−R−T−P×M，0<Q≤Q_safe。扫码预算为 Q×(1+b)，默�
 - 导入为标准化正文生成 SHA-256 文本指纹。Academic Task 1 的精确指纹同时包含来源图形数据。结构向量记录题型、年份、分类、系列、主题、子问题数和步骤等字段。可选文本相似用 Jaccard 系数，交集至少 8 个词且相似度达到 0.8，人工查看最相关的 10 个候选。 [指纹](../../lib/question-bank/fingerprints.ts)
 - 百分比饼图容差由各数值显示精度的半单位累加，上限 5 个百分点。非百分比饼图用原始单位校验，外围适配器为现有百分比绘制计算份额，并显示原始单位及数值。增长率按 `(现期 − 基期) / 基期` 校验，百分比乘 100，允许误差为显示精度的半单位。异常原始数值保留供审核。 [视觉校验](../../lib/question-bank/visuals.ts)
 - 真题随机顺序由 `MD5(题目 ID + ":" + 种子)` 和 ID 决定。考试场次、日期、地点和方式条件必须命中同一出现记录。完整日期及场次等信息一致的报道聚到同一次出现，分享日期和来源作为独立证据保存。 [浏览与批次事务](../../supabase/migrations/20261128151527_writing_question_intake.sql)
+
+## 2026-11-28 · 模块 05 写作评分
+
+- 单篇四项等权。 `T1_raw = (TA + CC1 + LR1 + GRA1) / 4`，`T2_raw = (TR + CC2 + LR2 + GRA2) / 4`。两篇有效才求 `W_raw = (T1_raw + 2 × T2_raw) / 3`。对应八维权重前四项各 1/12、后四项各 1/6。
+- 最终显示采用 `clamp(floor(2 × raw + 0.5) / 2, 0, 9)`。平台模拟分档与原始均分分开保存。旧版报告较早格式缺分项时，仅在重算组合结果时允许读取旧的保存分档。
+- Prompt 版本为 `strict-rubric-v6`，算法版本为 `ielts-writing-raw-v1`。模型返回四项整数分，整体意见和提分建议使用中文。原文引用严格匹配，标注偏移按 UTF-16 定位。空白、乱码和无有效写作内容拒绝评分，局部批注失败保留已校验结果。官方评分标准及 Task 2 权重见 [评分资源](https://ielts.org/take-a-test/preparation-resources/writing-test-resources) 和 [考试格式](https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing)。

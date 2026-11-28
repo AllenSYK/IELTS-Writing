@@ -1,0 +1,133 @@
+.overall {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  padding-block: var(--space-2);
+}
+
+.overall strong {
+  font-family: var(--font-editorial);
+  font-size: clamp(3rem, 1rem + 6vw, 5rem);
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.secondary,
+.scoreNotice {
+  color: var(--ds-muted);
+  font-size: .8125rem;
+}
+
+.scoreNotice {
+  margin: var(--space-2) 0 0;
+}
+
+.scoreNotice a {
+  margin-inline-start: var(--space-1);
+  text-decoration: underline;
+}
+
+:global(dialog)[open].detail {
+  max-block-size: min(44rem, calc(100dvh - 2rem));
+  overscroll-behavior: contain;
+}
+
+.detail::backdrop,
+.annotation::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.feedback {
+  display: grid;
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.feedback :is(p, h3, ul, ol) {
+  margin: 0;
+}
+
+.feedback :is(ul, ol) {
+  padding-inline-start: 1.4em;
+}
+
+:global(dialog)[open].annotation {
+  inline-size: min(29rem, calc(100vw - 2rem));
+  transition: none;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+@media (min-width: 721px) {
+  :global(dialog)[open].annotation[data-positioned] {
+    position: fixed;
+    inset: auto;
+    top: var(--annotation-top);
+    left: var(--annotation-left);
+    margin: 0;
+    translate: none;
+  }
+
+  @supports (position-area: block-end span-inline-end) and (position-try-fallbacks: flip-block) {
+    :global(dialog)[open].annotation[data-native-anchor] {
+      position-anchor: var(--annotation-anchor);
+      position-area: block-end span-inline-end;
+      position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+      inset: auto;
+      position: fixed;
+      margin: 4px;
+      translate: none;
+      max-height: min(30rem, calc(100dvh - 2rem));
+    }
+  }
+}
+
+.modelSettings {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block-end: var(--space-4);
+}
+
+.modelSettings label {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.original :global(.annotation-mark) {
+  padding-inline: 0;
+  background: transparent;
+  text-decoration-color: var(--ds-muted);
+  text-decoration-thickness: 1px;
+}
+
+.original :global(.annotation-mark.is-active) {
+  text-decoration-color: var(--ds-accent);
+}
+
+.original :global(.annotation-mark):focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 3px;
+}
+
+.overall,
+.scoreNotice {
+  padding-inline: var(--space-4);
+}
+
+.taskBand {
+  color: var(--ds-muted);
+  margin: var(--space-4) var(--space-4) 0;
+}
+
+.taskBand strong {
+  margin-inline-start: var(--space-2);
+  font: 500 1.6rem/1 var(--font-editorial);
+}
+
+.overview :global(.ds-button) {
+  align-self: start;
+}

@@ -114,6 +114,12 @@ export function criterionForTask(
   return criterion
 }
 
+export function annotationReplacement(original: string, proposed?: string) {
+  const replacement = proposed?.trim()
+  const normalize = (text: string) => text.normalize('NFC').trim().replace(/\s+/g, ' ')
+  return replacement && normalize(replacement) !== normalize(original) ? replacement : undefined
+}
+
 export function locateAnnotationInBlock(
   draft: BlockAnnotationDraft,
   block: EssayTextBlock,
@@ -136,7 +142,8 @@ export function locateAnnotationInBlock(
     start,
     end,
     originalText: draft.originalText,
-    replacement: draft.replacement,
+    replacement: draft.action === 'delete' ? undefined : annotationReplacement(draft.originalText, draft.replacement),
+    action: draft.action,
     category: draft.category,
     severity: draft.severity,
     scoreCriterion: criterionForTask(draft.scoreCriterion, taskType),
@@ -144,6 +151,8 @@ export function locateAnnotationInBlock(
     explanationEn: draft.explanationEn,
     impactOnScore: draft.impactOnScore,
     suggestion: draft.suggestion,
+    skillId: draft.category,
+    uncertainty: draft.uncertainty ?? undefined,
     unresolved,
     blockIndex: block.index,
     blockId: block.id || `block-${block.index}`
@@ -205,7 +214,7 @@ export function dedupeAndSortAnnotations(annotations: EssayAnnotation[]) {
 export function selectApplicableCorrections(essay: string, annotations: EssayAnnotation[]) {
   return selectCompatibleAnnotations(
     annotations.filter((annotation) =>
-      Boolean(annotation.replacement) && isResolvedAnnotation(annotation, essay)
+      Boolean(annotation.replacement || annotation.action === 'delete') && isResolvedAnnotation(annotation, essay)
     )
   )
 }
@@ -214,7 +223,7 @@ export function buildCorrectedEssay(essay: string, annotations: EssayAnnotation[
   return selectApplicableCorrections(essay, annotations)
     .sort((first, second) => second.start - first.start)
     .reduce(
-      (text, annotation) => `${text.slice(0, annotation.start)}${annotation.replacement}${text.slice(annotation.end)}`,
+      (text, annotation) => `${text.slice(0, annotation.start)}${annotation.action === 'delete' ? '' : annotation.replacement}${text.slice(annotation.end)}`,
       essay
     )
 }

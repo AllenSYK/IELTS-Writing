@@ -11,16 +11,18 @@ export const AnnotationCriterionSchema = z.enum(EssayScoreCriteria)
 
 export const BlockAnnotationDraftSchema = z.object({
   blockId: z.string().min(1),
-  originalText: z.string().trim().min(1),
-  occurrence: z.coerce.number().int().min(1).default(1),
+  originalText: z.string().min(1),
+  occurrence: z.coerce.number().int().min(1).max(12000).default(1),
   replacement: z.string().trim().min(1).optional(),
+  action: z.literal('delete').optional(),
   category: AnnotationCategorySchema,
   severity: AnnotationSeveritySchema,
   scoreCriterion: AnnotationCriterionSchema,
   explanationZh: z.string().trim().min(1),
   explanationEn: z.string().trim().min(1).optional(),
   impactOnScore: z.string().trim().min(1),
-  suggestion: z.string().trim().min(1)
+  suggestion: z.string().trim().min(1),
+  uncertainty: z.string().trim().min(1).nullish()
 })
 
 export const BlockAnnotationResponseSchema = z.object({
@@ -46,26 +48,29 @@ export function normalizeAnnotationBlockResponse(raw: unknown): unknown {
   if (typeof raw === 'object' && raw !== null) {
     const obj = raw as Record<string, unknown>
     if (Array.isArray(obj.annotations)) {
+      const blockId = obj.blockId ?? obj.block_id ?? ''
       return {
-        blockId: obj.blockId ?? obj.block_id ?? '',
+        blockId,
         annotations: obj.annotations.map((a: unknown) => {
           if (typeof a !== 'object' || a === null) return a
           const ann = a as Record<string, unknown>
           return {
-            blockId: ann.blockId ?? ann.block_id ?? obj.blockId ?? '',
+            blockId: ann.blockId ?? ann.block_id ?? blockId,
             originalText: ann.originalText ?? ann.original ?? ann.text ?? '',
             occurrence: ann.occurrence ?? 1,
-            replacement: ann.replacement ?? ann.correction ?? ann.suggestion,
+            replacement: ann.replacement || ann.correction || undefined,
+            action: ann.action,
             category: ann.category ?? 'grammar',
             severity: ann.severity ?? 'medium',
             scoreCriterion: ann.scoreCriterion ?? ann.score_criterion ?? 'Grammatical Range and Accuracy',
             explanationZh: ann.explanationZh ?? ann.explanation_zh ?? ann.explanation ?? '',
-            explanationEn: ann.explanationEn ?? ann.explanation_en ?? '',
+            explanationEn: ann.explanationEn || ann.explanation_en || undefined,
             impactOnScore: ann.impactOnScore ?? ann.impact_on_score ?? '',
-            suggestion: ann.suggestion ?? ann.replacement ?? ''
+            suggestion: ann.suggestion ?? ann.replacement ?? '',
+            uncertainty: ann.uncertainty
           }
         }),
-        checkedWholeBlock: obj.checkedWholeBlock ?? true
+        checkedWholeBlock: obj.checkedWholeBlock ?? obj.checked_whole_block ?? true
       }
     }
   }
@@ -96,14 +101,15 @@ export function validateBlockAnnotationResponse(
 
   const invalid = parsed.data.annotations.find((annotation) => (
     annotation.blockId !== blockId ||
-    !block.text.includes(annotation.originalText)
+    !annotation.originalText.trim() ||
+    block.text.split(annotation.originalText).length <= annotation.occurrence
   ))
   if (invalid) {
     return {
       success: false as const,
     details: invalid.blockId !== blockId
         ? `annotations.blockId: expected ${blockId}`
-        : `annotations.originalText: "${invalid.originalText}" was not found in the current block`
+        : 'annotations.originalText: the requested occurrence was not found in the current block'
     }
   }
 

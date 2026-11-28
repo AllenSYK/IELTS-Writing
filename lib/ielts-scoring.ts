@@ -20,21 +20,44 @@ export function parseBand(score: string | number | null | undefined) {
 export function roundToHalfBand(value: number) {
   if (!Number.isFinite(value)) return 0
 
-  const clamped = Math.min(9, Math.max(0, value))
-  const whole = Math.floor(clamped)
-  const fraction = clamped - whole
+  return Math.min(9, Math.max(0, Math.floor(2 * value + 0.5) / 2))
+}
 
-  if (fraction < 0.25) return whole
-  if (fraction < 0.75) return whole + 0.5
-  return Math.min(9, whole + 1)
+export const ScoringAlgorithmVersion = 'ielts-writing-raw-v1'
+
+function criterionBand(value: string | number | null | undefined) {
+  if (value == null || (typeof value === 'string' && !/^\d+(?:\.\d+)?$/.test(value.trim()))) return null
+  const score = Number(value)
+  return Number.isFinite(score) && score >= 0 && score <= 9 ? score : null
+}
+
+export function calculateTaskScore(scores: Array<string | number | null | undefined>) {
+  const parsed = scores.map(criterionBand)
+  if (parsed.length !== 4 || parsed.some((score) => score === null)) return null
+  const rawCriteria = parsed as [number, number, number, number]
+  const rawOverall = rawCriteria.reduce((sum, score) => sum + score, 0) / 4
+  return { rawCriteria, rawOverall, displayOverall: roundToHalfBand(rawOverall) }
 }
 
 export function calculateEssayOverallBand(scores: Array<string | number | null | undefined>) {
-  const parsed = scores.map(parseBand)
-  if (parsed.length !== 4 || parsed.some((score) => score === null)) return null
+  return calculateTaskScore(scores)?.displayOverall ?? null
+}
 
-  const validScores = parsed as number[]
-  return roundToHalfBand(validScores.reduce((sum, score) => sum + score, 0) / validScores.length)
+export function rawTaskOverall(evaluation: EssayEvaluation, task: 'task1' | 'task2') {
+  if (!evaluation.overallBand && !evaluation.bandEstimate) return null
+  const scores = criterionKeysForTask(task).map((key) => (evaluation.criteria?.[key] ?? evaluation[key])?.score)
+  const score = calculateTaskScore(scores)
+  // Old reports without criterion breakdowns only contain the displayed band.
+  if (!score && !evaluation.scoring && (evaluation.annotationVersion ?? 1) < 2) {
+    return criterionBand(evaluation.overallBand || evaluation.bandEstimate)
+  }
+  return score?.rawOverall ?? null
+}
+
+export function calculateMockScore(task1: number | null, task2: number | null) {
+  if (task1 === null || task2 === null) return null
+  const rawOverall = (task1 + 2 * task2) / 3
+  return { rawOverall, displayOverall: roundToHalfBand(rawOverall) }
 }
 
 export function formatBandNumber(value: number | null | undefined) {

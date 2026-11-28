@@ -1,17 +1,19 @@
 'use client'
 
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
 import { RefreshCw } from 'lucide-react'
 import { ConfirmDialog, EmptyState, useDebouncedValue, useToast } from '@/components/interaction-system'
 import { PageSkeleton } from '@/components/loading/PageSkeleton'
 import { GlassPanel, MaterialIcon } from '@/components/app-ui'
+import { QuestionTypeLabels } from '@/lib/ielts-questions'
+import styles from './history.module.css'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
 import {
   TaskTypeLabels,
   deleteWritingRecord,
   formatBand,
   formatDate,
-  restoreWritingRecord,
   scoreValue,
   type WritingRecordListItem,
   type WritingTaskType
@@ -46,58 +48,39 @@ function matchesScore(record: WritingRecordListItem, scoreFilter: ScoreFilter) {
   return score >= 7
 }
 
-const HistoryCard = memo(function HistoryCard({ record, removing, onDelete }: { record: WritingRecordListItem; removing: boolean; onDelete: (record: WritingRecordListItem) => void }) {
+const HistoryCard = memo(function HistoryCard({ record, deleting, onDelete }: { record: WritingRecordListItem; deleting: boolean; onDelete: (record: WritingRecordListItem) => void }) {
   const taskLabel = TaskTypeLabels[record.taskType as WritingTaskType] ?? record.taskType
   const criteria = [
-    { label: record.taskType === 'task1' ? 'TA' : 'TR', value: formatBand(record.taScore ?? record.trScore ?? undefined) },
+    ...(record.taskType !== 'task2' ? [{ label: 'TA', value: formatBand(record.taScore ?? undefined) }] : []),
+    ...(record.taskType !== 'task1' ? [{ label: 'TR', value: formatBand(record.trScore ?? undefined) }] : []),
     { label: 'CC', value: formatBand(record.ccScore ?? undefined) },
     { label: 'LR', value: formatBand(record.lrScore ?? undefined) },
     { label: 'GRA', value: formatBand(record.graScore ?? undefined) }
   ]
 
   return (
-    <article className={`history-card ui-hover-glow ${removing ? 'is-removing' : ''}`}>
-      <div className="history-card-main">
-        <div className="history-card-meta">
-          <span className="task-badge">{taskLabel}</span>
-          {record.processingStatus && record.processingStatus !== 'complete' ? (
-            <span className={`task-badge ${record.processingStatus === 'partial' ? '' : 'is-custom'}`}>
-              {record.processingStatus === 'failed' ? '批改失败' : record.processingStatus === 'partial' ? '部分批注未生成' : '处理中'}
-            </span>
-          ) : null}
-          {record.studyPlanTaskId ? (
-            <span className="task-badge" style={{ background: 'rgba(0, 88, 188, 0.1)', color: '#0058bc', borderColor: 'rgba(0, 88, 188, 0.2)' }}>
-              <MaterialIcon name="school" size={12} /> 学习计划
-            </span>
-          ) : null}
-          <span className="ui-label history-date">
-            <MaterialIcon name="calendar_today" size={16} />
-            {formatDate(record.submittedAt)}
-          </span>
-        </div>
-        <h2 className="ui-title-md">{record.title}</h2>
-        <p className="history-summary">
-          {record.summary || (record.overallBand ? '本次批改已完成，可查看详情。' : '暂无总分。')}
-        </p>
-      </div>
-
-      <div className="history-score">
-        <strong>{formatBand(record.overallBand ?? undefined)}</strong>
-        <div className="history-criteria" aria-label="四项分数">
-          {criteria.map((item) => (
-            <span key={item.label}>{item.label} {item.value}</span>
-          ))}
-        </div>
-        <div className="history-buttons">
-          <a className="ui-primary-button" href={`/result?id=${record.id}`}>
-            查看详情
-          </a>
-          <button className="danger-link history-delete" type="button" aria-label="删除记录" onClick={() => onDelete(record)}>
-            <MaterialIcon name="delete" size={18} />
-          </button>
+    <li className={`history-card ${styles.row}`}>
+      <div className={styles.description}>
+        <h2>{record.title}</h2>
+        <div className={styles.metadata}>
+          <span>{taskLabel}</span>
+          <time dateTime={record.submittedAt}>{formatDate(record.submittedAt)}</time>
+          {record.processingStatus === 'failed' && <span>批改失败</span>}
+          {record.processingStatus === 'partial' && <span>部分完成</span>}
         </div>
       </div>
-    </article>
+      <div className={styles.score}><span>Overall</span><strong>{formatBand(record.overallBand ?? undefined)}</strong></div>
+      <dl className={styles.criteria} aria-label="分项评分">
+        {criteria.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+      </dl>
+      <div className={styles.actions}>
+        <Link className="ui-secondary-button" href={`/result?id=${record.id}`}>查看详情</Link>
+        <Link className={styles.pdf} href={`/result/print/${record.id}`} prefetch={false} aria-label={`导出 ${record.title} PDF`}>PDF</Link>
+        <button className="danger-link history-delete" type="button" aria-label={`删除记录 ${record.title}`} disabled={deleting} onClick={() => onDelete(record)}>
+          <MaterialIcon name="delete" size={18} />
+        </button>
+      </div>
+    </li>
   )
 })
 
@@ -112,8 +95,9 @@ export default function HistoryPage() {
   const [sortFilter, setSortFilter] = useState<SortFilter>('newest')
   const [scoreFilter, setScoreFilter] = useState<ScoreFilter>('all')
   const [query, setQuery] = useState('')
+  const [questionFilter, setQuestionFilter] = useState('all')
   const [pendingDelete, setPendingDelete] = useState<WritingRecordListItem | null>(null)
-  const [removingId, setRemovingId] = useState<string | null>(null)
+  const [pendingRemoval, setPendingRemoval] = useState<string | null>(null)
   const debouncedQuery = useDebouncedValue(query, 220)
 
   useEffect(() => {
@@ -126,11 +110,13 @@ export default function HistoryPage() {
           sortFilter: SortFilter
           scoreFilter: ScoreFilter
           query: string
+          questionFilter: string
         }>
         if (stored.taskFilter) setTaskFilter(stored.taskFilter)
         if (stored.rangeFilter) setRangeFilter(stored.rangeFilter)
         if (stored.sortFilter) setSortFilter(stored.sortFilter)
         if (stored.scoreFilter) setScoreFilter(stored.scoreFilter)
+        if (stored.questionFilter) setQuestionFilter(stored.questionFilter)
         setQuery(new URLSearchParams(window.location.search).get('q') || stored.query || '')
       } catch {
         setQuery(new URLSearchParams(window.location.search).get('q') || '')
@@ -141,8 +127,8 @@ export default function HistoryPage() {
 
   useEffect(() => {
     if (!preferencesLoaded || !userId) return
-    window.localStorage.setItem(userScopedStorageKey(HistoryFilterStorageKey, userId), JSON.stringify({ taskFilter, rangeFilter, sortFilter, scoreFilter, query }))
-  }, [preferencesLoaded, query, rangeFilter, scoreFilter, sortFilter, taskFilter, userId])
+    window.localStorage.setItem(userScopedStorageKey(HistoryFilterStorageKey, userId), JSON.stringify({ taskFilter, rangeFilter, sortFilter, scoreFilter, questionFilter, query }))
+  }, [preferencesLoaded, query, questionFilter, rangeFilter, scoreFilter, sortFilter, taskFilter, userId])
 
   const handleRefresh = useCallback(async () => {
     if (isRefreshing) return
@@ -166,24 +152,31 @@ export default function HistoryPage() {
     () => {
       const normalized = debouncedQuery.trim().toLowerCase()
       const filtered = records.filter((record) => {
+        if (record.id === pendingRemoval) return false
         const taskMatches = taskFilter === 'all' || record.taskType === taskFilter
         const textMatches =
           !normalized ||
           `${record.title} ${TaskTypeLabels[record.taskType as WritingTaskType] ?? ''} ${record.summary || ''}`.toLowerCase().includes(normalized)
-        return taskMatches && inDateRange(record, rangeFilter) && matchesScore(record, scoreFilter) && textMatches
+        const questionMatches = questionFilter === 'all' || record.questionTypes?.includes(questionFilter)
+        return taskMatches && questionMatches && inDateRange(record, rangeFilter) && matchesScore(record, scoreFilter) && textMatches
       })
       return filtered.sort((a, b) => {
         if (sortFilter === 'oldest') return new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime()
-        if (sortFilter === 'score-high') return (scoreValue(b.overallBand ?? undefined) ?? 0) - (scoreValue(a.overallBand ?? undefined) ?? 0)
-        if (sortFilter === 'score-low') return (scoreValue(a.overallBand ?? undefined) ?? 0) - (scoreValue(b.overallBand ?? undefined) ?? 0)
+        if (sortFilter === 'score-high' || sortFilter === 'score-low') {
+          const first = scoreValue(a.overallBand ?? undefined)
+          const second = scoreValue(b.overallBand ?? undefined)
+          if (first === null) return second === null ? 0 : 1
+          if (second === null) return -1
+          return sortFilter === 'score-high' ? second - first : first - second
+        }
         return new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
       })
     },
-    [debouncedQuery, rangeFilter, records, scoreFilter, sortFilter, taskFilter]
+    [debouncedQuery, pendingRemoval, questionFilter, rangeFilter, records, scoreFilter, sortFilter, taskFilter]
   )
 
   const filterOptions: Array<{ id: TaskFilter; label: string }> = [
-    { id: 'all', label: 'IELTS Academic' },
+    { id: 'all', label: '全部任务' },
     { id: 'task1', label: 'IELTS Task 1' },
     { id: 'task2', label: 'IELTS Task 2' },
     { id: 'mock', label: '完整模考' }
@@ -197,36 +190,24 @@ export default function HistoryPage() {
   ]
 
   function confirmDelete() {
-    if (!pendingDelete || !userId) return
-    const recordToDelete = pendingDelete
-    setRemovingId(pendingDelete.id)
-    window.setTimeout(() => {
-      void deleteWritingRecord(userId, recordToDelete.id).then((deleted) => {
-        setRemovingId(null)
-        setPendingDelete(null)
-        if (!deleted) return
-        pushToast({
-          kind: 'warning',
-          title: '记录已删除',
-          message: '短时间内可以撤销。',
-          actionLabel: '撤销',
-          onAction: () => {
-            void restoreWritingRecord(userId, deleted).then(() => {
-              pushToast({ kind: 'success', title: '已恢复记录' })
-              void refreshList()
-            })
-          },
-          durationMs: 8000
-        })
-      }).catch((error) => {
-        setRemovingId(null)
-        pushToast({
-          kind: 'error',
-          title: '删除失败',
-          message: error instanceof Error ? error.message : '请稍后重试。'
-        })
-      })
-    }, 220)
+    if (!pendingDelete || !userId || pendingRemoval) return
+    const { id } = pendingDelete
+    setPendingDelete(null)
+    setPendingRemoval(id)
+
+    const finalize = window.setTimeout(() => {
+      void deleteWritingRecord(userId, id).then(() => refreshList()).catch((error) => {
+        pushToast({ kind: 'error', title: '删除失败', message: error instanceof Error ? error.message : '请稍后重试。' })
+      }).finally(() => setPendingRemoval(null))
+    }, 8000)
+
+    pushToast({
+      kind: 'warning', title: '记录已从列表移除', actionLabel: '撤销', durationMs: 8000,
+      onAction: () => {
+        window.clearTimeout(finalize)
+        setPendingRemoval(null)
+      }
+    })
   }
 
   if (!preferencesLoaded || sessionStatus === 'loading' || isLoading) return <PageSkeleton />
@@ -298,6 +279,7 @@ export default function HistoryPage() {
                   key={option.id}
                   className={`filter-option ${taskFilter === option.id ? 'is-active' : ''}`}
                   type="button"
+                  aria-pressed={taskFilter === option.id}
                   onClick={() => setTaskFilter(option.id)}
                 >
                   <span className="filter-box">
@@ -310,11 +292,21 @@ export default function HistoryPage() {
 
             <div className="filter-group">
               <h3 className="ui-label">时间范围</h3>
-              <select className="filter-select" value={rangeFilter} onChange={(event) => setRangeFilter(event.target.value as RangeFilter)}>
+              <select aria-label="时间范围" className="filter-select" value={rangeFilter} onChange={(event) => setRangeFilter(event.target.value as RangeFilter)}>
                 <option value="7">最近 7 天</option>
                 <option value="30">最近 30 天</option>
                 <option value="year">今年</option>
                 <option value="all">全部时间</option>
+              </select>
+            </div>
+
+            <div className="filter-group">
+              <label className="ui-label" htmlFor="history-question-filter">题型</label>
+              <select id="history-question-filter" className="filter-select" value={questionFilter}
+                onChange={(event) => setQuestionFilter(event.target.value)}>
+                <option value="all">全部题型</option>
+                {Array.from(new Set(records.flatMap((record) => record.questionTypes ?? []))).filter((type) => type !== 'mock').sort()
+                  .map((type) => <option key={type} value={type}>{QuestionTypeLabels[type as keyof typeof QuestionTypeLabels] ?? type}</option>)}
               </select>
             </div>
 
@@ -326,6 +318,7 @@ export default function HistoryPage() {
                     key={option.id}
                     className={`filter-chip ${scoreFilter === option.id ? 'is-active' : ''}`}
                     type="button"
+                    aria-pressed={scoreFilter === option.id}
                     onClick={() => setScoreFilter(option.id)}
                   >
                     {option.label}
@@ -338,9 +331,11 @@ export default function HistoryPage() {
 
         <div className="history-list">
           {visibleRecords.length > 0 ? (
-            visibleRecords.map((record) => (
-              <HistoryCard key={record.id} record={record} removing={removingId === record.id} onDelete={setPendingDelete} />
-            ))
+            <ul className={styles.list} role="list">
+              {visibleRecords.map((record) => (
+                <HistoryCard key={record.id} record={record} deleting={Boolean(pendingRemoval)} onDelete={setPendingDelete} />
+              ))}
+            </ul>
           ) : (
             <EmptyState title="暂无匹配记录" message="请调整搜索或筛选条件，或完成一次批改后再查看。" href="/practice" action="开始练习" />
           )}
@@ -350,7 +345,7 @@ export default function HistoryPage() {
       <ConfirmDialog
         open={Boolean(pendingDelete)}
         title="删除这条练习记录？"
-        message="删除后会先从列表移除，短时间内可以点击“撤销”恢复。"
+        message="确认后有 8 秒可撤销，随后删除记录。"
         confirmLabel="删除"
         cancelLabel="取消"
         tone="danger"

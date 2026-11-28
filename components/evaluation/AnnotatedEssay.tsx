@@ -1,14 +1,15 @@
 'use client'
 
-import { memo, useMemo, type ReactNode } from 'react'
+import { memo, useId, useMemo, type ReactNode } from 'react'
 import { compareAnnotationPriority, isResolvedAnnotation } from '@/lib/essay-annotations'
 import { EssayAnnotationLabels, type EssayAnnotation } from '@/lib/writing-records'
+import styles from './report.module.css'
 
 type AnnotatedEssayProps = {
   essay: string
   annotations: EssayAnnotation[]
   selectedId?: string | null
-  onSelect: (annotationId: string) => void
+  onSelect: (annotationId: string, trigger: HTMLButtonElement) => void
 }
 
 export const AnnotatedEssay = memo(function AnnotatedEssay({
@@ -17,6 +18,7 @@ export const AnnotatedEssay = memo(function AnnotatedEssay({
   selectedId,
   onSelect
 }: AnnotatedEssayProps) {
+  const descriptionId = useId()
   const renderable = useMemo(
     () => annotations.filter((annotation) => isResolvedAnnotation(annotation, essay)),
     [annotations, essay]
@@ -68,25 +70,25 @@ export const AnnotatedEssay = memo(function AnnotatedEssay({
           type="button"
           className={`annotation-mark annotation-${active.category} severity-${active.severity} ${selectedIndex >= 0 ? 'is-active' : ''}`}
           aria-label={`${EssayAnnotationLabels[active.category]}：${active.originalText}${covering.length > 1 ? `，此处共 ${covering.length} 个问题` : ''}`}
-          aria-describedby={`annotation-desc-${active.id}`}
+          aria-describedby={`${descriptionId}-${active.id}`}
+          aria-haspopup="dialog"
           data-annotation-id={active.id}
-          data-annotation-count={covering.length}
-          onClick={() => onSelect(ordered[(selectedIndex + 1 + ordered.length) % ordered.length].id)}
+          data-annotation-ids={ordered.map((annotation) => annotation.id).join(' ')}
+          onClick={(event) => onSelect(active.id, event.currentTarget)}
         >
           {text}
-          {covering.length > 1 ? <sup className="annotation-count-badge">{covering.length}</sup> : null}
         </button>
       )
     }
 
     return nextNodes
-  }, [essay, onSelect, renderable, selectedId])
+  }, [descriptionId, essay, onSelect, renderable, selectedId])
 
   return (
-    <div className="annotated-essay" aria-label="带错误标注的作文原文">
+    <div className={`annotated-essay ${styles.original}`} aria-label="带错误标注的作文原文">
       <span className="sr-only">
         {renderable.map((annotation) => (
-          <span key={annotation.id} id={`annotation-desc-${annotation.id}`}>
+          <span key={annotation.id} id={`${descriptionId}-${annotation.id}`}>
             {EssayAnnotationLabels[annotation.category]}，严重程度 {annotation.severity}，建议：{annotation.suggestion}
           </span>
         ))}
