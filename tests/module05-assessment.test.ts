@@ -1,3 +1,4 @@
+import { buildEssayEvidence } from '@/lib/skill-mastery/essay-evidence'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createServer } from 'node:http'
@@ -92,7 +93,12 @@ test('live scoring contract is enforced through the streaming provider path', as
       }]
     } : {
       validity: 'valid', overall_feedback: '可以加强论证。', next_steps: ['补充例子。'], uncertainty: null,
-      scores: { TR: criterion, CC: criterion, LR: criterion, GRA: criterion }
+      scores: { TR: criterion, CC: criterion, LR: criterion, GRA: criterion },
+      skill_observations: [{
+        skill: 'lang_agreement', quote: 'Public transport reduce', occurrence: 1, result: 'incorrect',
+        reason: '主语 transport 采用单数动词。', certainty: 'clear',
+        correction: 'Public transport reduces', pattern: 'subject_verb_agreement'
+      }]
     }
     response.setHeader('content-type', 'text/event-stream')
     response.end(`data: ${JSON.stringify({ choices: [{ delta: { content: JSON.stringify(result) }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`)
@@ -112,4 +118,8 @@ test('live scoring contract is enforced through the streaming provider path', as
   assert.deepEqual(result.nextSteps, ['补充例子。'])
   assert.equal(result.annotations?.[0].start, essay.indexOf('reduce'))
   assert.equal(result.annotations?.[0].skillId, 'grammar')
+  const evidence = buildEssayEvidence({ task: 'task2', essay,
+    observations: result.skillObservations ?? [], annotations: result.annotations ?? [] })
+  assert.deepEqual(evidence.map(({ skill, pattern, start, e }) => [skill, pattern, start, e]),
+    [['lang_agreement', 'subject_verb_agreement', 0, 0]])
 })

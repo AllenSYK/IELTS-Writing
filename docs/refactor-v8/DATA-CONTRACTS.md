@@ -57,3 +57,17 @@ Task 1 新题库通过适配器产出现有 `Task1Visual` 接收的 `chartType`�
 - `writing_assessments` 为每份成功注册的评估记录原文和题干指纹、用户、任务、结果及发生时刻。绑定时保存不可变原文及题干快照，并生成 `essay_id + task_type + assessment_version` 唯一序列，过期未绑定项随评分请求清理。报告删除级联删除已绑定版本。表和当前版本视图仅服务角色可用。
 - `current_writing_assessment_events` 为模块 06 暴露 `event_id, event_type, user_id, essay_id, assessment_id, assessment_version, task_type, question_id, raw_criteria, raw_overall, display_overall, annotations, occurred_at, validity`。每个论文任务仅返回当前有效版本。模考综合不另发事件。查看报告不触发写入。
 - `GET/POST /api/user/writing-records/[id]/assessment` 读取本人的版本摘要或重评原文。范文请求可指定 `targetBand`，留存按任务及当前版本关联的 `modelExamples`。历史摘要 RPC 在兼容原形的 `evaluation` 投影中加入 `questionTypes`。
+
+## 2026-11-28 · 模块 06 题目、证据与专项
+
+| 边界 | 实际协议 |
+| --- | --- |
+| 技能与参数 | `writing_skills` 固定 31 项身份、名称与任务分组。 `skill_criterion_weights` 按技能、版本存教学权重。 `skill_parameter_versions` 保存管理员、时间与不可变参数版本。 |
+| 题目特征 | `question_features` 以题目 UUID、算法版本和来源摘要为键，保存源更新时间、题型、主题、难度、时间、专项支持、可信度、向量及审核状态。题库导入成功后缓存待审版本。管理员可分批扫描已上架题库。推荐使用已通过、可见、来源版本一致的快照。 |
+| 作文证据 | `writing_assessments` 增加服务端观察包、题型与参数版本。保存报告产生首次绑定并原子入账。 `active_skill_evidence` 与 `active_skill_errors` 提供当前有效版本。已签发的旧评估仍可读，后来重新批改可产生新版证据。 |
+| 专项与档案 | `drill_questions` 保存服务端版本化题目、任务场景与答案。 `drill_attempts` 按用户和题目版本保留首次作答、提示、评分租约及结果。技能、错误与复习投影存于 `skill_evidence_events`、`error_patterns`、`error_occurrences`、`user_skill_states` 和 `review_states`。所有新表启用 RLS 并限定服务端访问。 |
+| 用户端 | `GET /api/study-plan/skills` 读取本人技能与错题分组，支持本人报告筛选、发生记录分页和恢复已开专项。 `POST` 接收 `start`、`hint`、`submit`。首次答案服务器锁定，评分成功后一次性保存记录、掌握与复习。响应按需要披露题目和反馈。 |
+| 管理端 | `GET/POST /api/admin/past-papers/features` 需要现有管理员身份。写入复用本站来源校验，支持 `backfill`、`review` 和发布新 `parameters`。批量回填游标按题目 ID 推进。 |
+| 数据归属 | 写作记录和账户移除清理关联证据及材料化状态。若隔离栈已包含既有学习数据清除 RPC，新迁移保持原签名并一起清除专项提交、待绑定评估和状态。 |
+
+[迁移](../../supabase/migrations/20261128210347_skill_mastery.sql) · [用户工作台](../../app/study-plan/errors/skills)

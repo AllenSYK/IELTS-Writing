@@ -3,8 +3,8 @@ import { after } from 'next/server'
 import { createHash } from 'node:crypto'
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/server'
 import { normalizeEvaluation } from '@/lib/writing-records'
-import type { EssayEvaluation } from '@/lib/writing-record-types'
-import type { EssayEvaluationInput } from '@/lib/ielts-evaluation'
+import { buildEssayEvidence } from '@/lib/skill-mastery/essay-evidence'
+import type { EssayEvaluationInput, SkillEvaluation } from '@/lib/ielts-evaluation'
 
 let cleanupAt = 0
 
@@ -12,8 +12,9 @@ function hashSource(value: string) {
   return createHash('sha256').update(value).digest('hex')
 }
 
-export async function issueWritingAssessment(userId: string, input: EssayEvaluationInput, evaluation: EssayEvaluation) {
-  const normalized = normalizeEvaluation(evaluation)
+export async function issueWritingAssessment(userId: string, input: EssayEvaluationInput, evaluation: SkillEvaluation) {
+  const { skillObservations, ...report } = evaluation
+  const normalized = normalizeEvaluation(report)
   const scoring = normalized?.scoring
   if (!scoring) throw new Error('Missing assessment scoring metadata')
 
@@ -31,9 +32,14 @@ export async function issueWritingAssessment(userId: string, input: EssayEvaluat
     task_type: input.taskType,
     essay_hash: hashSource(input.essay),
     prompt_hash: hashSource(input.prompt ?? ''),
-    evaluation: normalized
+    evaluation: normalized,
+    skill_question_type: input.questionType || null,
+    skill_observations: buildEssayEvidence({
+      essay: input.essay, task: input.taskType, questionType: input.questionType,
+      annotations: normalized.annotations ?? [], observations: skillObservations ?? []
+    })
   }).select('id').single()
   if (error || !data) throw new Error('Writing assessment could not be registered')
 
-  return { ...evaluation, scoring: { ...scoring, assessmentId: data.id as string } }
+  return { ...report, scoring: { ...scoring, assessmentId: data.id as string } }
 }

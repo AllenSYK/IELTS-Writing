@@ -94,3 +94,15 @@ AUDIT_PUBLIC_SMOKE=1 node tests/audit/browser-baseline.mjs "$audit_dir/result" "
 ## 2026-11-28 · 模块 05
 
 验证记录见 [模块 05 证据](evidence/module05-verification.json)。工作区用 `npm run ci`。本地 PostgreSQL 测试用 `node tests/audit/module05-postgres.mjs <embedded-postgres 所在目录>`。浏览器沿用模块 00 的隔离构建，设置 `MODULE05_BROWSER=1` 比对 30 张受保护截图并运行桌面与移动报告检查。只跑报告可使用 `MODULE05_ONLY=1`。
+
+## 2026-11-28 · 模块 06
+
+| 检查 | 结果 |
+| --- | --- |
+| 工作区 CI | 旧地图守卫、类型检查、347 项测试通过。ESLint 0 错误，3 条既有警告。 |
+| 独立提交候选 | 类型检查和 17 项模块 04–06 的题库、评估及技能用例通过。 |
+| PostgreSQL 17.12 | 真实迁移及事务断言通过。同一用户两个服务连接并发提交只保留首答，结算只入账一次。 |
+| 浏览器 | 390px 学生端、键盘展开、提示、锁定恢复、同图 Overview 三阶及匿名拦截。后台批量建立待审特征、审批与发布参数通过。回环模型返回结构化反馈。 |
+| 回归 | 隔离构建、旧学习与错题 E2E、公开页面、报告历史和打印视图通过。15 个 Task 1 样本 30 张截图逐字节一致，冻结恢复保留草稿和计时。 |
+
+仓库根目录运行 `npm run ci`。本地数据库用 `node tests/audit/module06-postgres.mjs <embedded-postgres 安装目录>`。沿用回环浏览器隔离构建，设置 `MODULE06_BROWSER=1 MODULE05_BROWSER=1 AUDIT_PUBLIC_SMOKE=1`。只跑模块 06 可设 `MODULE06_ONLY=1`，同时加 `MODULE06_AI=1` 用开发服务器测试回环模型。 [机器证据](evidence/module06-verification.json)

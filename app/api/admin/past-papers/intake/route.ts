@@ -1,8 +1,10 @@
+import { after } from 'next/server'
 import { z } from 'zod'
 import { json } from '@/lib/http'
 import { adminApiError, requireAdminService } from '@/lib/web-license/admin-api'
 import { MaxImportBytes, parseQuestionImport, type ImportLine } from '@/lib/question-bank/import'
 import { buildImportPreview } from '@/lib/question-bank/preview'
+import { cacheIntakeFeatures } from '@/lib/skill-mastery/question-bank'
 
 const Id = z.string().uuid()
 const Change = z.discriminatedUnion('action', [
@@ -91,9 +93,17 @@ export async function POST(request: Request) {
           : input.action === 'rollback' ? 'roll_back_question_bank_batch' : 'restore_question_bank_batch'
         const args = { p_actor: user.id, p_batch: input.batchId, ...(input.action === 'apply' ? { p_rows: input.rows } : {}) }
         const { data, error } = await service.rpc(rpc, args)
-        return error || !data
-          ? json({ message: '批次状态已变化或操作失败，请刷新核对。' }, { status: 409 })
-          : json({ success: true, batchId: input.batchId, result: data })
+        if (error || !data) return json({ message: '批次状态已变化或操作失败，请刷新核对。' }, { status: 409 })
+        if (input.action !== 'rollback') {
+          after(async () => {
+            try {
+              await cacheIntakeFeatures(service, input.batchId, input.action === 'apply' ? input.rows : undefined)
+            } catch {
+              console.warn('[writing-features] intake backfill pending', input.batchId)
+            }
+          })
+        }
+        return json({ success: true, batchId: input.batchId, result: data })
       }
       if (input.action === 'reject') {
         const { data, error } = await service.from('question_upload_candidates')

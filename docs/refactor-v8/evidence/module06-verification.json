@@ -1,0 +1,69 @@
+{
+  "module": "06",
+  "date": "2026-11-28",
+  "startCommit": "9631d1b22f1276b1e0cc609621156ec4ca3f1b5b",
+  "status": "partially verified",
+  "ci": {
+    "testsPassed": 347,
+    "eslintErrors": 0,
+    "existingEslintWarnings": 3
+  },
+  "isolatedCommitCandidate": {
+    "typecheck": "passed",
+    "focusedTestsPassed": 17
+  },
+  "build": "passed in the loopback configuration",
+  "postgres": {
+    "version": "17.12",
+    "checks": [
+      "31 catalogue rows and rubric weight versions",
+      "Current-version binding, UTF-16 and Unicode-source offsets, uncertain data exclusions",
+      "Soft start, Bayesian prior and posterior, learning only on effective correct feedback",
+      "Guess reliability, independent transfers, seen-answer exclusion, weakening and reactivation",
+      "Deterministic replay on regrade and projection cleanup on deletion",
+      "Fixed review ladder, hints, lapses and user isolation",
+      "Question source visibility and versioned approval",
+      "Two real service-role connections with a single locked answer and a single settlement"
+    ]
+  },
+  "task1": {
+    "visualSamples": 15,
+    "screenshotsMatchedByteForByte": 30,
+    "draftRestoredAfterFrozenTab": true,
+    "browserVersion": "159.0.8154.6"
+  },
+  "browser": {
+    "application": {
+      "mobileWidth": 390,
+      "keyboardDisclosure": true,
+      "noHorizontalOverflow": true,
+      "softStart": true,
+      "hints": true,
+      "firstAnswerLockedAcrossReload": true,
+      "originalChartOverviewSequence": true,
+      "anonymousDenied": true,
+      "adminReviewAndParameterPublication": true
+    },
+    "structuredAiFeedback": true,
+    "reportRegression": [
+      "desktop report, dialog focus, original text, cached example and printable PDF",
+      "390px report, annotation selection and history filters"
+    ],
+    "publicSiteSmokePassed": true,
+    "legacyLearningE2E": "passed",
+    "legacyErrorNotebookE2E": "passed",
+    "environmentNote": "The production browser baseline logged the existing CSP block of the loopback-only browser Auth URL. The new targeted browser passes reported no uncaught page errors."
+  },
+  "pending": [
+    "History-based validation and calibration of teaching weights, BKT parameters and evidence reliability",
+    "Full isolated Supabase Auth/Data API/Storage stack",
+    "Live-provider contract and billed usage in an isolated environment",
+    "Historical report evidence before versioned observations; existing legacy notebook remains available"
+  ],
+  "production": {
+    "deployed": false,
+    "databaseWrite": false,
+    "payment": false,
+    "pushed": false
+  }
+}

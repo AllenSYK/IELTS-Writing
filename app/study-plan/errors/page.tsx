@@ -159,6 +159,7 @@ export default function ErrorNotebookPage() {
   return (
     <main className="ui-page" data-main-content tabIndex={-1}>
       <section className="analytics-main" style={{ paddingTop: 'var(--stack-sm)' }}>
+        <a className="ui-secondary-button" href={recordFilter ? `/study-plan/errors/skills?record=${encodeURIComponent(recordFilter)}` : '/study-plan/errors/skills'}>写作专项与错题复习</a>
         {recordFilter ? (
           <div
             style={{

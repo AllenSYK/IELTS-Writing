@@ -44,9 +44,14 @@ import {
   type WritingTaskType
 } from '@/lib/writing-record-types'
 
+import { EssayObservationSchema, type EssayObservation } from '@/lib/skill-mastery/essay-evidence'
+import { ErrorPatterns, WritingSkills, skillApplies } from '@/lib/skill-mastery/catalog'
+
+export type SkillEvaluation = EssayEvaluation & { skillObservations?: EssayObservation[] }
+
 const MAX_SCORING_TOKENS = 4_800
 const MAX_ANNOTATION_TOKENS = 3_600
-const GRADING_VERSION = 'strict-rubric-v6'
+const GRADING_VERSION = 'strict-rubric-v7'
 const CACHE_TTL_MS = 24 * 60 * 60 * 1_000
 
 export const EssayEvaluationInputSchema = z.object({
@@ -552,6 +557,8 @@ function scoringResponseExample(taskType: Exclude<WritingTaskType, 'mock'>) {
 }
 
 function buildScoringPrompt(input: EssayEvaluationInput) {
+  const skillGuide = WritingSkills.filter(({ id }) => skillApplies(id, input.taskType))
+    .map(({ id, label }) => id + ' (' + label + ')').join(', ')
   return `Score the candidate response using the supplied IELTS Writing band descriptors.
 
 Apply the scoring rules from the System Prompt. Score each criterion independently from the evidence. Replace all placeholder strings in response_shape; each band must be an integer.
@@ -578,6 +585,12 @@ ${LexicalRubric}
 
 ${GrammarRubric}
 </band_descriptors>
+
+For full assessments, also return skill_observations (up to 10, optional). Use a separate exact essay quote for each actually observed application. Do not infer correctness from silence or use a criterion band as skill performance. Omit inapplicable skills; require direct evidence and a specific explanation. For omission, only mark it when the quoted section clearly attempts the criterion. Split different error modes in the same sentence.
+Allowed skill IDs: ${skillGuide}.
+Observation shape: {"skill":"allowed ID","quote":"exact source text","occurrence":1,"result":"correct|partial|incorrect","reason":"简体中文具体依据","certainty":"clear|uncertain","pattern":null,"correction":null,"action":null}.
+Use a matching error pattern where known: ${Object.keys(ErrorPatterns).join(', ')}. Omit correction for reasoning or structural advice; use action "delete" only for explicit deletion.
+For quick assessments omit skill_observations. Current mode: ${input.phase ?? 'full'}.
 
 <response_shape>
 ${JSON.stringify(scoringResponseExample(input.taskType), null, 2)}
@@ -806,11 +819,16 @@ function validateLiveScoring(value: unknown, input: EssayEvaluationInput) {
   )) {
     throw new AiResponseError('AI 返回的分项依据或提分说明不完整。', 'ai_scoring_schema_error')
   }
-  return result
+  const observations = input.phase === 'quick' ? [] : z.array(z.unknown()).max(10)
+    .safeParse(value.skill_observations).data ?? []
+  return { ...result, skillObservations: observations.flatMap((item) => {
+    const parsed = EssayObservationSchema.safeParse(item)
+    return parsed.success ? [parsed.data] : []
+  }) }
 }
 
 type CachedEvaluation = {
-  result: EssayEvaluation
+  result: SkillEvaluation
   timestamp: number
 }
 
@@ -860,7 +878,7 @@ function getCachedEvaluation(cacheKey: string) {
   return cached.result
 }
 
-function cacheEvaluation(cacheKey: string, result: EssayEvaluation) {
+function cacheEvaluation(cacheKey: string, result: SkillEvaluation) {
   evaluationCache.set(cacheKey, { result, timestamp: Date.now() })
   if (evaluationCache.size > 100) {
     const oldestKey = evaluationCache.keys().next().value
@@ -938,13 +956,13 @@ function createEvaluationResult({
   essay,
   requestId
 }: {
-  scoring: AiScoringResult
+  scoring: AiScoringResult & { skillObservations?: EssayObservation[] }
   annotations: EssayAnnotation[]
   config: Pick<AiConfig, 'provider' | 'model' | 'gateway'>
   taskType: Exclude<WritingTaskType, 'mock'>
   essay: string
   requestId: string
-}): EssayEvaluation {
+}): SkillEvaluation {
   const firstCriterion = taskType === 'task1' ? scoring.taskAchievement : scoring.taskResponse
   const firstCriterionKey = taskType === 'task1' ? 'taskAchievement' : 'taskResponse'
   const criteria: Partial<Record<CriterionKey, CriterionScore>> = {
@@ -977,6 +995,7 @@ function createEvaluationResult({
   }
 
   return {
+    skillObservations: scoring.skillObservations,
     scoring: {
       ...score,
       taskType,
@@ -1176,7 +1195,7 @@ export function parseAiEvaluationText(
 export async function evaluateEssayWithAi(
   input: EssayEvaluationInput,
   options: { requestId?: string; cacheScope?: string; config?: AiConfig; regrade?: boolean } = {}
-): Promise<EssayEvaluation> {
+): Promise<SkillEvaluation> {
   assertAssessableEssay(input.essay)
   const config = options.config ?? await getEffectiveGradingAiConfig()
   const phase = input.phase || 'full'

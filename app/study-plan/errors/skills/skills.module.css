@@ -1,0 +1,46 @@
+.main { overflow-wrap: anywhere; }
+.workspace { width: min(100%, 900px); margin-inline: auto; min-width: 0; padding: var(--space-6); }
+.workspace > section { margin-block: var(--space-8); }
+.workspace h1, .workspace h2, .workspace h3 { margin-block: var(--space-3); }
+.workspace p { margin-block: var(--space-2); }
+.links, .toolbar, .skill {
+  display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap;
+}
+.toolbar { padding-block: var(--space-3); }
+.toolbar label { display: flex; gap: var(--space-3); align-items: center; }
+.workspace :is(select, textarea, input:not([type='radio'])) {
+  background: var(--ds-surface);
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-field);
+  color: inherit;
+  font: inherit;
+  font-size: max(1rem, 1em);
+  padding: var(--space-2) var(--space-3);
+}
+.rows { list-style: none; padding: 0; margin: 0; }
+.skill, .detail { border-block-start: 1px solid var(--outline-variant); }
+.skill { padding-block: var(--space-3); justify-content: space-between; }
+.muted { color: var(--ds-muted); }
+.detail summary { cursor: pointer; padding-block: var(--space-4); min-height: 48px; }
+.detail summary span { margin-inline-start: var(--space-3); }
+.detail > div { padding-block-end: var(--space-4); }
+.occurrence { margin-block: var(--space-3); padding-block: var(--space-3); border-block-start: 1px solid var(--outline-variant); }
+.occurrence mark { background: transparent; color: inherit; text-decoration: underline; text-underline-offset: .2em; }
+.drill { border-block: 1px solid var(--outline-variant); padding-block: var(--space-4); }
+.drill form { display: grid; gap: var(--space-3); padding-block: var(--space-4); }
+.drill :is(textarea, input:not([type='radio'])) { display: block; width: 100%; margin-block-start: var(--space-2); }
+.options { min-inline-size: 0; border: 0; margin: 0; padding: 0; }
+.options div { display: flex; align-items: center; gap: var(--space-3); }
+.options input { accent-color: var(--ds-accent); }
+.options label { display: flex; align-items: center; min-block-size: 48px; }
+.feedback { border-inline-start: 2px solid var(--ds-accent); padding-inline-start: var(--space-3); }
+@media (prefers-reduced-motion: no-preference) {
+  .feedback { animation: show-feedback var(--motion-hover, 140ms) ease-out; }
+}
+@keyframes show-feedback {
+  from { opacity: .6; }
+  to { opacity: 1; }
+}
+@media (max-width: 480px) {
+  .workspace { padding: var(--space-4); }
+}

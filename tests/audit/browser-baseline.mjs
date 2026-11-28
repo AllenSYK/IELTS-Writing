@@ -8,6 +8,7 @@ import { basename, join, resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { questionBankFixture, verifyModule04 } from './module04-browser.mjs'
 import { scoringFixture, verifyModule05 } from './module05-browser.mjs'
+import { writingSkillsFixture, verifyModule06 } from './module06-browser.mjs'
 import { memberQuotaFixture, verifyQuotaSidebar } from './module03-browser.mjs'
 
 const appOrigin = 'http://127.0.0.1:47331'
@@ -21,6 +22,8 @@ assert.ok(!(await readdir('.')).some((file) => file === '.env' || (file.startsWi
 
 const fixtures = JSON.parse(await readFile(new URL('./task1-fixtures.json', import.meta.url), 'utf8'))
 const module01 = process.env.MODULE01_BROWSER === '1' || process.env.MODULE01_ONLY === '1'
+const module06Ai = process.env.MODULE06_AI === '1'
+const module06 = process.env.MODULE06_ONLY === '1' || process.env.MODULE06_BROWSER === '1'
 const module05 = process.env.MODULE05_ONLY === '1' || process.env.MODULE05_BROWSER === '1'
 const module04 = process.env.MODULE04_BROWSER === '1' || process.env.MODULE04_ONLY === '1'
 const questions = new Map(fixtures.map(({ question }) => [question.id, question]))
@@ -28,6 +31,7 @@ const actor = { id: '8fb7738d-2286-4435-8fb7-7a679c8ed228', email: 'audit@exampl
 const adminActor = { ...actor, id: '00000000-0000-4000-8000-000000000047', email: 'fixture-admin@example.invalid' }
 const intakeFixture = questionBankFixture(fixtures, actor.id)
 const recordId = 'd004f33c-a7bb-4863-95b9-321b31421dc8'
+const skillFixture = writingSkillsFixture(actor.id, adminActor.id, recordId)
 const recordDate = '2026-11-27T12:00:00Z'
 const essay = 'The table compares travel habits across five cities.'
 const evaluation = { overallBand: '6.5', bandEstimate: '6.5', summary: 'Audit fixture feedback.', criteria: {} }
@@ -75,14 +79,32 @@ const fixture = createServer(async (request, response) => {
   }
   if (request.method === 'OPTIONS') return send(null, 204)
   if (url.pathname === '/auth/v1/user') {
-    if (module04 && request.headers.authorization === 'Bearer ' + adminToken) return send(adminActor)
+    if ((module04 || module06) && request.headers.authorization === 'Bearer ' + adminToken) return send(adminActor)
     return request.headers.authorization === 'Bearer ' + token ? send(actor) : send({}, 401)
   }
   if (module04 && await intakeFixture.handle(resource, request, url, send, row)) return
+  if (module06 && await skillFixture.handle(resource, request, url, send, row)) return
+  if (module06Ai) {
+    if (resource === 'rpc/ai_quota_open') return send({ state: 'legacy' })
+    if (['rpc/ai_resolve_model', 'rpc/ai_begin_call'].includes(resource)) return send({ code: 'PGRST202' }, 404)
+    if (url.pathname === '/v1/chat/completions') {
+      const chunks = []
+      for await (const chunk of request) chunks.push(chunk)
+      const body = JSON.parse(Buffer.concat(chunks))
+      assert.equal(body.stream, false)
+      const data = JSON.parse(body.messages[1].content)
+      assert.equal(data.source.questionType, 'line_chart')
+      assert.match(data.answer, /Tokyo/)
+      return send({ choices: [{ message: { content: JSON.stringify({
+        coverage: 'meets', quote: data.answer,
+        feedback: '有效概述整体变化和主要差异。', example: data.answer
+      }) } }] })
+    }
+  }
   if (resource === 'rpc/ai_quota_snapshot') return send((process.env.MODULE03_BROWSER === '1' || process.env.MODULE03_ONLY === '1') ? memberQuotaFixture : { state: 'legacy' })
   if (resource === 'rpc/get_membership_access_state') {
     let identity = actor
-    if (module04) {
+    if (module04 || module06) {
       const chunks = []
       for await (const chunk of request) chunks.push(chunk)
       const query = JSON.parse(Buffer.concat(chunks))
@@ -132,11 +154,14 @@ const fixture = createServer(async (request, response) => {
 
 fixture.listen(47330, '127.0.0.1')
 await once(fixture, 'listening')
-const app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '47331'], {
+const runtimeArgs = module06Ai ? ['dev', '--webpack'] : ['start']
+const app = spawn(process.execPath, ['node_modules/next/dist/bin/next', ...runtimeArgs, '--hostname', '127.0.0.1', '--port', '47331'], {
   // Use a build made with the same local URL. Run from a sandbox copy without .env files.
   env: { PATH: process.env.PATH, NEXT_TELEMETRY_DISABLED: '1', NEXT_PUBLIC_SUPABASE_URL: dbOrigin,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: 'local-fixture-anon', SUPABASE_SERVICE_ROLE_KEY: 'local-fixture-service',
-    IELTS_DESIGN_PREVIEW: module01 ? '1' : '' },
+    IELTS_DESIGN_PREVIEW: module01 ? '1' : '',
+    ...(module06Ai ? { AI_PROVIDER: 'qwen', AI_BASE_URL: dbOrigin + '/v1', AI_API_KEY: 'module06-loopback',
+      AI_GATEWAY_LOCAL_TEST: '1' } : {}) },
   stdio: ['ignore', 'pipe', 'pipe']
 })
 let serverLog = ''
@@ -181,14 +206,18 @@ const writer = '/write/task1?studyPlanTaskId=' + fixtures[0].question.id
 const timed = (t) => Math.round(performance.now() - t)
 
 try {
-  for (let attempt = 0; attempt < 50; attempt++) {
+  for (let attempt = 0; attempt < (module06Ai ? 120 : 50); attempt++) {
     try {
       if ((await fetch(appOrigin + '/robots.txt', { signal: AbortSignal.timeout(1000) })).ok) break
     } catch {}
-    assert.ok(app.exitCode === null && attempt < 49, 'Local production build did not start')
+    assert.ok(app.exitCode === null && attempt < (module06Ai ? 119 : 49), 'Local production build did not start')
     await new Promise((resolve) => setTimeout(resolve, 200))
   }
-  if (process.env.MODULE05_ONLY === '1') {
+  if (process.env.MODULE06_ONLY === '1') {
+    await mkdir(output, { recursive: true })
+    browser = await chromium.launch()
+    report.module06 = await verifyModule06({ browser, appOrigin, cookie, output, recordId, adminCookie, exerciseAi: module06Ai })
+  } else if (process.env.MODULE05_ONLY === '1') {
     await mkdir(output, { recursive: true })
     browser = await chromium.launch()
     report.module05 = await verifyModule05({ browser, appOrigin, cookie, output, record })
@@ -345,6 +374,7 @@ try {
     const { verifyModule01 } = await import('./module01-browser.mjs')
     report.module01 = await verifyModule01({ appOrigin, dbOrigin, output, cookie, writer })
   }
+  if (module06) report.module06 = await verifyModule06({ browser, appOrigin, cookie, output, recordId, adminCookie, exerciseAi: module06Ai })
   if (module05) report.module05 = await verifyModule05({ browser, appOrigin, cookie, output, record })
   if (module04) report.module04 = await verifyModule04({ browser, appOrigin, cookie, adminCookie, fixture: intakeFixture })
   if (process.env.MODULE03_BROWSER === '1') report.module03 = await verifyQuotaSidebar({ browser, appOrigin, cookie, output })
