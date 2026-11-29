@@ -5,7 +5,8 @@ import { FormEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore }
 import { ArrowLeft, CheckCircle2, LockKeyhole, Mail, PencilLine, RotateCcw, ShieldCheck, UserPlus } from 'lucide-react'
 import { AgreementConsent } from '@/components/auth/AgreementConsent'
 import { PasswordVisibilityButton } from '@/components/auth/PasswordVisibilityButton'
-import { AuthBrandHeader } from '@/components/auth/AuthBrandHeader'
+import { AuthFrame } from '@/components/auth/AuthFrame'
+import { PageHeading } from '@/components/ui/layout'
 import { AuthSpinner, AuthSubmitButton } from '@/components/auth/AuthSubmitButton'
 import { OtpCodeInput, type OtpCodeInputHandle } from '@/components/auth/OtpCodeInput'
 import { isEmailOtpCode } from '@/lib/auth/email-otp'
@@ -256,183 +257,176 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="auth-page auth-page-modern" data-main-content tabIndex={-1}>
-      <section className="auth-panel auth-panel-modern auth-register-panel">
-        <AuthBrandHeader />
+    <AuthFrame>
 
-        {step === 'success' ? (
-          <div className="auth-success-state">
-            <span className="auth-success-orb"><CheckCircle2 size={34} /></span>
-            <p className="auth-kicker">邮箱验证成功</p>
-            <h1>您的账号已创建</h1>
-            <p>{message || '现在可以登录，并在会员中心查看权益和选择订阅。'}</p>
-            <a className="ds-button ds-button--primary auth-main-button" href="/login">前往登录</a>
-          </div>
-        ) : null}
+      {step === 'success' ? (
+        <div className="auth-success-state">
+          <span className="auth-success-orb"><CheckCircle2 size={34} /></span>
+          <p className="auth-kicker">邮箱验证成功</p>
+          <h1>您的账号已创建</h1>
+          <p>{message || '现在可以登录，并在会员中心查看权益和选择订阅。'}</p>
+          <a className="ds-button ds-button--primary auth-main-button" href="/login">前往登录</a>
+        </div>
+      ) : null}
 
-        {step === 'account' ? (
-          <>
-            <header className="auth-copy">
-              <p className="auth-kicker">邮箱注册</p>
-              <h1>注册账号</h1>
-              <p>先验证邮箱，再创建账号；注册后可在会员中心选择适合自己的订阅。</p>
-            </header>
+      {step === 'account' ? (
+        <>
+          <PageHeading title="注册账号" description="先验证邮箱，再创建账号；注册后可在会员中心选择适合自己的订阅。" />
 
-            <form className="auth-form auth-form-modern" onSubmit={handleAccountSubmit}>
-              <label>
-                <span>邮箱</span>
-                <div className="auth-input-shell">
-                  <Mail size={18} aria-hidden="true" />
-                  <Input
-                    type="email"
-                    value={email}
-                    onChange={(event) => { setEmail(event.target.value); if (error) setError('') }}
-                    name="email"
-                    autoComplete="email"
-                    spellCheck={false}
-                    placeholder="name@example.com"
-                    required
-                  />
-                </div>
-              </label>
-
-              <label htmlFor="register-password">
-                <span>密码</span>
-                <div className="auth-input-shell">
-                  <LockKeyhole size={18} aria-hidden="true" />
-                  <Input
-                    id="register-password"
-                    name="password"
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(event) => { setPassword(event.target.value); if (error) setError('') }}
-                    autoComplete="new-password"
-                    minLength={8}
-                    placeholder="至少 8 位"
-                    required
-                  />
-                  <PasswordVisibilityButton shown={showPassword} onToggle={() => setShowPassword((value) => !value)}
-                    controls="register-password register-password-confirmation" />
-                </div>
-              </label>
-
-              <div className="password-strength" data-score={passwordScore}>
-                <div className="password-bars" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                </div>
-                <div className="password-checks">
-                  {passwordChecks.map((item) => (
-                    <span key={item.label} className={item.ok ? 'is-ok' : ''}>{item.label}</span>
-                  ))}
-                </div>
-              </div>
-
-              <label>
-                <span>确认密码</span>
+          <form className="auth-form auth-form-modern" onSubmit={handleAccountSubmit}>
+            <label>
+              <span>邮箱</span>
+              <div className="auth-input-shell">
+                <Mail size={18} aria-hidden="true" />
                 <Input
-                  id="register-password-confirmation"
-                  name="passwordConfirmation"
-                  type={showPassword ? 'text' : 'password'}
-                  value={confirmPassword}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                  autoComplete="new-password"
-                  minLength={8}
-                  placeholder="再次输入密码"
+                  type="email"
+                  value={email}
+                  onChange={(event) => { setEmail(event.target.value); if (error) setError('') }}
+                  name="email"
+                  autoComplete="email"
+                  spellCheck={false}
+                  placeholder="name@example.com"
                   required
                 />
-              </label>
-
-              <label>
-                <span>邀请码（选填）</span>
-                <Input name="inviteCode" value={inviteCode} onChange={event => setInviteCode(event.target.value.toUpperCase())}
-                  pattern="[0-9A-F]{12}" title="12 位数字或 A 至 F" maxLength={12} autoComplete="off" />
-              </label>
-
-              {error ? <p className="auth-error" role="alert">{error}</p> : null}
-
-              <AgreementConsent
-                checked={agreementsAccepted}
-                disabled={Boolean(loading)}
-                requireReading
-                onChange={setAgreementsAccepted}
-              />
-
-              <AuthSubmitButton
-                type="submit"
-                loading={loading === 'send'}
-                loadingLabel="正在发送"
-                disabled={Boolean(loading) || !agreementsAccepted}
-                icon={<UserPlus size={18} aria-hidden="true" />}
-              >
-                发送邮箱验证码
-              </AuthSubmitButton>
-            </form>
-
-            <p className="auth-switch">
-              已有账号？<a href="/login">登录</a>
-            </p>
-          </>
-        ) : null}
-
-        {step === 'code' ? (
-          <>
-            <header className="auth-copy">
-              <p className="auth-kicker">邮箱验证码</p>
-              <h1>输入 6 位验证码</h1>
-              <p>验证码已发送至 <strong>{maskedEmail}</strong></p>
-            </header>
-
-            <form className="auth-form auth-form-modern" onSubmit={handleVerifySubmit}>
-              <OtpCodeInput
-                ref={codeInputRef}
-                value={code}
-                onChange={(value) => { setCode(value); if (error) setError('') }}
-                disabled={Boolean(loading)}
-                invalid={Boolean(error)}
-                ariaLabel="6 位邮箱验证码"
-              />
-
-              <div className="code-meta">
-                <span><ShieldCheck size={15} />剩余有效时间 {formatSeconds(validLeft)}</span>
-                <button type="button" onClick={() => sendCode('resend')} disabled={Boolean(loading) || cooldownLeft > 0}>
-                  {loading === 'resend' ? <AuthSpinner size={15} /> : <RotateCcw size={15} />}
-                  {cooldownLeft > 0 ? `${cooldownLeft} 秒后重新发送` : '重新发送'}
-                </button>
               </div>
+            </label>
 
-              {message ? <p className="auth-success" role="status">{message}</p> : null}
-              {error ? <p className="auth-error" role="alert">{error}</p> : null}
-
-              <AuthSubmitButton
-                type="submit"
-                loading={loading === 'verify'}
-                loadingLabel="正在创建账号"
-                disabled={Boolean(loading) || !isEmailOtpCode(code) || validLeft <= 0 || !agreementsAccepted}
-                icon={<ShieldCheck size={18} aria-hidden="true" />}
-              >
-                验证并创建账号
-              </AuthSubmitButton>
-
-              <div className="auth-secondary-actions">
-                <button type="button" onClick={invalidateAndReturn} disabled={Boolean(loading)}>
-                  <PencilLine size={16} />
-                  修改邮箱
-                </button>
-                <button type="button" onClick={invalidateAndReturn} disabled={Boolean(loading)}>
-                  <ArrowLeft size={16} />
-                  返回上一步
-                </button>
+            <label htmlFor="register-password">
+              <span>密码</span>
+              <div className="auth-input-shell">
+                <LockKeyhole size={18} aria-hidden="true" />
+                <Input
+                  id="register-password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(event) => { setPassword(event.target.value); if (error) setError('') }}
+                  autoComplete="new-password"
+                  minLength={8}
+                  placeholder="至少 8 位"
+                  required
+                />
+                <PasswordVisibilityButton shown={showPassword} onToggle={() => setShowPassword((value) => !value)}
+                  controls="register-password register-password-confirmation" />
               </div>
-            </form>
+            </label>
 
-            <p className="auth-switch">
-              邮箱验证码只用于注册验证，会员权益可在登录后的会员中心查看。
-            </p>
-          </>
-        ) : null}
-      </section>
-    </main>
+            <div className="password-strength" data-score={passwordScore}>
+              <div className="password-bars" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </div>
+              <div className="password-checks">
+                {passwordChecks.map((item) => (
+                  <span key={item.label} className={item.ok ? 'is-ok' : ''}>{item.label}</span>
+                ))}
+              </div>
+            </div>
+
+            <label>
+              <span>确认密码</span>
+              <Input
+                id="register-password-confirmation"
+                name="passwordConfirmation"
+                type={showPassword ? 'text' : 'password'}
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+                autoComplete="new-password"
+                minLength={8}
+                placeholder="再次输入密码"
+                required
+              />
+            </label>
+
+            <label>
+              <span>邀请码（选填）</span>
+              <Input name="inviteCode" value={inviteCode} onChange={event => setInviteCode(event.target.value.toUpperCase())}
+                pattern="[0-9A-F]{12}" title="12 位数字或 A 至 F" maxLength={12} autoComplete="off" />
+            </label>
+
+            {error ? <p className="auth-error" role="alert">{error}</p> : null}
+
+            <AgreementConsent
+              checked={agreementsAccepted}
+              disabled={Boolean(loading)}
+              requireReading
+              onChange={setAgreementsAccepted}
+            />
+
+            <AuthSubmitButton
+              type="submit"
+              loading={loading === 'send'}
+              loadingLabel="正在发送"
+              disabled={Boolean(loading) || !agreementsAccepted}
+              icon={<UserPlus size={18} aria-hidden="true" />}
+            >
+              发送邮箱验证码
+            </AuthSubmitButton>
+          </form>
+
+          <p className="auth-switch">
+            已有账号？<a href="/login">登录</a>
+          </p>
+        </>
+      ) : null}
+
+      {step === 'code' ? (
+        <>
+          <header className="auth-copy">
+            <p className="auth-kicker">邮箱验证码</p>
+            <h1>输入 6 位验证码</h1>
+            <p>验证码已发送至 <strong>{maskedEmail}</strong></p>
+          </header>
+
+          <form className="auth-form auth-form-modern" onSubmit={handleVerifySubmit}>
+            <OtpCodeInput
+              ref={codeInputRef}
+              value={code}
+              onChange={(value) => { setCode(value); if (error) setError('') }}
+              disabled={Boolean(loading)}
+              invalid={Boolean(error)}
+              ariaLabel="6 位邮箱验证码"
+            />
+
+            <div className="code-meta">
+              <span><ShieldCheck size={15} />剩余有效时间 {formatSeconds(validLeft)}</span>
+              <button type="button" onClick={() => sendCode('resend')} disabled={Boolean(loading) || cooldownLeft > 0}>
+                {loading === 'resend' ? <AuthSpinner size={15} /> : <RotateCcw size={15} />}
+                {cooldownLeft > 0 ? `${cooldownLeft} 秒后重新发送` : '重新发送'}
+              </button>
+            </div>
+
+            {message ? <p className="auth-success" role="status">{message}</p> : null}
+            {error ? <p className="auth-error" role="alert">{error}</p> : null}
+
+            <AuthSubmitButton
+              type="submit"
+              loading={loading === 'verify'}
+              loadingLabel="正在创建账号"
+              disabled={Boolean(loading) || !isEmailOtpCode(code) || validLeft <= 0 || !agreementsAccepted}
+              icon={<ShieldCheck size={18} aria-hidden="true" />}
+            >
+              验证并创建账号
+            </AuthSubmitButton>
+
+            <div className="auth-secondary-actions">
+              <button type="button" onClick={invalidateAndReturn} disabled={Boolean(loading)}>
+                <PencilLine size={16} />
+                修改邮箱
+              </button>
+              <button type="button" onClick={invalidateAndReturn} disabled={Boolean(loading)}>
+                <ArrowLeft size={16} />
+                返回上一步
+              </button>
+            </div>
+          </form>
+
+          <p className="auth-switch">
+            邮箱验证码只用于注册验证，会员权益可在登录后的会员中心查看。
+          </p>
+        </>
+      ) : null}
+    </AuthFrame>
   )
 }

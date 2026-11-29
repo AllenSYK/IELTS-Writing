@@ -97,3 +97,21 @@
   display: grid;
   gap: var(--space-1);
 }
+
+.ds-auth > .ds-page {
+  margin-block: auto;
+}
+
+.ds-auth-brand {
+  inline-size: fit-content;
+}
+
+.ds-auth .ds-page-heading {
+  margin-block-end: 0;
+}
+
+@media (pointer: coarse) {
+  .ds-auth .ds-field {
+    font-size: max(1rem, 1em);
+  }
+}

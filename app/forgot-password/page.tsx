@@ -4,7 +4,8 @@ import { Input } from '@/components/ui/controls'
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, CheckCircle2, LockKeyhole, Mail, PencilLine, RotateCcw, Send, ShieldCheck } from 'lucide-react'
 import { PasswordVisibilityButton } from '@/components/auth/PasswordVisibilityButton'
-import { AuthBrandHeader } from '@/components/auth/AuthBrandHeader'
+import { AuthFrame } from '@/components/auth/AuthFrame'
+import { PageHeading } from '@/components/ui/layout'
 import { AuthSpinner, AuthSubmitButton } from '@/components/auth/AuthSubmitButton'
 import { OtpCodeInput, type OtpCodeInputHandle } from '@/components/auth/OtpCodeInput'
 import { isValidEmail, maskEmail, normalizeEmail } from '@/lib/auth/email-utils'
@@ -353,217 +354,206 @@ export default function ForgotPasswordPage() {
   const activeStep = step === 'email' ? 1 : step === 'code' ? 2 : step === 'password' ? 3 : 4
 
   return (
-    <main className="auth-page auth-page-modern" data-main-content tabIndex={-1}>
-      <section className="auth-panel auth-panel-modern auth-recovery-panel">
-        <AuthBrandHeader />
+    <AuthFrame>
 
-        {step !== 'success' ? (
-          <nav className="auth-stepper" aria-label="密码找回步骤">
-            <ol>
-              {['验证邮箱', '输入验证码', '设置新密码'].map((label, index) => {
-                const stepNumber = index + 1
-                return (
-                  <li
-                    key={label}
-                    className={stepNumber === activeStep ? 'is-current' : stepNumber < activeStep ? 'is-complete' : ''}
-                    aria-current={stepNumber === activeStep ? 'step' : undefined}
-                  >
-                    <span aria-hidden="true">{stepNumber}</span>
-                    {label}
-                  </li>
-                )
-              })}
-            </ol>
-          </nav>
-        ) : null}
-
-        {step === 'email' ? (
-          <>
-            <header className="auth-copy">
-              <p className="auth-kicker">找回密码</p>
-              <h1>验证你的邮箱</h1>
-              <p>输入注册邮箱，我们会发送六位验证码。</p>
-            </header>
-
-            <form className="auth-form auth-form-modern" onSubmit={handleEmailSubmit}>
-              <label htmlFor="recovery-email">
-                <span>邮箱</span>
-                <div className="auth-input-shell">
-                  <Mail size={18} aria-hidden="true" />
-                  <Input
-                    ref={emailInputRef}
-                    id="recovery-email"
-                    name="email"
-                    spellCheck={false}
-                    type="email"
-                    value={emailInput}
-                    onChange={(event) => { setEmailInput(event.target.value); clearFeedback() }}
-                    autoComplete="email"
-                    maxLength={320}
-                    placeholder="name@example.com"
-                    disabled={Boolean(loading)}
-                    required
-                  />
-                </div>
-              </label>
-
-              {error ? <p className="auth-error" role="alert">{error}</p> : null}
-
-              <AuthSubmitButton
-                type="submit"
-                loading={loading === 'send'}
-                loadingLabel="正在发送"
-                disabled={Boolean(loading)}
-                icon={<Send size={18} aria-hidden="true" />}
-              >
-                发送验证码
-              </AuthSubmitButton>
-            </form>
-
-            <p className="auth-switch">
-              <a href="/login"><ArrowLeft size={15} aria-hidden="true" /> 返回登录</a>
-            </p>
-          </>
-        ) : null}
-
-        {step === 'code' ? (
-          <>
-            <header className="auth-copy">
-              <p className="auth-kicker">输入验证码</p>
-              <h1>验证码已发送</h1>
-              <p>请输入发送至 <strong>{maskedEmail}</strong> 的六位验证码。</p>
-            </header>
-
-            <form className="auth-form auth-form-modern" onSubmit={handleCodeSubmit}>
-              <label htmlFor="recovery-code">
-                <span>六位验证码</span>
-                <OtpCodeInput
-                  ref={codeInputRef}
-                  id="recovery-code"
-                  name="recovery-code"
-                  value={code}
-                  onChange={(value) => { setCode(value); clearFeedback() }}
-                  disabled={Boolean(loading)}
-                  invalid={Boolean(error)}
-                  ariaLabel="六位验证码"
-                  ariaDescribedBy="recovery-code-hint recovery-code-feedback"
-                />
-              </label>
-              <p id="recovery-code-hint" className="auth-field-hint">请输入邮件中的 6 位数字验证码。</p>
-
-              <div className="code-meta">
-                <span><Mail size={15} aria-hidden="true" />{maskedEmail}</span>
-                <button
-                  type="button"
-                  onClick={handleResend}
-                  disabled={Boolean(loading) || cooldownLeft > 0}
-                  aria-live="polite"
+      {step !== 'success' ? (
+        <nav className="auth-stepper" aria-label="密码找回步骤">
+          <ol>
+            {['验证邮箱', '输入验证码', '设置新密码'].map((label, index) => {
+              const stepNumber = index + 1
+              return (
+                <li
+                  key={label}
+                  className={stepNumber === activeStep ? 'is-current' : stepNumber < activeStep ? 'is-complete' : ''}
+                  aria-current={stepNumber === activeStep ? 'step' : undefined}
                 >
-                  {loading === 'resend' ? <AuthSpinner size={15} /> : <RotateCcw size={15} aria-hidden="true" />}
-                  {loading === 'resend'
-                    ? '正在重新发送'
-                    : cooldownLeft > 0
-                      ? `重新发送（${cooldownLeft}s）`
-                      : '重新发送验证码'}
-                </button>
-              </div>
+                  <span aria-hidden="true">{stepNumber}</span>
+                  {label}
+                </li>
+              )
+            })}
+          </ol>
+        </nav>
+      ) : null}
 
-              {message ? <p id="recovery-code-feedback" className="auth-success" role="status">{message}</p> : null}
-              {error ? <p id="recovery-code-feedback" className="auth-error" role="alert">{error}</p> : null}
+      {step === 'email' ? (
+        <>
+          <PageHeading title="验证你的邮箱" description="输入注册邮箱，我们会发送六位验证码。" />
 
-              <AuthSubmitButton
-                type="submit"
-                loading={loading === 'verify'}
-                loadingLabel="正在验证"
-                disabled={Boolean(loading) || !isEmailOtpCode(code)}
-                icon={<ShieldCheck size={18} aria-hidden="true" />}
-              >
-                验证验证码
-              </AuthSubmitButton>
-
-              <div className="auth-secondary-actions">
-                <button type="button" onClick={handleModifyEmail} disabled={Boolean(loading)}>
-                  <PencilLine size={16} aria-hidden="true" />
-                  修改邮箱
-                </button>
-              </div>
-            </form>
-          </>
-        ) : null}
-
-        {step === 'password' ? (
-          <>
-            <header className="auth-copy">
-              <p className="auth-kicker">设置新密码</p>
-              <h1>邮箱验证成功</h1>
-              <p>请输入并确认你的新密码。</p>
-            </header>
-
-            <form className="auth-form auth-form-modern" onSubmit={handlePasswordSubmit}>
-              <label htmlFor="recovery-password">
-                <span>新密码</span>
-                <div className="auth-input-shell">
-                  <LockKeyhole size={18} aria-hidden="true" />
-                  <Input
-                    ref={passwordInputRef}
-                    id="recovery-password"
-                    name="password"
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(event) => { setPassword(event.target.value); clearFeedback() }}
-                    autoComplete="new-password"
-                    minLength={PASSWORD_RECOVERY_MIN_PASSWORD_LENGTH}
-                    maxLength={PASSWORD_RECOVERY_MAX_PASSWORD_LENGTH}
-                    disabled={Boolean(loading)}
-                    required
-                  />
-                  <PasswordVisibilityButton shown={showPassword} onToggle={() => setShowPassword((value) => !value)}
-                controls="recovery-password recovery-password-confirmation" disabled={Boolean(loading)} />
-                </div>
-              </label>
-
-              <label htmlFor="recovery-password-confirmation">
-                <span>确认新密码</span>
+          <form className="auth-form auth-form-modern" onSubmit={handleEmailSubmit}>
+            <label htmlFor="recovery-email">
+              <span>邮箱</span>
+              <div className="auth-input-shell">
+                <Mail size={18} aria-hidden="true" />
                 <Input
-                  id="recovery-password-confirmation"
-                  name="passwordConfirmation"
+                  ref={emailInputRef}
+                  id="recovery-email"
+                  name="email"
+                  spellCheck={false}
+                  type="email"
+                  value={emailInput}
+                  onChange={(event) => { setEmailInput(event.target.value); clearFeedback() }}
+                  autoComplete="email"
+                  maxLength={320}
+                  placeholder="name@example.com"
+                  disabled={Boolean(loading)}
+                  required
+                />
+              </div>
+            </label>
+
+            {error ? <p className="auth-error" role="alert">{error}</p> : null}
+
+            <AuthSubmitButton
+              type="submit"
+              loading={loading === 'send'}
+              loadingLabel="正在发送"
+              disabled={Boolean(loading)}
+              icon={<Send size={18} aria-hidden="true" />}
+            >
+              发送验证码
+            </AuthSubmitButton>
+          </form>
+
+          <p className="auth-switch">
+            <a href="/login"><ArrowLeft size={15} aria-hidden="true" /> 返回登录</a>
+          </p>
+        </>
+      ) : null}
+
+      {step === 'code' ? (
+        <>
+          <header className="auth-copy">
+            <p className="auth-kicker">输入验证码</p>
+            <h1>验证码已发送</h1>
+            <p>请输入发送至 <strong>{maskedEmail}</strong> 的六位验证码。</p>
+          </header>
+
+          <form className="auth-form auth-form-modern" onSubmit={handleCodeSubmit}>
+            <label htmlFor="recovery-code">
+              <span>六位验证码</span>
+              <OtpCodeInput
+                ref={codeInputRef}
+                id="recovery-code"
+                name="recovery-code"
+                value={code}
+                onChange={(value) => { setCode(value); clearFeedback() }}
+                disabled={Boolean(loading)}
+                invalid={Boolean(error)}
+                ariaLabel="六位验证码"
+                ariaDescribedBy="recovery-code-hint recovery-code-feedback"
+              />
+            </label>
+            <p id="recovery-code-hint" className="auth-field-hint">请输入邮件中的 6 位数字验证码。</p>
+
+            <div className="code-meta">
+              <span><Mail size={15} aria-hidden="true" />{maskedEmail}</span>
+              <button
+                type="button"
+                onClick={handleResend}
+                disabled={Boolean(loading) || cooldownLeft > 0}
+                aria-live="polite"
+              >
+                {loading === 'resend' ? <AuthSpinner size={15} /> : <RotateCcw size={15} aria-hidden="true" />}
+                {loading === 'resend'
+                  ? '正在重新发送'
+                  : cooldownLeft > 0
+                    ? `重新发送（${cooldownLeft}s）`
+                    : '重新发送验证码'}
+              </button>
+            </div>
+
+            {message ? <p id="recovery-code-feedback" className="auth-success" role="status">{message}</p> : null}
+            {error ? <p id="recovery-code-feedback" className="auth-error" role="alert">{error}</p> : null}
+
+            <AuthSubmitButton
+              type="submit"
+              loading={loading === 'verify'}
+              loadingLabel="正在验证"
+              disabled={Boolean(loading) || !isEmailOtpCode(code)}
+              icon={<ShieldCheck size={18} aria-hidden="true" />}
+            >
+              验证验证码
+            </AuthSubmitButton>
+
+            <div className="auth-secondary-actions">
+              <button type="button" onClick={handleModifyEmail} disabled={Boolean(loading)}>
+                <PencilLine size={16} aria-hidden="true" />
+                修改邮箱
+              </button>
+            </div>
+          </form>
+        </>
+      ) : null}
+
+      {step === 'password' ? (
+        <>
+          <PageHeading title="邮箱验证成功" description="请输入并确认你的新密码。" />
+
+          <form className="auth-form auth-form-modern" onSubmit={handlePasswordSubmit}>
+            <label htmlFor="recovery-password">
+              <span>新密码</span>
+              <div className="auth-input-shell">
+                <LockKeyhole size={18} aria-hidden="true" />
+                <Input
+                  ref={passwordInputRef}
+                  id="recovery-password"
+                  name="password"
                   type={showPassword ? 'text' : 'password'}
-                  value={confirmPassword}
-                  onChange={(event) => { setConfirmPassword(event.target.value); clearFeedback() }}
+                  value={password}
+                  onChange={(event) => { setPassword(event.target.value); clearFeedback() }}
                   autoComplete="new-password"
                   minLength={PASSWORD_RECOVERY_MIN_PASSWORD_LENGTH}
                   maxLength={PASSWORD_RECOVERY_MAX_PASSWORD_LENGTH}
                   disabled={Boolean(loading)}
                   required
                 />
-              </label>
+                <PasswordVisibilityButton shown={showPassword} onToggle={() => setShowPassword((value) => !value)}
+              controls="recovery-password recovery-password-confirmation" disabled={Boolean(loading)} />
+              </div>
+            </label>
 
-              <p className="auth-field-hint">密码长度为 8–128 位，输入内容不会被自动修改。</p>
-              {error ? <p className="auth-error" role="alert">{error}</p> : null}
-
-              <AuthSubmitButton
-                type="submit"
-                loading={loading === 'update'}
-                loadingLabel="正在修改密码"
+            <label htmlFor="recovery-password-confirmation">
+              <span>确认新密码</span>
+              <Input
+                id="recovery-password-confirmation"
+                name="passwordConfirmation"
+                type={showPassword ? 'text' : 'password'}
+                value={confirmPassword}
+                onChange={(event) => { setConfirmPassword(event.target.value); clearFeedback() }}
+                autoComplete="new-password"
+                minLength={PASSWORD_RECOVERY_MIN_PASSWORD_LENGTH}
+                maxLength={PASSWORD_RECOVERY_MAX_PASSWORD_LENGTH}
                 disabled={Boolean(loading)}
-                icon={<CheckCircle2 size={18} aria-hidden="true" />}
-              >
-                确认修改密码
-              </AuthSubmitButton>
-            </form>
-          </>
-        ) : null}
+                required
+              />
+            </label>
 
-        {step === 'success' ? (
-          <div ref={successRef} className="auth-success-state" role="status" tabIndex={-1}>
-            <span className="auth-success-orb"><CheckCircle2 size={34} aria-hidden="true" /></span>
-            <p className="auth-kicker">密码修改成功</p>
-            <h1>密码修改成功</h1>
-            <p>请使用新密码重新登录。</p>
-            <p className="auth-field-hint">正在前往登录页…</p>
-          </div>
-        ) : null}
-      </section>
-    </main>
+            <p className="auth-field-hint">密码长度为 8–128 位，输入内容不会被自动修改。</p>
+            {error ? <p className="auth-error" role="alert">{error}</p> : null}
+
+            <AuthSubmitButton
+              type="submit"
+              loading={loading === 'update'}
+              loadingLabel="正在修改密码"
+              disabled={Boolean(loading)}
+              icon={<CheckCircle2 size={18} aria-hidden="true" />}
+            >
+              确认修改密码
+            </AuthSubmitButton>
+          </form>
+        </>
+      ) : null}
+
+      {step === 'success' ? (
+        <div ref={successRef} className="auth-success-state" role="status" tabIndex={-1}>
+          <span className="auth-success-orb"><CheckCircle2 size={34} aria-hidden="true" /></span>
+          <p className="auth-kicker">密码修改成功</p>
+          <h1>密码修改成功</h1>
+          <p>请使用新密码重新登录。</p>
+          <p className="auth-field-hint">正在前往登录页…</p>
+        </div>
+      ) : null}
+    </AuthFrame>
   )
 }

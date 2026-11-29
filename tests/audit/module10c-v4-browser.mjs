@@ -23,6 +23,31 @@ const stages = {
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'hidden' })
     await page.waitForFunction(() => document.activeElement?.textContent === '打开弹窗')
+  },
+  B: async ({ go, page, shot }) => {
+    await go('/')
+    await page.getByRole('heading', { name: /雅思写作 AI 批改/ }).waitFor()
+    await page.getByRole('navigation', { name: '官网导航' }).getByRole('link', { name: '会员方案' }).waitFor()
+    await shot('homepage')
+    await page.getByRole('tab', { name: '批改报告' }).click()
+    await page.getByRole('button', { name: '查看完整评价' }).click()
+    await page.getByRole('dialog', { name: '总体评价' }).waitFor()
+    await shot('public-demo')
+    await go('/login')
+    await page.locator('#login-email').fill('preview@example.invalid')
+    const password = page.locator('#login-password')
+    await password.fill('fixture-input')
+    await page.getByRole('button', { name: '显示密码' }).click()
+    assert.equal(await password.getAttribute('type'), 'text')
+    await page.getByRole('button', { name: '显示密码', pressed: true }).click()
+    assert.equal(await password.getAttribute('type'), 'password')
+    await shot('login')
+    await go('/register')
+    await page.getByRole('heading', { name: '注册账号' }).waitFor()
+    await shot('register')
+    await go('/forgot-password')
+    await page.getByRole('heading', { name: '验证你的邮箱' }).waitFor()
+    await shot('recovery')
   }
 }
 

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { ArrowDown, ArrowRight } from 'lucide-react'
 import { BrandLogo } from '@/components/BrandLogo'
 import { WebsiteDemo } from '@/components/website/WebsiteDemo'
+import { PageFrame } from '@/components/ui/layout'
 import { WebsiteTheme } from '@/components/website/WebsiteTheme'
 import { BRAND_ICON_ALT, BRAND_LOGO_SRC, BRAND_NAME, BRAND_OG_IMAGE, SITE_ORIGIN } from '@/lib/brand'
 import { websiteDemo } from '@/lib/website-demo'
@@ -39,22 +40,22 @@ export default function HomePage() {
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
     <a href="#main-content" className={styles.skip}>跳至正文</a>
     <header className={styles.header}>
-      <Link href="/" prefetch={false} className={styles.brand}><BrandLogo size="sm" showName /></Link>
+      <Link href="/" prefetch={false} className={styles.brand} aria-current="page"><BrandLogo size="sm" showName /></Link>
       <nav aria-label="官网导航">
-        <Link href="/#demo" prefetch={false}>产品演示</Link>
-        <Link href="/pricing" prefetch={false}>会员方案</Link>
+        <Link className="ds-inline-link" href="/#demo" prefetch={false}>产品演示</Link>
+        <Link className="ds-inline-link" href="/pricing" prefetch={false}>会员方案</Link>
       </nav>
       <div className={styles.headerActions}>
         <WebsiteTheme />
         <Link className="ds-button ds-button--secondary" href="/login" prefetch={false}>登录</Link>
       </div>
     </header>
-    <main id="main-content" data-main-content tabIndex={-1}>
+    <PageFrame id="main-content" width="wide" className={styles.main}>
       <section className={styles.hero} aria-labelledby="home-title">
-        <div className={styles.inner}>
-          <h1 id="home-title">雅思写作 AI 批改<br />与机考模拟</h1>
+        <h1 id="home-title">雅思写作 AI 批改<br />与机考模拟</h1>
+        <div className="ds-stack">
           <p>用 AI 出题练习 Task 1 和 Task 2，或完成一场 60 分钟机考模拟。交卷后查看四项估分、中文逐句批注和修改建议。</p>
-          <div className={styles.actions}>
+          <div className="ds-actions">
             <Link className="ds-button ds-button--primary" href="/practice" prefetch={false}>开始写作练习 <ArrowRight size={18} aria-hidden="true" /></Link>
             <a className="ds-button ds-button--quiet" href="#demo">查看产品演示 <ArrowDown size={16} aria-hidden="true" /></a>
           </div>
@@ -73,7 +74,7 @@ export default function HomePage() {
         <details><summary>AI 批改会提供什么反馈？</summary><p>每篇作答可查看模拟总分、四项估分、总体评价和逐句修改建议。</p></details>
         <details><summary>怎样回顾写作进展？</summary><p>从历史报告复盘作文，在错题本练习薄弱项，并在学习分析中查看可比的写作记录。</p></details>
       </section>
-    </main>
+    </PageFrame>
     <footer className={styles.footer}>
       <Link href="/" prefetch={false}><BrandLogo size="sm" showName /></Link>
       <nav aria-label="官网页脚">
