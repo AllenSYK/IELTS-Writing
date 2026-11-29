@@ -121,6 +121,50 @@ const stages = {
     await page.getByRole('link', { name: '写作专项与错题复习' }).click()
     await page.getByRole('heading', { name: '专项练习', exact: true }).waitFor()
     await shot('skills')
+  },
+  F: async ({ go, page, shot, device }) => {
+    await go('/billing', 'member')
+    await page.getByRole('heading', { name: '当前权益' }).waitFor()
+    await page.getByText('暂无单次会员订单。').waitFor()
+    await page.getByRole('button', { name: '刷新订单' }).click()
+    await page.getByRole('progressbar').first().waitFor()
+    await shot('membership')
+    await page.getByRole('link', { name: '邀请码与奖励' }).click()
+    await page.getByRole('textbox', { name: '邀请码', exact: true }).waitFor()
+    await shot('invitations')
+    await go('/pricing', 'member')
+    const tier = page.getByRole('form', { name: '会员方案' }).locator('input[name="tier"][value="max"]')
+    await tier.locator('..').click()
+    assert.ok(await tier.isChecked())
+    await shot('pricing')
+    await go('/settings', 'member')
+    await page.getByRole('heading', { name: '隐私与学习数据' }).waitFor()
+    await shot('account')
+    await go('/support', 'member')
+    const faq = page.locator('.faq-list button').first()
+    await faq.click()
+    const dialog = page.getByRole('dialog')
+    await dialog.waitFor()
+    await shot('support')
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'hidden' })
+    await go('/admin/login')
+    await page.getByRole('heading', { name: '管理员登录' }).waitFor()
+    await shot('admin-login')
+    await go('/admin', 'admin')
+    await page.getByRole('heading', { name: '管理中心', exact: true }).waitFor()
+    await page.locator('button:enabled').filter({ hasText: '导出数据' }).waitFor()
+    const membershipLink = page.locator('.admin-topbar').getByRole('link', { name: '会员管理' })
+    assert.ok(await membershipLink.evaluate(link => {
+      const label = link.querySelector('span')
+      return label && getComputedStyle(label).color === getComputedStyle(link).color
+    }))
+    await shot('admin-overview')
+    if (device === 'phone') {
+      await page.getByRole('button', { name: '打开导航' }).click()
+      await page.getByRole('navigation', { name: '管理后台页面' }).filter({ visible: true }).waitFor()
+      await shot('admin-navigation')
+    }
   }
 }
 
@@ -152,10 +196,11 @@ export async function verifyV4Stage({ stage, appOrigin, cookie, adminCookie, wri
         const shot = async (name, locator) => {
           const filename = `V4-${id}-${device}-${name}.png`
           await page.evaluate(() => document.fonts.ready)
-          const viewport = await page.evaluate(() => ({
-            content: document.documentElement.scrollWidth, available: document.documentElement.clientWidth
-          }))
-          assert.ok(viewport.content <= viewport.available + 1, `${filename} overflows: ${JSON.stringify(viewport)}`)
+          const overflow = await page.evaluate(() => [
+            document.documentElement, ...document.querySelectorAll('.app-content, .admin-main-content')
+          ].filter(element => element.scrollWidth > element.clientWidth + 1)
+            .map(element => ({ selector: element.className, content: element.scrollWidth, available: element.clientWidth })))
+          assert.deepEqual(overflow, [], filename + ' horizontal overflow')
           await (locator ?? page).screenshot({ path: join(output, filename), animations: 'disabled' })
           captures.push(filename)
         }

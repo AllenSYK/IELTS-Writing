@@ -1,24 +1,10 @@
 import type { ReactNode } from 'react'
+import { PageHeading } from '@/components/ui/layout'
 
-export function AdminPageHeader({
-  eyebrow,
-  title,
-  description,
-  actions
-}: {
-  eyebrow?: string
+export function AdminPageHeader({ title, description, actions }: {
   title: string
   description?: string
   actions?: ReactNode
 }) {
-  return (
-    <header className="admin-page-header">
-      <div>
-        {eyebrow ? <p className="admin-eyebrow">{eyebrow}</p> : null}
-        <h1>{title}</h1>
-        {description ? <p>{description}</p> : null}
-      </div>
-      {actions ? <div className="admin-page-actions">{actions}</div> : null}
-    </header>
-  )
+  return <PageHeading title={title} description={description} actions={actions} className="admin-shared-heading" />
 }

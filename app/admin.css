@@ -327,11 +327,11 @@ button.admin-user-card {
 }
 
 .admin-main-content {
-  width: min(1600px, 100%);
+  width: min(var(--layout-wide), 100%);
   min-height: 0;
   flex: 1;
   margin: 0 auto;
-  padding: 34px clamp(20px, 3vw, 48px) 64px;
+  padding: var(--layout-block) var(--layout-gutter);
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
@@ -340,8 +340,10 @@ button.admin-user-card {
 .admin-section {
   width: 100%;
   display: grid;
-  gap: 22px;
+  gap: var(--space-5);
 }
+
+.admin-shared-heading { margin-block-end: 0; }
 
 .admin-page-header {
   min-height: 92px;
@@ -2045,10 +2047,6 @@ button.admin-user-card {
     margin-left: 54px;
   }
 
-  .admin-main-content {
-    padding: 24px 16px 52px;
-  }
-
   .admin-page-header,
   .admin-page-actions {
     align-items: stretch;
@@ -2227,10 +2225,6 @@ button.admin-user-card {
 
   .admin-model-save-actions {
     grid-template-columns: 1fr;
-  }
-
-  .admin-main-content {
-    padding-inline: 12px;
   }
 
   .admin-page-header h1 {

@@ -1,6 +1,6 @@
 'use client'
 
-import { Button } from '@/components/ui/controls'
+import { Button, IconButton } from '@/components/ui/controls'
 import useSWR from 'swr'
 import { ArrowRight, BrainCircuit, CreditCard, Download, Gift, KeyRound, Link2, Receipt, RefreshCw, TriangleAlert, UsersRound } from 'lucide-react'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
@@ -41,9 +41,9 @@ export function AdminOverviewClient() {
   ]
   return (
     <main className="admin-section" data-main-content tabIndex={-1}>
-      <AdminPageHeader eyebrow="ADMIN OVERVIEW" title="管理中心" description="统一查看会员订阅、单次付款、试用与用户账号；每30秒刷新。"
+      <AdminPageHeader title="管理中心" description="统一查看会员订阅、单次付款、试用与用户账号；每30秒刷新。"
         actions={<>
-          <button className="admin-icon-button" type="button" aria-label="刷新总览" disabled={isValidating} onClick={() => void mutate()}><RefreshCw size={17} className={isValidating ? 'admin-spin' : ''} /></button>
+          <IconButton label="刷新总览" disabled={isValidating} onClick={() => void mutate()}><RefreshCw size={17} aria-hidden="true" className={isValidating ? 'admin-spin' : ''} /></IconButton>
           <Button variant="secondary" type="button" onClick={exportOverview} disabled={!data}><Download size={16} />导出数据</Button>
           <a className="ds-button ds-button--primary" href="/admin/memberships"><CreditCard size={16} />会员管理</a>
         </>} />
@@ -54,7 +54,7 @@ export function AdminOverviewClient() {
       </section>
       <section className="admin-dashboard-grid">
         <article className="admin-panel admin-panel-span-2">
-          <div className="admin-panel-heading"><div><p className="admin-eyebrow">BUSINESS MANAGEMENT</p><h2>业务管理</h2></div></div>
+          <div className="admin-panel-heading"><div><h2>业务管理</h2></div></div>
           <div className="admin-quick-grid">
             <a href="/admin/memberships"><CreditCard size={19} /><span><strong>会员管理</strong><small>查看订阅、单次付款、续费和试用记录</small></span></a>
             <a href="/admin/users"><UsersRound size={19} /><span><strong>用户管理</strong><small>查看实际会员状态、权益来源与到期时间</small></span></a>
@@ -63,7 +63,7 @@ export function AdminOverviewClient() {
           </div>
         </article>
         <article className="admin-panel">
-          <div className="admin-panel-heading"><div><p className="admin-eyebrow">NEW USERS</p><h2>最近注册用户</h2></div><a className="admin-text-button" href="/admin/users">查看全部 <ArrowRight size={15} /></a></div>
+          <div className="admin-panel-heading"><div><h2>最近注册用户</h2></div><a className="admin-text-button" href="/admin/users">查看全部 <ArrowRight size={15} /></a></div>
           {loading ? <AdminTableSkeleton columns={3} rows={5} /> : data?.recentUsers.length ? <div className="admin-timeline">
             {data.recentUsers.map((user) => <div key={user.id}><span><UsersRound size={15} /></span><div><a className="admin-text-button" href={`/admin/users?userId=${user.id}`}>{user.email || maskPhone(user.phone) || shortUserId(user.id)}</a><small>{formatAdminDate(user.created_at)}</small></div><AdminBadge value={user.role} /></div>)}
           </div> : <AdminEmpty title="暂无注册用户" message="新注册账号会显示在这里。" />}

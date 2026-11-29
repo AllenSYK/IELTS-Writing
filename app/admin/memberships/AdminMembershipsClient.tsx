@@ -33,7 +33,7 @@ export function AdminMembershipsClient() {
 
   return (
     <main className="admin-section" data-main-content tabIndex={-1}>
-      <AdminPageHeader eyebrow="MEMBERSHIPS & BILLING" title="会员管理"
+      <AdminPageHeader title="会员管理"
         description="查看自动续费订阅、30天单次付款和1天／3天试用记录。状态随已核实的支付记录更新。"
         actions={<a className="ds-button ds-button--secondary" href="/admin/users">搜索用户账号</a>} />
       <section className="admin-stat-grid" aria-label="会员记录统计">

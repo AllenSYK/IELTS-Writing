@@ -1,3 +1,4 @@
+import { PageFrame, PageHeading } from '@/components/ui/layout'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { BrandLogo } from '@/components/BrandLogo'
@@ -50,11 +51,8 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
           </nav>
         </header>
 
-        <main data-main-content tabIndex={-1}>
-          <header className="pricing-intro">
-            <h1>雅思写作会员</h1>
-            <p>按次购买，到账后获得 30 天会员权益。支持 AI 写作批改、机考练习和学习复盘。</p>
-          </header>
+        <PageFrame className="pricing-main">
+          <PageHeading title="雅思写作会员" description="按次购买，到账后获得 30 天会员权益。支持 AI 写作批改、机考练习和学习复盘。" />
           <MembershipPurchase offers={offers} channels={channels} stripeReady={membershipStripeCheckoutEnabled()}
             signedIn={Boolean(user)} blocked={Boolean(isAdmin || membership?.suspended)} initialTier={initialTier} />
           {params.checkout === 'success' && <p><Link href="/billing#orders">在会员中心查看到账状态</Link></p>}
@@ -66,7 +64,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
             <details><summary>如何管理已有的自动续费订阅？</summary><p>在<Link href="/billing#subscription-billing">会员中心</Link>打开历史订阅管理。取消下一期续费后，已付款权益仍可用至到期。</p></details>
             <details><summary>到期后还能查看以前的作文吗？</summary><p>登录后可以回看自己的作文与已有报告。新的 AI 批改、出题和识别需要有效会员。</p></details>
           </section>
-        </main>
+        </PageFrame>
         <footer className="pricing-footer"><nav aria-label="页脚导航"><Link href="/terms">服务条款与退款规则</Link><Link href="/privacy">隐私政策</Link><Link href="/support">帮助与反馈</Link></nav></footer>
       </div>
     </div>

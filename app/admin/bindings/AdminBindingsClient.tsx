@@ -228,7 +228,6 @@ export function AdminBindingsClient() {
   return (
     <main className="admin-section" data-main-content tabIndex={-1}>
       <AdminPageHeader
-        eyebrow="EMAIL ACCESS RELATIONSHIPS"
         title="邮箱绑定管理"
         description="查看和管理用户邮箱与激活码之间的绑定关系"
       />

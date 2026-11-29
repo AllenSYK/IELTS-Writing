@@ -201,7 +201,7 @@ function ErrorNotebook({ userId, recordId, onClearScope }: { userId: string; rec
         {queueError && <p role="status">{queueError}</p>}
       </div>
 
-      <search className="ds-panel ds-inset ds-filter-grid" aria-label="错题筛选">
+      <search className="ds-panel ds-inset ds-filter-grid ds-filter-grid--compact" aria-label="错题筛选">
         <div className="ds-field-group">
           <label htmlFor="notebook-filter-start">分类</label>
           <Select id="notebook-filter-start" ref={categoryFilter} value={category} onChange={(event) => changeCategory(event.target.value)}>
@@ -230,16 +230,6 @@ function ErrorNotebook({ userId, recordId, onClearScope }: { userId: string; rec
         </div>
       </search>
 
-      <div className={styles.utilities}>
-        {!recordId && <HistoryAnalysis userId={userId} onAnalyzed={refresh} />}
-        {overview && overview.total > 0 && (
-          <NotebookInsights overview={overview} scoped={!!recordId} onCategory={(value) => {
-            changeCategory(value)
-            setStatus('')
-            categoryFilter.current?.focus()
-          }} />
-        )}
-      </div>
       {archiveError && <p className={styles.failure} role="alert">{archiveError}</p>}
 
       <section className={styles.results} aria-label="错题列表" aria-busy={isLoading}>
@@ -282,6 +272,17 @@ function ErrorNotebook({ userId, recordId, onClearScope }: { userId: string; rec
         </nav>
       ) : null}
 
+
+      <div className={styles.utilities}>
+        {!recordId && <HistoryAnalysis userId={userId} onAnalyzed={refresh} />}
+        {overview && overview.total > 0 && (
+          <NotebookInsights overview={overview} scoped={!!recordId} onCategory={(value) => {
+            changeCategory(value)
+            setStatus('')
+            categoryFilter.current?.focus()
+          }} />
+        )}
+      </div>
 
       {selected && (
         <NotebookDetails pattern={selected} userId={userId} recordId={recordId} actions={detailActions} onClose={() => setSelectedId(null)} />

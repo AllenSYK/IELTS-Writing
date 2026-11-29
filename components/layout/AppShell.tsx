@@ -28,6 +28,11 @@ function pageMeta(pathname: string) {
   return routeMeta.find((item) => item.match(pathname)) ?? routeMeta[0]
 }
 
+const contentHeadingRoutes = new Set([
+  '/practice', '/practice/upload', '/ielts/past-papers', '/result', '/history', '/study-plan', '/analytics',
+  '/study-plan/errors', '/study-plan/errors/skills', '/billing', '/billing/invitations', '/settings', '/support'
+])
+
 const mobileQuery = '(max-width: 820px)'
 const navigationPreference = 'ielts-writing-sidebar'
 const navigationPreferenceChanged = 'ielts:sidebar-changed'
@@ -107,7 +112,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="app-shell" data-workspace={pathname === '/result' ? 'report' : undefined} data-sidebar-expanded={expanded}>
         <Sidebar pathname={pathname} expanded={expanded && !mobile} sidebarRef={sidebarRef} />
         <div className="app-main">
-          <AppHeader title={meta.title} expanded={mobile ? drawerOpen : expanded}
+          <AppHeader title={meta.title} hasPageHeading={contentHeadingRoutes.has(pathname)} expanded={mobile ? drawerOpen : expanded}
             controls={mobile ? 'mobile-main-navigation' : 'desktop-main-navigation'} onToggle={toggleSidebar} toggleRef={toggleRef} />
           <div ref={contentRef} data-report-content={pathname === '/result' ? '' : undefined} className={`app-content${pathname === '/billing' ? ' is-member-center' : ''}`}>{children}</div>
         </div>

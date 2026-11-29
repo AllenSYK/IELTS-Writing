@@ -3859,7 +3859,7 @@ img {
 }
 
 .admin-sidebar-context,
-.admin-topbar span {
+.admin-topbar-title span {
   color: var(--ds-muted);
   font-size: 12px;
 }

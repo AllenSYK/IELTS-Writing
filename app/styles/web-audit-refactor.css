@@ -404,12 +404,6 @@
 }
 
 @media (max-width: 720px) {
-  .app-header-leading {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 8px;
-  }
-
   .app-header-create {
     min-height: 30px;
     padding: 5px 10px;

@@ -1,7 +1,7 @@
 'use client'
 
-import { Button } from '@/components/ui/controls'
-import { Badge, ListRow, Progress } from '@/components/ui/controls'
+import { PageFrame, PageHeading } from '@/components/ui/layout'
+import { Badge, Button, ListRow, Progress } from '@/components/ui/controls'
 import Link from 'next/link'
 import { useId, useState } from 'react'
 import useSWR from 'swr'
@@ -27,8 +27,8 @@ export function MemberQuotaPanel({ userId, active }: { userId: string; active: b
   const title = useId()
   const { data, error, mutate } = useSWR<MemberQuota>(active ? ['membership-usage', userId] : null,
     () => fetch('/api/user/ai-quota').then(readMembershipResponse<MemberQuota>))
-  return <section className={styles.section} aria-labelledby={title}>
-    <h2 id={title}>AI 使用额度</h2>
+  return <section className="ds-panel ds-inset ds-stack" aria-labelledby={title}>
+    <h2 id={title} className="ds-section-title">AI 使用额度</h2>
     {!active ? <p className={styles.muted}>有效会员可使用 AI 额度。</p>
       : error ? <p role="alert">额度读取失败。 <Button variant="secondary" type="button" onClick={() => void mutate()}>重试</Button></p>
         : !data ? <p>正在读取额度…</p>
@@ -89,13 +89,16 @@ export function MembershipCenter({ userId, initialMembership, accountLabel, chec
     }
   }
 
-  return <main className={styles.page} data-main-content tabIndex={-1}>
-    <div className={styles.row}>
-      <p className={styles.muted}>{accountLabel}</p>
-      <div className={styles.actions}><Link href="/settings">账号与隐私</Link><Link href="/forgot-password?change=1">重设密码</Link><LogoutButton /></div>
-    </div>
-    <section className={styles.section} aria-labelledby="membership-detail">
-      <h2 id="membership-detail">当前权益</h2>
+  return <PageFrame>
+    <PageHeading title="会员中心" description={accountLabel} actions={<>
+      <Link className="ds-button ds-button--secondary" href="/settings">账号与隐私</Link>
+      <Link className="ds-button ds-button--quiet" href="/forgot-password?change=1">重设密码</Link>
+      <LogoutButton />
+    </>} />
+    <div className="ds-stack">
+      <div className="ds-columns">
+      <section className="ds-panel ds-inset" aria-labelledby="membership-detail">
+      <h2 id="membership-detail" className="ds-section-title">当前权益</h2>
       <dl className={styles.facts}>
         <div><dt>会员档位</dt><dd>{membership.active ? tier || '历史会员权益' : '当前无有效会员'}</dd></div>
         <div><dt>权益到期（北京时间）</dt><dd>{membershipDate(latestExpiry)}</dd></div>
@@ -109,8 +112,9 @@ export function MembershipCenter({ userId, initialMembership, accountLabel, chec
       </div>
     </section>
     <MemberQuotaPanel userId={userId} active={membership.active} />
-    <section className={styles.section} id="orders" aria-labelledby="membership-orders">
-      <div className={styles.row}><h2 id="membership-orders">订单</h2><Button variant="secondary" type="button" onClick={() => void mutate()}>刷新订单</Button></div>
+      </div>
+    <section className="ds-panel ds-inset ds-stack" id="orders" aria-labelledby="membership-orders">
+      <div className={styles.row}><h2 id="membership-orders" className="ds-section-title">订单</h2><Button variant="secondary" type="button" onClick={() => void mutate()}>刷新订单</Button></div>
       <p role="status">{checkoutMessage}</p>
       {ordersError ? <p role="alert">订单暂时无法读取。</p> : !data ? <p>正在读取订单…</p> : !data.orders.length ? <p className={styles.muted}>暂无单次会员订单。</p> : null}
       {error ? <p className={styles.error} role="alert">{error}</p> : null}
@@ -143,6 +147,7 @@ export function MembershipCenter({ userId, initialMembership, accountLabel, chec
       <BillingRecords userId={userId} membership={membership} subscription={legacy?.subscription} canManage={Boolean(legacy?.canManage)}
         busy={busy === 'portal'} onManage={() => void run('portal')} />
     </section>
-    <footer className={`${styles.section} ${styles.actions}`}><Link href="/support">帮助与反馈</Link><Link href="/terms">服务条款</Link><Link href="/privacy">隐私政策</Link></footer>
-  </main>
+    <footer className="ds-actions"><Link href="/support">帮助与反馈</Link><Link href="/terms">服务条款</Link><Link href="/privacy">隐私政策</Link></footer>
+    </div>
+  </PageFrame>
 }

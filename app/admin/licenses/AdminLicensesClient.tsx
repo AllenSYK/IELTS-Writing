@@ -245,7 +245,6 @@ export function AdminLicensesClient() {
   return (
     <main className="admin-section" data-main-content tabIndex={-1}>
       <AdminPageHeader
-        eyebrow="LICENSE ASSETS"
         title="历史权益"
         description="查看和管理已有授权记录。激活码开通及生成功能已停用，现有有效权益继续保留。"
         actions={(

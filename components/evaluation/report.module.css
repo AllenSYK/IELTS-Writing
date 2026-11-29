@@ -93,3 +93,28 @@
 .overview :global(.ds-button) {
   align-self: start;
 }
+
+
+.summary .overview :global(.result-comment-text.is-collapsed) {
+  -webkit-line-clamp: 3;
+}
+
+@media (min-width: 900px) {
+  :global(.evaluation-score-column) > .summary:not([data-mock]) {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--layout-gutter);
+    align-items: start;
+  }
+
+  .summary:not([data-mock]) .overall {
+    padding-inline-end: var(--space-6);
+    border-inline-end: 1px solid var(--ds-border);
+  }
+
+  .summary .scoreNotice { grid-column: 1 / -1; }
+
+  .summary :global(.criteria-grid) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: var(--space-1) var(--space-5);
+  }
+}

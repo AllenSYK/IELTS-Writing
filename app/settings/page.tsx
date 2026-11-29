@@ -1,5 +1,6 @@
 'use client'
 
+import { PageFrame, PageHeading } from '@/components/ui/layout'
 import { Button, Input, Panel } from '@/components/ui/controls'
 import { useState } from 'react'
 import useSWR, { useSWRConfig } from 'swr'
@@ -81,12 +82,11 @@ export default function SettingsPage() {
   }
 
   return (
-    <main className="ui-page" data-main-content tabIndex={-1}>
-      <section className="result-main">
-        <h1 className="ui-title-display">账号设置</h1>
-        <Panel className="empty-state">
-          <h2 className="ui-title-headline">隐私与学习数据</h2>
-          <p>查看授权状态，管理跨境传输同意及学习记录。<a href="/privacy">查看隐私政策</a></p>
+    <PageFrame width="reading">
+      <PageHeading title="账号设置" />
+      <Panel className="ds-inset ds-stack">
+          <h2 className="ds-section-title">隐私与学习数据</h2>
+          <p>查看授权状态，管理跨境传输同意及学习记录。<a className="ds-inline-link" href="/privacy">查看隐私政策</a></p>
           {error ? <p role="alert">{error.message} <Button variant="secondary" type="button" onClick={() => void mutate()}>重试</Button></p> : null}
           {!data && !error ? <p role="status">正在读取授权状态…</p> : null}
           {data ? (
@@ -102,15 +102,14 @@ export default function SettingsPage() {
               })}
             </ul>
           ) : null}
-          <div className="result-actions-row">
+          <div className="ds-actions">
             {data ? <Button variant="secondary" type="button" onClick={() => open(granted ? 'withdraw' : 'grant')}>
               {granted ? '撤回跨境传输同意' : '同意跨境传输'}
             </Button> : null}
             <Button variant="secondary" type="button" disabled={!userId} onClick={() => open('delete')}>{confirmation}</Button>
           </div>
           <p role="status">{message}</p>
-        </Panel>
-      </section>
+      </Panel>
       <CenteredDialog
         open={action !== null}
         title={action === 'delete' ? '确认删除学习记录' : action === 'withdraw' ? '确认撤回跨境传输同意' : '确认跨境传输同意'}
@@ -133,6 +132,6 @@ export default function SettingsPage() {
         )}
         {failure ? <p role="alert">{failure}</p> : null}
       </CenteredDialog>
-    </main>
+    </PageFrame>
   )
 }

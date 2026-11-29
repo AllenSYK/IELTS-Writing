@@ -217,7 +217,6 @@ export function AdminUsersClient() {
   return (
     <main className="admin-section" data-main-content tabIndex={-1}>
       <AdminPageHeader
-        eyebrow="USER MANAGEMENT"
         title="用户管理"
         description="查看账号、会员来源、订阅、试用和实际权益到期时间。"
 

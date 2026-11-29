@@ -267,14 +267,14 @@ export default function HistoryPage() {
                   <option value="all">全部时间</option>
                 </Select>
               </label>
-              <label className="ds-field-group" htmlFor="history-question-filter">
-                <span>题型</span>
+              <div className="ds-field-group">
+                <label htmlFor="history-question-filter">题型</label>
                 <Select id="history-question-filter" value={questionFilter} onChange={(event) => setQuestionFilter(event.target.value)}>
                   <option value="all">全部题型</option>
                   {Array.from(new Set(records.flatMap((record) => record.questionTypes ?? []))).filter((type) => type !== 'mock').sort()
                     .map((type) => <option key={type} value={type}>{QuestionTypeLabels[type as keyof typeof QuestionTypeLabels] ?? type}</option>)}
                 </Select>
-              </label>
+              </div>
               <label className="ds-field-group">
                 <span>分数范围</span>
                 <Select value={scoreFilter} onChange={(event) => setScoreFilter(event.target.value as ScoreFilter)}>

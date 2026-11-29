@@ -118,9 +118,13 @@
 
 .ds-filter-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--filter-measure, var(--layout-filter))), 1fr));
   gap: var(--space-3);
 }
+
+.ds-filter-grid--compact { --filter-measure: var(--layout-filter-compact); }
+
+.ds-stack > .ds-page-heading { margin-block-end: 0; }
 
 .ds-field-group {
   display: grid;

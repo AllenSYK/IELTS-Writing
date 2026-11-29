@@ -1,6 +1,7 @@
 'use client'
 
-import { Button, Input, Select, Textarea, Panel } from '@/components/ui/controls'
+import { PageFrame, PageHeading } from '@/components/ui/layout'
+import { Button, Input, Select, Textarea, Panel, Checkbox } from '@/components/ui/controls'
 import Link from 'next/link'
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { AsyncButton, useToast } from '@/components/interaction-system'
@@ -161,18 +162,15 @@ export default function SupportPage() {
   }
 
   return (
-    <main className="ui-page" data-main-content tabIndex={-1}>
-      <section className="support-main">
-        <header className="page-section-header">
-          <div>
-            <p className="ui-body-md">先查看常见问题，或提交反馈让管理员在后台处理。</p>
-          </div>
-          <a className="ds-button ds-button--primary" href={`mailto:${supportEmail}?subject=${encodeURIComponent('空与梦的雅思写作 使用反馈')}`}>
-            <Icon name="mail" size={18} />
-            联系开发者
-          </a>
-        </header>
-
+    <PageFrame>
+      <PageHeading title="帮助与反馈" actions={
+        <a className="ds-button ds-button--secondary" href={`mailto:${supportEmail}?subject=${encodeURIComponent('空与梦的雅思写作 使用反馈')}`}>
+          <Icon name="mail" size={18} />
+          联系开发者
+        </a>
+      } />
+      <div className="ds-stack">
+      <div className="ds-columns">
         <Panel className="settings-section">
           <div className="settings-section-header">
             <h2 className="ui-title-md">常见问题</h2>
@@ -180,11 +178,11 @@ export default function SupportPage() {
           <ul className="faq-list">
             {SupportFaqs.map((item) => (
               <li key={item.title}>
-                <button type="button" onClick={() => setSelectedFaq(item)}>
+                <Button variant="quiet" type="button" onClick={() => setSelectedFaq(item)}>
                   <Icon name="help" size={18} />
                   <span>{item.title}</span>
                   <Icon name="chevron_right" size={18} />
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -220,10 +218,8 @@ export default function SupportPage() {
                 <small id="feedback-message-hint" className="field-hint">至少 10 个字 · {description.trim().length}/{SupportFeedbackLimits.message}</small>
                 {fieldErrors.message ? <small id="feedback-message-error" className="field-error">{fieldErrors.message}</small> : null}
               </label>
-              <label className="preference-option profile-field-wide">
-                <input type="checkbox" disabled={submitting} checked={includeDiagnostics} onChange={(event) => setIncludeDiagnostics(event.target.checked)} />
-                <span>附带脱敏诊断信息</span>
-              </label>
+              <Checkbox className="profile-field-wide" disabled={submitting} checked={includeDiagnostics}
+                onChange={(event) => setIncludeDiagnostics(event.target.checked)}>附带脱敏诊断信息</Checkbox>
             </div>
             <div className="settings-save-bar">
               <p className={`settings-message ${submitError ? 'is-error' : result ? 'is-success' : ''}`} role={submitError ? 'alert' : 'status'}>
@@ -241,6 +237,8 @@ export default function SupportPage() {
           </form>
         </Panel>
 
+      </div>
+
         <MyFeedbackList refreshToken={feedbackListToken} />
 
         <nav className="support-legal-links" aria-label="隐私与条款">
@@ -248,7 +246,7 @@ export default function SupportPage() {
           <Link href="/terms">服务条款</Link>
         </nav>
 
-        <div className="support-grid">
+        <div className="ds-columns">
           <Panel className="settings-section">
             <div className="settings-section-header">
               <h2 className="ui-title-md">联系开发者</h2>
@@ -274,7 +272,7 @@ export default function SupportPage() {
             </Button>
           </Panel>
         </div>
-      </section>
+      </div>
 
       <FaqDialog
         faq={selectedFaq}
@@ -282,6 +280,6 @@ export default function SupportPage() {
         onClose={() => setSelectedFaq(null)}
         onUseFeedback={useFaqForFeedback}
       />
-    </main>
+    </PageFrame>
   )
 }

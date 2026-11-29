@@ -33,6 +33,8 @@
   --layout-wide: 86rem;
   --layout-prose: 55ch;
   --layout-column: 26rem;
+  --layout-filter: 9rem;
+  --layout-filter-compact: 6rem;
   --layout-gutter: clamp(var(--space-4), 3vw, var(--space-8));
   --layout-inset: clamp(var(--space-4), 2vw, var(--space-6));
   --layout-block: clamp(var(--space-6), 5vw, var(--space-12));

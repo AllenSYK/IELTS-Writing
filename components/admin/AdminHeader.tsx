@@ -88,12 +88,13 @@ export function AdminHeader({ adminEmail, menuRef, menuOpen, onMenu }: {
         <a
           className={`ds-button ds-button--secondary admin-header-models ${pathname.startsWith('/admin/models') ? 'is-active' : ''}`}
           href="/admin/models"
+          aria-label="模型配置"
           aria-current={pathname.startsWith('/admin/models') ? 'page' : undefined}
         >
           <BrainCircuit size={17} aria-hidden="true" />
           <span>模型配置</span>
         </a>
-        <a className="ds-button ds-button--primary admin-header-create" href="/admin/memberships">
+        <a className="ds-button ds-button--primary admin-header-create" href="/admin/memberships" aria-label="会员管理">
           <CreditCard size={17} aria-hidden="true" />
           <span>会员管理</span>
         </a>

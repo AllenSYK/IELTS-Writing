@@ -1,5 +1,6 @@
 'use client'
 
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { Button, Input, Select } from '@/components/ui/controls'
 import Link from 'next/link'
 import { useId, useState, type FormEvent } from 'react'
@@ -148,11 +149,11 @@ export function MembershipPaymentsAdmin({ enabled }: { enabled: boolean }) {
     finally { setBusy(false) }
   }
 
-  return <main className={styles.page} data-main-content tabIndex={-1}>
-    <p><Link href="/admin/memberships">返回会员管理</Link></p>
-    <h1>会员订单与扫码核验</h1>
+  return <main className="admin-section" data-main-content tabIndex={-1}>
+    <AdminPageHeader title="会员订单与扫码核验"
+      actions={<Link className="ds-button ds-button--secondary" href="/admin/memberships">返回会员管理</Link>} />
     {!enabled ? <p>当前环境未开放测试付款。</p> : <>
-      <section className={styles.section} aria-labelledby="payment-queue">
+      <section className="ds-panel ds-inset ds-stack" aria-labelledby="payment-queue">
         <div className={styles.row}><h2 id="payment-queue">订单</h2>
           <label className={styles.actions}>状态 <Select className="ui-input" value={state} onChange={event => {
             setState(event.target.value as keyof typeof states); setPage(1); setSelectedOrder(null)
@@ -183,7 +184,7 @@ export function MembershipPaymentsAdmin({ enabled }: { enabled: boolean }) {
           <Button variant="secondary" type="button" disabled={!data?.hasMore} onClick={() => setPage(page + 1)}>下一页</Button>
         </nav> : null}
       </section>
-      <section className={styles.section} aria-labelledby="payment-accounts">
+      <section className="ds-panel ds-inset ds-stack" aria-labelledby="payment-accounts">
         <h2 id="payment-accounts">测试商户二维码</h2>
         {data?.accounts.map(account => <div className={styles.row} key={account.id}>
           <p>{qrChannelNames[account.channel]} · {account.payee} · {account.account_reference}</p>
@@ -201,7 +202,7 @@ export function MembershipPaymentsAdmin({ enabled }: { enabled: boolean }) {
           <div><Button type="submit" variant="primary" disabled={busy}>保存收款码</Button></div>
         </form>
       </section>
-      <section className={styles.section} aria-labelledby="marketing-settings">
+      <section className="ds-panel ds-inset ds-stack" aria-labelledby="marketing-settings">
         <h2 id="marketing-settings">邀请码预算</h2>
         <p className={styles.muted}>在<Link href="/admin/models/quota">成本与会员额度</Link>发布价格版本并创建营销预算。</p>
         {data ? <form className={styles.form} method="post" action={endpoint} aria-labelledby="marketing-settings"

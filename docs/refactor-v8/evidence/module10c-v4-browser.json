@@ -1,0 +1,143 @@
+[
+  {
+    "stage": "A",
+    "device": "desktop",
+    "version": "159.0.8154.6",
+    "captures": [
+      "V4-A-desktop-design-system.png",
+      "V4-A-desktop-dialog.png"
+    ]
+  },
+  {
+    "stage": "A",
+    "device": "phone",
+    "version": "27.2",
+    "captures": [
+      "V4-A-phone-design-system.png",
+      "V4-A-phone-dialog.png"
+    ]
+  },
+  {
+    "stage": "B",
+    "device": "desktop",
+    "version": "159.0.8154.6",
+    "captures": [
+      "V4-B-desktop-homepage.png",
+      "V4-B-desktop-public-demo.png",
+      "V4-B-desktop-login.png",
+      "V4-B-desktop-register.png",
+      "V4-B-desktop-recovery.png"
+    ]
+  },
+  {
+    "stage": "B",
+    "device": "phone",
+    "version": "27.2",
+    "captures": [
+      "V4-B-phone-homepage.png",
+      "V4-B-phone-public-demo.png",
+      "V4-B-phone-login.png",
+      "V4-B-phone-register.png",
+      "V4-B-phone-recovery.png"
+    ]
+  },
+  {
+    "stage": "C",
+    "device": "desktop",
+    "version": "159.0.8154.6",
+    "captures": [
+      "V4-C-desktop-practice-confirm.png",
+      "V4-C-desktop-practice.png",
+      "V4-C-desktop-question-bank.png",
+      "V4-C-desktop-upload.png",
+      "V4-C-desktop-writer.png"
+    ]
+  },
+  {
+    "stage": "C",
+    "device": "phone",
+    "version": "27.2",
+    "captures": [
+      "V4-C-phone-practice-confirm.png",
+      "V4-C-phone-practice.png",
+      "V4-C-phone-question-bank.png",
+      "V4-C-phone-upload.png",
+      "V4-C-phone-writer.png"
+    ]
+  },
+  {
+    "stage": "D",
+    "device": "desktop",
+    "version": "159.0.8154.6",
+    "captures": [
+      "V4-D-desktop-history.png",
+      "V4-D-desktop-report.png",
+      "V4-D-desktop-annotation.png",
+      "V4-D-desktop-print.png"
+    ]
+  },
+  {
+    "stage": "D",
+    "device": "phone",
+    "version": "27.2",
+    "captures": [
+      "V4-D-phone-history.png",
+      "V4-D-phone-report.png",
+      "V4-D-phone-annotation.png",
+      "V4-D-phone-print.png"
+    ]
+  },
+  {
+    "stage": "E",
+    "device": "desktop",
+    "version": "159.0.8154.6",
+    "captures": [
+      "V4-E-desktop-calendar.png",
+      "V4-E-desktop-plan-settings.png",
+      "V4-E-desktop-analysis.png",
+      "V4-E-desktop-notebook.png",
+      "V4-E-desktop-skills.png"
+    ]
+  },
+  {
+    "stage": "E",
+    "device": "phone",
+    "version": "27.2",
+    "captures": [
+      "V4-E-phone-calendar.png",
+      "V4-E-phone-plan-settings.png",
+      "V4-E-phone-analysis.png",
+      "V4-E-phone-notebook.png",
+      "V4-E-phone-skills.png"
+    ]
+  },
+  {
+    "stage": "F",
+    "device": "desktop",
+    "version": "159.0.8154.6",
+    "captures": [
+      "V4-F-desktop-membership.png",
+      "V4-F-desktop-invitations.png",
+      "V4-F-desktop-pricing.png",
+      "V4-F-desktop-account.png",
+      "V4-F-desktop-support.png",
+      "V4-F-desktop-admin-login.png",
+      "V4-F-desktop-admin-overview.png"
+    ]
+  },
+  {
+    "stage": "F",
+    "device": "phone",
+    "version": "27.2",
+    "captures": [
+      "V4-F-phone-membership.png",
+      "V4-F-phone-invitations.png",
+      "V4-F-phone-pricing.png",
+      "V4-F-phone-account.png",
+      "V4-F-phone-support.png",
+      "V4-F-phone-admin-login.png",
+      "V4-F-phone-admin-overview.png",
+      "V4-F-phone-admin-navigation.png"
+    ]
+  }
+]

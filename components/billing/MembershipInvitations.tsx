@@ -1,5 +1,6 @@
 'use client'
 
+import { PageFrame, PageHeading } from '@/components/ui/layout'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import useSWR from 'swr'
@@ -72,12 +73,12 @@ export function MembershipInvitations({ userId }: { userId: string }) {
     }
   }
 
-  return <main className={styles.page} data-main-content tabIndex={-1}>
-    <p><Link href="/billing">返回会员中心</Link></p>
-    <h1>邀请好友</h1>
-    <p className={styles.muted}>好友注册时绑定邀请码，首次有效付款后，双方各获得相当于自身会员 7 天基础预算的额外 AI 额度。</p>
-    <section className={`${styles.section} ${styles.stack}`} aria-labelledby="invite-code-title">
-      <h2 id="invite-code-title">你的永久邀请码</h2>
+  return <PageFrame width="reading">
+    <PageHeading title="邀请好友" description="好友注册时绑定邀请码，首次有效付款后，双方各获得相当于自身会员 7 天基础预算的额外 AI 额度。"
+      actions={<Link className="ds-button ds-button--secondary" href="/billing">返回会员中心</Link>} />
+    <div className="ds-stack">
+    <section className="ds-panel ds-inset ds-stack" aria-labelledby="invite-code-title">
+      <h2 id="invite-code-title" className="ds-section-title">你的永久邀请码</h2>
       {error ? <div role="alert">暂时无法读取邀请码。 <Button variant="secondary" type="button" onClick={() => void mutate()}>重试</Button></div> : null}
       {!data && !error ? <p>正在读取邀请…</p> : null}
       {data ? <CopyField label="邀请码" value={data.code} announce={setMessage} /> : null}
@@ -88,13 +89,14 @@ export function MembershipInvitations({ userId }: { userId: string }) {
       <p role="status">{message}</p>
       <p className={styles.muted}>额外额度在有效会员周期内使用，仍适用短时额度和活动上限。</p>
     </section>
-    <section className={styles.section} aria-labelledby="invite-record-title">
-      <h2 id="invite-record-title">邀请记录</h2>
+    <section className="ds-panel ds-inset ds-stack" aria-labelledby="invite-record-title">
+      <h2 id="invite-record-title" className="ds-section-title">邀请记录</h2>
       {data?.records.length ? <ul className={styles.list}>{data.records.map((record, index) => <li className={styles.line} key={`${record.direction}-${record.createdAt}-${index}`}>
         <div className={styles.row}><strong>{record.direction === 'sent' ? '邀请好友' : '受邀注册'}</strong><span>{labels[record.status]}</span></div>
         <small className={styles.muted}>绑定时间（北京时间）{membershipDate(record.createdAt)}</small>
         {record.endsAt ? <small>额度截止 {membershipDate(record.endsAt)} · 已用 {record.usedPercent ?? 0}%</small> : null}
       </li>)}</ul> : data ? <p className={styles.muted}>暂无邀请记录。</p> : null}
     </section>
-  </main>
+    </div>
+  </PageFrame>
 }

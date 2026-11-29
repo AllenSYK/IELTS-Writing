@@ -109,7 +109,7 @@ export default function LoginPage() {
   return (
     <AuthFrame>
 
-      <PageHeading title="欢迎回来" description="登录后将进入对应的账号页面。" />
+      <PageHeading title="欢迎回来" description="使用注册邮箱登录并继续练习。" />
 
       <form className="auth-form auth-form-modern" onSubmit={handleSubmit}>
         <label htmlFor="login-email">

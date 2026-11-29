@@ -5,9 +5,9 @@
 }
 
 .pricing-container {
-  max-inline-size: 64rem;
+  max-inline-size: var(--layout-standard);
   margin-inline: auto;
-  padding: var(--space-4) clamp(var(--space-4), 4vw, var(--space-10));
+  padding: var(--space-4) var(--layout-gutter);
 }
 
 .pricing-header,
@@ -20,22 +20,7 @@
 }
 
 .pricing-header { justify-content: space-between; }
-.pricing-container > main { padding-block: clamp(var(--space-6), 5vw, var(--space-12)); }
-
-.pricing-intro {
-  margin-block-end: var(--space-6);
-}
-
-.pricing-intro h1 {
-  margin: 0;
-  font: 500 clamp(1.9rem, 4vw, 2.75rem)/1.22 var(--font-editorial);
-}
-
-.pricing-intro p {
-  margin-block: var(--space-2) 0;
-  color: var(--ds-muted);
-  line-height: 1.65;
-}
+.pricing-container > .pricing-main { padding-inline: 0; }
 
 .pricing-faq {
   margin-block-start: var(--space-8);

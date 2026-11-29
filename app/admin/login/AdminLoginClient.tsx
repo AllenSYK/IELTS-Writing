@@ -14,7 +14,8 @@ import {
   Mail,
   UserRoundX
 } from 'lucide-react'
-import { AuthBrandHeader } from '@/components/auth/AuthBrandHeader'
+import { AuthFrame } from '@/components/auth/AuthFrame'
+import { PageHeading } from '@/components/ui/layout'
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser'
 
 type AdminLoginResponse = {
@@ -114,15 +115,8 @@ export function AdminLoginClient({
   }
 
   return (
-    <main className="auth-page auth-page-modern" data-main-content tabIndex={-1}>
-      <section className="auth-panel auth-panel-modern admin-auth-panel">
-        <AuthBrandHeader subtitle="管理后台" />
-
-        <header className="auth-copy">
-          <p className="auth-kicker">Admin</p>
-          <h1>管理员登录</h1>
-          <p>请使用管理员账号登录。</p>
-        </header>
+    <AuthFrame>
+        <PageHeading title="管理员登录" description="请使用管理员账号登录。" />
 
         {isNotAdmin ? (
           <section className="admin-account-warning" aria-live="polite">
@@ -203,7 +197,6 @@ export function AdminLoginClient({
             返回首页
           </Link>
         </div>
-      </section>
-    </main>
+    </AuthFrame>
   )
 }

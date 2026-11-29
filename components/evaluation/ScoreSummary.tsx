@@ -36,7 +36,7 @@ export function ScoreSummary({
 
   return (
     <>
-      <Panel className="score-summary-panel">
+      <Panel className={`score-summary-panel ${styles.summary}`} data-mock={isMock || undefined}>
         <div className={styles.overall}>
           <span>Overall</span>
           <strong className={isMock ? undefined : 'result-score-value'} data-writing-overall>{overall}</strong>

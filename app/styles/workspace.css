@@ -131,6 +131,10 @@
   width: 100%;
 }
 
+.app-header-leading {
+  min-inline-size: 0;
+}
+
 .app-header-title {
   margin: 0;
   font-size: 1.125rem;

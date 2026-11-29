@@ -7,7 +7,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
   return (
     <div className="auth-page ds-auth">
       <PageFrame width="form" className="ds-stack">
-        <Link href="/" className="ds-auth-brand ds-inline-link" aria-label="空与梦首页">
+        <Link href="/" prefetch={false} className="ds-auth-brand ds-inline-link" aria-label="空与梦首页">
           <BrandLogo size="sm" showName />
         </Link>
         <div className="ds-panel ds-inset ds-stack">

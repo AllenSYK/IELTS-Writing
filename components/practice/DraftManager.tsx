@@ -1,6 +1,6 @@
 'use client'
 
-import { Button } from '@/components/ui/controls'
+import { Badge, Button } from '@/components/ui/controls'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Icon } from '@/components/app-ui'
 import { AsyncButton, useToast } from '@/components/interaction-system'
@@ -237,17 +237,11 @@ export function DraftManager({
 
   return (
     <>
-      <button className="draft-entry-button" type="button" onClick={() => setOpen(true)}>
-        <span className="draft-entry-icon">
-          <Icon name="draft" size={22} />
-        </span>
-        <span>
-          <strong>草稿记录</strong>
-          <small>查看尚未完成的 Task 1、Task 2 和完整模考</small>
-        </span>
-        <span className="draft-entry-count" aria-label={hasCloudCount ? `${drafts.length} 份草稿` : '正在读取草稿数量'}>{hasCloudCount || drafts.length > 0 ? drafts.length : '…'}</span>
-        <Icon name="arrow_forward" size={18} />
-      </button>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        <Icon name="draft" size={16} />
+        草稿记录<span className="sr-only"> 查看尚未完成的 Task 1、Task 2 和完整模考</span>
+        <Badge aria-label={hasCloudCount ? `${drafts.length} 份草稿` : '正在读取草稿数量'}>{hasCloudCount || drafts.length > 0 ? drafts.length : '…'}</Badge>
+      </Button>
 
       <CenteredDialog
         open={open}
