@@ -15,6 +15,7 @@ import { Icon } from '@/components/app-ui'
 import { ReportErrorCollection } from '@/components/evaluation/ReportErrorCollection'
 import { Panel, Button, Select } from '@/components/ui/controls'
 import styles from '@/components/evaluation/report.module.css'
+import { PageHeading } from '@/components/ui/layout'
 import { TabList } from '@/components/ui/TabList'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
 import { Task1Visual } from '@/components/task1/Task1Visual'
@@ -416,19 +417,17 @@ export default function ResultPage() {
   return (
     <main className="ui-page" data-main-content tabIndex={-1}>
       <section className="result-main">
-        <header className="result-header">
-          <div className="result-header-copy">
-            <h2 className="ui-title-display result-title">{record.title}</h2>
-            <p className="ui-body-md">
-              提交于 {formatDate(record.submittedAt)} · {record.wordCount} 词 · {TaskTypeLabels[record.taskType]}
-              {Boolean((record as Record<string, unknown>).studyPlanTaskId) && ' • 来源：学习计划'}
-            </p>
-          </div>
-        </header>
+        <PageHeading title={record.title}
+          description={<>提交于 {formatDate(record.submittedAt)} · {record.wordCount} 词 · {TaskTypeLabels[record.taskType]}
+            {Boolean((record as Record<string, unknown>).studyPlanTaskId) && ' · 来源：学习计划'}
+          </>}
+          actions={<>
+            <Link className="ds-button ds-button--secondary" href="/history">返回历史</Link>
+            <Link className="ds-button ds-button--secondary" href={`/result/print/${record.id}`} prefetch={false}>导出 PDF</Link>
+          </>}
+        />
 
-        <div className="result-actions-row">
-          <Link className="ds-button ds-button--secondary" href="/history">返回历史</Link>
-          <Link className="ds-button ds-button--secondary" href={`/result/print/${record.id}`} prefetch={false}>导出 PDF</Link>
+        <div className="ds-actions result-actions-row" role="group" aria-label="报告操作">
           {isMock && !record.evaluation.overallBand && record.requestId?.startsWith('draft-') && (
             <Link className="ds-button ds-button--secondary" href={`/write/mock?draft=${encodeURIComponent(record.requestId)}&record=${record.id}&recover=1`}>恢复模考草稿</Link>
           )}
@@ -441,7 +440,7 @@ export default function ResultPage() {
               返回学习计划
             </a>
           )}
-          <a className="ds-button ds-button--secondary" href={`/write/${record.taskType}?record=${record.id}`} title="在新草稿中载入原题和原文">
+          <a className="ds-button ds-button--primary" href={`/write/${record.taskType}?record=${record.id}`} title="在新草稿中载入原题和原文">
             <Icon name="edit_note" size={18} />
             根据反馈重写
           </a>
@@ -523,10 +522,6 @@ export default function ResultPage() {
                   <p role="status">此任务暂无批改报告。原文仍可查看，也可以根据反馈重写后重新提交。</p>
                 ) : tab === 'original' ? (
                   <div className="original-essay-view">
-                    <div className="original-essay-hint">
-                      <Icon name="info" size={16} />
-                      <span>切换到「批改标注」Tab 可查看带高亮标注的原文</span>
-                    </div>
                     <pre className="original-essay-text">{originalEssay}</pre>
                   </div>
                 ) : tab === 'corrected' ? (

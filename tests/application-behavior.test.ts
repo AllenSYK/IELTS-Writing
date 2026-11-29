@@ -561,7 +561,7 @@ test('result detail keeps scores and content intact while using responsive align
     readFile(new URL('../components/evaluation/ReportErrorCollection.tsx', import.meta.url), 'utf8')
   ])
 
-  assert.match(resultPage, /<h2 className="ui-title-display result-title">\{record\.title\}<\/h2>/)
+  assert.match(resultPage, /<PageHeading title=\{record\.title\}/)
   assert.match(scoreSummary, /<span>Overall<\/span>/)
   assert.match(scoreSummary, /data-writing-overall>\{overall\}/)
   assert.match(scoreSummary, /平台模拟分档/)
@@ -588,7 +588,6 @@ test('result detail keeps scores and content intact while using responsive align
     assert.match(resultPage, new RegExp(action))
   }
 
-  assert.match(css, /\.result-title\s*\{[\s\S]*?font-size:\s*clamp\(2rem, 3\.1vw, 2\.75rem\);[\s\S]*?overflow:\s*visible;/)
   assert.match(css, /\.score-summary-panel\s*\{[^}]*gap:\s*var\(--space-3\);/)
   assert.match(css, /\.criterion-card\.ds-button\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) 3ch 4ch;[^}]*align-items:\s*center;/)
   assert.match(css, /\.criterion-card-score\s*\{[^}]*tabular-nums/)

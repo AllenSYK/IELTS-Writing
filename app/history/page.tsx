@@ -1,5 +1,6 @@
 'use client'
 
+import { PageFrame, PageHeading } from '@/components/ui/layout'
 import { Button, Input, Select, Panel } from '@/components/ui/controls'
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
@@ -234,102 +235,65 @@ export default function HistoryPage() {
   }
 
   return (
-    <main className="ui-page" data-main-content tabIndex={-1}>
-      <section className="history-main">
-        <div className="history-toolbar">
-          <label className="history-search">
-            <Icon name="search" size={18} />
-            <Input
-              data-search-input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="搜索题目或批改记录"
-              aria-label="搜索历史记录"
-            />
-          </label>
-          <Select className="filter-select" value={sortFilter} onChange={(event) => setSortFilter(event.target.value as SortFilter)} aria-label="排序方式">
-            <option value="newest">最新优先</option>
-            <option value="oldest">最早优先</option>
-            <option value="score-high">分数从高到低</option>
-            <option value="score-low">分数从低到高</option>
-          </Select>
-          <Button
-            variant="secondary" className="history-refresh-btn"
-            type="button"
-            onClick={handleRefresh}
-            disabled={isRefreshing}
-            aria-label="刷新记录"
-          >
-            <RefreshCw size={16} className={isRefreshing ? 'is-spinning' : ''} />
-            <span>{isRefreshing ? '刷新中…' : '刷新记录'}</span>
-          </Button>
-          <span className="ui-label">{visibleRecords.length} / {records.length}</span>
-        </div>
+    <PageFrame width="wide">
+      <PageHeading title="历史记录" description="查找已提交的作文、批改和模考。" actions={
+        <Button variant="secondary" type="button" onClick={handleRefresh} busy={isRefreshing}>
+          <RefreshCw size={16} aria-hidden="true" />
+          {isRefreshing ? '刷新中…' : '刷新记录'}
+        </Button>
+      } />
 
-        <aside>
-          <Panel className="history-filters">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--primary)' }}>
-              <Icon name="tune" />
-              <h2 className="ui-title-md">筛选条件</h2>
+      <div className="ds-stack">
+        <Panel className="ds-inset ds-stack">
+          <search aria-label="筛选历史记录" className="ds-stack">
+            <label className="ds-field-group">
+              <span>搜索历史记录</span>
+              <Input data-search-input value={query} onChange={(event) => setQuery(event.target.value)}
+                placeholder="题目或批改记录" />
+            </label>
+            <div className="ds-filter-grid">
+              <label className="ds-field-group">
+                <span>考试类型</span>
+                <Select value={taskFilter} onChange={(event) => setTaskFilter(event.target.value as TaskFilter)}>
+                  {filterOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+                </Select>
+              </label>
+              <label className="ds-field-group">
+                <span>时间范围</span>
+                <Select value={rangeFilter} onChange={(event) => setRangeFilter(event.target.value as RangeFilter)}>
+                  <option value="7">最近 7 天</option>
+                  <option value="30">最近 30 天</option>
+                  <option value="year">今年</option>
+                  <option value="all">全部时间</option>
+                </Select>
+              </label>
+              <label className="ds-field-group" htmlFor="history-question-filter">
+                <span>题型</span>
+                <Select id="history-question-filter" value={questionFilter} onChange={(event) => setQuestionFilter(event.target.value)}>
+                  <option value="all">全部题型</option>
+                  {Array.from(new Set(records.flatMap((record) => record.questionTypes ?? []))).filter((type) => type !== 'mock').sort()
+                    .map((type) => <option key={type} value={type}>{QuestionTypeLabels[type as keyof typeof QuestionTypeLabels] ?? type}</option>)}
+                </Select>
+              </label>
+              <label className="ds-field-group">
+                <span>分数范围</span>
+                <Select value={scoreFilter} onChange={(event) => setScoreFilter(event.target.value as ScoreFilter)}>
+                  {scoreOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+                </Select>
+              </label>
+              <label className="ds-field-group">
+                <span>排序方式</span>
+                <Select value={sortFilter} onChange={(event) => setSortFilter(event.target.value as SortFilter)}>
+                  <option value="newest">最新优先</option>
+                  <option value="oldest">最早优先</option>
+                  <option value="score-high">分数从高到低</option>
+                  <option value="score-low">分数从低到高</option>
+                </Select>
+              </label>
             </div>
-
-            <div className="filter-group">
-              <h3 className="ui-label">考试类型</h3>
-              {filterOptions.map((option) => (
-                <button
-                  key={option.id}
-                  className={`filter-option ${taskFilter === option.id ? 'is-active' : ''}`}
-                  type="button"
-                  aria-pressed={taskFilter === option.id}
-                  onClick={() => setTaskFilter(option.id)}
-                >
-                  <span className="filter-box">
-                    {taskFilter === option.id ? <Icon name="check" size={14} /> : null}
-                  </span>
-                  <span>{option.label}</span>
-                </button>
-              ))}
-            </div>
-
-            <div className="filter-group">
-              <h3 className="ui-label">时间范围</h3>
-              <Select aria-label="时间范围" className="filter-select" value={rangeFilter} onChange={(event) => setRangeFilter(event.target.value as RangeFilter)}>
-                <option value="7">最近 7 天</option>
-                <option value="30">最近 30 天</option>
-                <option value="year">今年</option>
-                <option value="all">全部时间</option>
-              </Select>
-            </div>
-
-            <div className="filter-group">
-              <label className="ui-label" htmlFor="history-question-filter">题型</label>
-              <Select id="history-question-filter" className="filter-select" value={questionFilter}
-                onChange={(event) => setQuestionFilter(event.target.value)}>
-                <option value="all">全部题型</option>
-                {Array.from(new Set(records.flatMap((record) => record.questionTypes ?? []))).filter((type) => type !== 'mock').sort()
-                  .map((type) => <option key={type} value={type}>{QuestionTypeLabels[type as keyof typeof QuestionTypeLabels] ?? type}</option>)}
-              </Select>
-            </div>
-
-            <div className="filter-group">
-              <h3 className="ui-label">分数范围</h3>
-              <div className="score-range-row">
-                {scoreOptions.map((option) => (
-                  <button
-                    key={option.id}
-                    className={`filter-chip ${scoreFilter === option.id ? 'is-active' : ''}`}
-                    type="button"
-                    aria-pressed={scoreFilter === option.id}
-                    onClick={() => setScoreFilter(option.id)}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </Panel>
-        </aside>
-
+          </search>
+        </Panel>
+        <p className="ds-section-description" role="status">显示 {visibleRecords.length} / {records.length} 条记录</p>
         <div className="history-list">
           {visibleRecords.length > 0 ? (
             <ul className={styles.list} role="list">
@@ -341,7 +305,7 @@ export default function HistoryPage() {
             <EmptyState title="暂无匹配记录" message="请调整搜索或筛选条件，或完成一次批改后再查看。" href="/practice" action="开始练习" />
           )}
         </div>
-      </section>
+      </div>
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}
@@ -353,6 +317,6 @@ export default function HistoryPage() {
         onCancel={() => setPendingDelete(null)}
         onConfirm={confirmDelete}
       />
-    </main>
+    </PageFrame>
   )
 }

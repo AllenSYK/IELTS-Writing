@@ -97,7 +97,7 @@ const fixture = createServer(async (request, response) => {
     return request.headers.authorization === 'Bearer ' + token ? send(actor) : send({}, 401)
   }
   if (module09 && await website.handle(resource, request, url, send, row)) return
-  if (module08 && (!(visual10c || v4Stage) || !['rpc/get_membership_access_state', 'rpc/get_web_license_access_state', 'rpc/ai_quota_snapshot'].includes(resource)) && await membership.handle(resource, request, url, send, row)) return
+  if (module08 && (!(visual10c || v4Stage) || !['rpc/get_membership_access_state', 'rpc/get_web_license_access_state', 'rpc/ai_quota_snapshot', 'rpc/list_recent_writing_record_summaries'].includes(resource)) && await membership.handle(resource, request, url, send, row)) return
   if (module07 && await adaptive.handle(resource, request, url, send)) return
   if (!module07 && ['rpc/adaptive_learning_context','rpc/adaptive_learning_task'].includes(resource)) return send({ code: 'PGRST202' }, 404)
   if (module04 && await intakeFixture.handle(resource, request, url, send, row)) return

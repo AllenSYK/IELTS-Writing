@@ -76,6 +76,28 @@ const stages = {
     await page.getByRole('button', { name: '退出', exact: true }).click()
     await page.getByRole('dialog', { name: '退出当前写作？' }).getByRole('button', { name: '保存并退出' }).click()
     await page.waitForURL('**/practice')
+  },
+  D: async ({ go, page, shot, recordId }) => {
+    await go('/history', 'member')
+    await page.getByRole('textbox', { name: '搜索历史记录' }).fill('Audit fixture')
+    const record = page.locator('.history-card').filter({ hasText: 'Audit fixture report' })
+    await record.waitFor()
+    await shot('history')
+    await record.getByRole('link', { name: '查看详情' }).click()
+    await page.waitForURL('**/result?id=' + recordId)
+    const overall = page.locator('[data-writing-overall]')
+    await overall.waitFor()
+    assert.equal(await overall.textContent(), '6.5')
+    await shot('report')
+    await page.getByRole('tab', { name: '批改标注' }).click()
+    await page.locator('.annotation-mark').first().click()
+    const annotation = page.getByRole('dialog', { name: '原文批注' })
+    await annotation.waitFor()
+    await shot('annotation')
+    await annotation.getByRole('button', { name: '关闭', exact: true }).click()
+    await go('/result/print/' + recordId, 'member')
+    await page.getByRole('button', { name: '打印或保存为 PDF' }).waitFor()
+    await shot('print')
   }
 }
 
