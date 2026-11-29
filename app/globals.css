@@ -1916,6 +1916,7 @@ img {
 
 /* 新的地图可视化样式 */
 .task1-map-visual {
+  container: task1-map / inline-size;
   width: 100%;
   padding: 16px 0;
 }
@@ -1934,8 +1935,9 @@ img {
 
 .task1-map-grid {
   display: flex;
-  align-items: flex-start;
-  gap: 16px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 24px;
   width: 100%;
 }
 
@@ -1968,11 +1970,12 @@ img {
 }
 
 .map-change-arrow {
+  align-self: center;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding-top: 40px;
+  transform: rotate(90deg);
 }
 
 .map-legend {
@@ -2100,21 +2103,17 @@ img {
   --map-ferry-stroke: #6b7280;
 }
 
-/* 响应式布局 */
-@media (max-width: 768px) {
+@container task1-map (min-width: 42rem) {
   .task1-map-grid {
-    flex-direction: column;
-    gap: 24px;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 16px;
   }
-  
+
   .map-change-arrow {
-    transform: rotate(90deg);
-    padding-top: 0;
-  }
-  
-  .map-panel-content {
-    aspect-ratio: auto;
-    min-height: 300px;
+    align-self: auto;
+    transform: none;
+    padding-top: 40px;
   }
 }
 

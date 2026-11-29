@@ -178,6 +178,8 @@ export function CarParkBlock({
         textAnchor="middle"
         dominantBaseline="middle"
         fontSize="9"
+        textLength={label.length * 5 > width - 6 ? Math.max(1, width - 6) : undefined}
+        lengthAdjust="spacingAndGlyphs"
         fill="var(--on-surface, #1f2937)"
         fontWeight="500"
       >
