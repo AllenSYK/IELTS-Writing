@@ -134,7 +134,7 @@ Return JSON with this structure:
     maxTokens: 8000, timeoutMs: 120000, requestId: createAiRequestId('parse'),
     stage: 'recalled-exam', stream: false, responseFormat: { type: 'json_object' },
     validate(value) {
-      const parsed = z.object({ examRecords: z.array(z.record(z.unknown())).max(200) }).passthrough().safeParse(value)
+      const parsed = z.object({ examRecords: z.array(z.record(z.string(), z.unknown())).max(200) }).passthrough().safeParse(value)
       if (!parsed.success) throw new AiResponseError('回忆真题输出格式无效。', 'ai_response_validation_failed')
       return parsed.data as unknown as Partial<RecalledExamImportResult>
     }

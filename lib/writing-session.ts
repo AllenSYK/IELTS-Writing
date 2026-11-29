@@ -25,9 +25,9 @@ const DraftSchema = z.object({
   updatedAt: z.string(),
   wordCount: z.number(),
   questionId: z.string().optional(),
-  chartSpec: z.record(z.unknown()).optional(),
-  processSpec: z.record(z.unknown()).optional(),
-  mapSpec: z.record(z.unknown()).optional(),
+  chartSpec: z.record(z.string(), z.unknown()).optional(),
+  processSpec: z.record(z.string(), z.unknown()).optional(),
+  mapSpec: z.record(z.string(), z.unknown()).optional(),
   imageUrl: z.string().optional(),
   promptLead: z.string().optional(),
   promptDetail: z.string().optional(),
@@ -35,7 +35,7 @@ const DraftSchema = z.object({
   trainingType: z.string().optional(),
   title: z.string().optional(),
   generatedSource: z.enum(['ai', 'local-template', 'static-bank', 'user_upload']).optional(),
-  structuredData: z.record(z.unknown()).optional()
+  structuredData: z.record(z.string(), z.unknown()).optional()
 })
 
 const WritingQuestionSchema = z.object({
@@ -52,7 +52,7 @@ const WritingQuestionSchema = z.object({
   generatedSource: z.enum(['ai', 'local-template', 'static-bank', 'user_upload']).optional(),
   image: z.string().optional(),
   imageAlt: z.string().optional(),
-  structuredData: z.record(z.unknown()).optional(),
+  structuredData: z.record(z.string(), z.unknown()).optional(),
   chartSpec: z.unknown().optional(),
   processSpec: z.unknown().optional(),
   mapSpec: z.unknown().optional()

@@ -45,7 +45,7 @@ const GeneratedPromptSchema = z.object({
   chartSpec: Task1ChartSpecSchema.optional(),
   processSpec: Task1ProcessSpecSchema.optional(),
   mapSpec: Task1MapSpecSchema.optional(),
-  structuredData: z.record(z.unknown()).optional()
+  structuredData: z.record(z.string(), z.unknown()).optional()
 })
 
 export type PromptHistorySummary = {

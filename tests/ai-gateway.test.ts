@@ -36,6 +36,7 @@ async function fixture(t: TestContext) {
   const closes: DbParams[] = []
   let quotaStatus = 'legacy'
   let authorized = true
+  let ledgerAvailable = true
   let responseMode: 'stream' | 'missing' | 'retry' | 'echo' | 'invalid' | 'cancel' = 'stream'
   const server = createServer(async (request, response) => {
     let input = ''
@@ -53,12 +54,14 @@ async function fixture(t: TestContext) {
         return send([{ id: modelVersion, definition: { ...definition, endpoint: `${origin}/provider` }, encrypted_api_key: encrypted }])
       case '/rest/v1/rpc/ai_quota_open':
         opens.push(body)
-        return send({ state: quotaStatus, ...(quotaStatus === 'open' ? { id: 'metered-operation-1' } : {}) })
+        return send({ state: quotaStatus, ...(quotaStatus === 'open' ? { id: 'metered-operation-1' }
+          : quotaStatus === 'legacy' && process.env.IELTS_AI_STRICT_QUOTA === 'true' ? { id: 'legacy-operation-1' } : {}) })
       case '/rest/v1/rpc/ai_quota_close':
         closes.push(body)
         return send(null)
       case '/rest/v1/rpc/ai_quota_claim_call':
       case '/rest/v1/rpc/ai_begin_call': {
+        if (!ledgerAvailable) return send({ code: 'PGRST202' }, 404)
         const key = JSON.stringify([body.p_user, body.p_feature, body.p_key, body.p_step, body.p_retry])
         let claim = claims.get(key)
         const fresh = !claim
@@ -135,6 +138,7 @@ async function fixture(t: TestContext) {
     setQuota: (status: string) => { quotaStatus = status },
     setMode: (mode: typeof responseMode) => { responseMode = mode },
     deny: () => { authorized = false },
+    disableLedger: () => { ledgerAvailable = false },
     config: {
       provider: definition.provider, model: definition.model, apiKey: API_KEY,
       baseUrl: origin, endpoint: `${origin}/provider`, feature: 'essay_grading',
@@ -294,4 +298,31 @@ test('metered retries share one operation lease and rolling denial prevents prov
   assert.equal(f.closes[0].p_id, 'metered-operation-1')
   assert.ok(f.starts.every((start) => start.p_quota_operation === 'metered-operation-1'))
   assert.deepEqual(f.starts.map((start) => start.p_retry), [0, 1])
+})
+
+
+test('strict deployment quotas reject legacy memberships and release the undispatched lease', async (t) => {
+  const f = await fixture(t)
+  process.env.IELTS_AI_STRICT_QUOTA = 'true'
+  await assert.rejects(memberRun(f.origin, 'strict-legacy', () => executeAI(f.config, input, settings)),
+    { code: 'ai_operation_unbounded' })
+  assert.equal(f.calls.length, 0)
+  assert.equal(f.starts.length, 0)
+  assert.equal(f.closes.length, 1)
+  assert.equal(f.closes[0].p_id, 'legacy-operation-1')
+  f.setQuota('open')
+  assert.equal(await memberRun(f.origin, 'strict-metered', () => executeAI(f.config, input, settings)), 'ok')
+  assert.equal(f.calls.length, 1)
+  assert.equal(f.starts[0].p_quota_operation, 'metered-operation-1')
+})
+
+
+test('strict deployment makes no operations request when the ledger RPC is unavailable', async (t) => {
+  const f = await fixture(t)
+  process.env.IELTS_AI_STRICT_QUOTA = 'true'
+  f.disableLedger()
+  const config = { ...f.config, gateway: undefined }
+  await assert.rejects(withAiOperation({ userId, operations: true }, () => executeAI(config, input, settings)),
+    { code: 'ai_settings_unavailable' })
+  assert.equal(f.calls.length, 0)
 })

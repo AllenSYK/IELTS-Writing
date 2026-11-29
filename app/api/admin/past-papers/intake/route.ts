@@ -12,7 +12,7 @@ const Change = z.discriminatedUnion('action', [
   z.object({ action: z.literal('rollback'), batchId: Id }),
   z.object({ action: z.literal('restore'), batchId: Id }),
   z.object({ action: z.literal('reject'), candidateId: Id, note: z.string().trim().min(3).max(1_000) }),
-  z.object({ action: z.literal('review'), candidateId: Id, record: z.record(z.unknown()), copyrightEvidence: z.string().trim().min(5).max(2_000) })
+  z.object({ action: z.literal('review'), candidateId: Id, record: z.record(z.string(), z.unknown()), copyrightEvidence: z.string().trim().min(5).max(2_000) })
 ])
 
 export async function GET(request: Request) {

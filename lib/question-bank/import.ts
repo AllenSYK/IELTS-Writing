@@ -16,7 +16,7 @@ const CanonicalQuestion = z.object({
   questionText: z.string().min(20).max(16_000),
   summary: z.string().max(1_000).default(''),
   task1VisualTypes: z.array(z.enum(['line', 'bar', 'pie', 'table', 'mixed', 'process', 'map', 'letter'])).max(7).default([]),
-  task1VisualData: z.record(z.unknown()).nullable().default(null),
+  task1VisualData: z.record(z.string(), z.unknown()).nullable().default(null),
   task2QuestionType: z.enum(Task2EssayTypes).optional(),
   topics: z.array(z.enum(Task2Topics)).max(16).default([]),
   subQuestions: z.array(z.string().min(1).max(1_000)).max(20).default([]),

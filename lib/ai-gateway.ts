@@ -98,6 +98,10 @@ function gatewayService() {
   return getSupabaseUrl() && getSupabaseServiceRoleKey() ? createSupabaseServiceRoleClient() : null
 }
 
+function strictAiQuota() {
+  return process.env.VERCEL_ENV === 'production' || process.env.IELTS_AI_STRICT_QUOTA === 'true'
+}
+
 function missingRpc(error: { code?: string }) {
   return error.code === 'PGRST202' || error.code === '42883'
 }
@@ -226,6 +230,10 @@ async function openQuota(service: NonNullable<ReturnType<typeof gatewayService>>
     p_eligible_until: eligibleUntil ?? null, p_scope: billingScope() ?? {}
   })
   if (error || !data) throw gatewayUnavailable()
+  if (data.state === 'legacy' && strictAiQuota()) {
+    if (typeof data.id === 'string') await service.rpc('ai_quota_close', { p_user: operation.userId, p_id: data.id })
+    throw new GatewayError('当前权益的 AI 额度尚未配置，请联系支持。', 'ai_operation_unbounded')
+  }
   if (typeof data.id === 'string' && (data.state === 'open' || data.state === 'legacy')) {
     return { id: data.id as string, metered: data.state === 'open' }
   }
@@ -264,7 +272,7 @@ export async function trackAiCall(call: Call, run: (usage: AiUsage) => Promise<s
     p_input_limit: call.inputReservation, p_output_limit: call.outputLimit
   }).single()
   if (error || !data) {
-    if (!quotaId && !call.versionId && error && missingRpc(error)) return run(usage)
+    if (!strictAiQuota() && !quotaId && !call.versionId && error && missingRpc(error)) return run(usage)
     throw gatewayUnavailable()
   }
   const claim = data as { call_id: string; fresh: boolean; same_input: boolean; needs_extra?: boolean }

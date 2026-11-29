@@ -1,0 +1,192 @@
+{
+  "date": "2026-11-29",
+  "start": "9d3b961",
+  "workflow": "isolated Next production build and loopback test services",
+  "ci": {
+    "unitPass": 365,
+    "unitFail": 0,
+    "lintErrors": 0,
+    "lintWarnings": 20,
+    "typecheck": true,
+    "build": true,
+    "migrationStatic": true
+  },
+  "packageAudit": {
+    "next": "16.4.6",
+    "zod": "4.6.7",
+    "productionVulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    }
+  },
+  "buildScanServerKeyNames": 0,
+  "migrations": {
+    "migrationFiles": 72,
+    "duplicateVersions": [
+      [
+        "20260629120000_admin_audit_logs.sql",
+        "20260629120000_enhance_study_plans.sql"
+      ],
+      [
+        "20260707120000_fix_task_type_and_timeout.sql",
+        "20260707120000_profile_display_name.sql"
+      ]
+    ],
+    "postgres": "17.12",
+    "passedScriptModules": [
+      "03",
+      "04",
+      "05",
+      "06",
+      "07",
+      "08",
+      "09",
+      "10"
+    ],
+    "newJobRpcServiceRoleOnly": true,
+    "quotaContenders": 16,
+    "admittedOperations": 1
+  },
+  "browsers": {
+    "01": {
+      "story": "shared controls, recovery and keyboard",
+      "status": 0
+    },
+    "04": {
+      "story": "write, personal upload and reviewed intake",
+      "status": 0
+    },
+    "05": {
+      "story": "score, annotations, model examples and PDF",
+      "status": 0
+    },
+    "06": {
+      "story": "skills, exercise and first-answer lock",
+      "status": 0
+    },
+    "07": {
+      "story": "target, calendar, practice draft and analytics",
+      "status": 0
+    },
+    "08": {
+      "story": "sandbox checkout, proof and membership",
+      "status": 0
+    },
+    "09": {
+      "story": "website, announcements, sharing and threads",
+      "status": 0
+    }
+  },
+  "finalWebsite": {
+    "publicDemo": true,
+    "authForms": true,
+    "announcements": {
+      "claimed": true,
+      "read": true,
+      "eventCount": 3,
+      "status": "resolved"
+    },
+    "scoreCard": {
+      "width": 1080,
+      "height": 1440,
+      "qr": "https://www.ieltswriting.online"
+    },
+    "trendCard": {
+      "width": 1080,
+      "height": 1440,
+      "qr": "https://www.ieltswriting.online"
+    },
+    "userAndAdminThread": true
+  },
+  "macSafari": {
+    "version": "26.5.2",
+    "nativeUI": true,
+    "readOnlyWriting": true,
+    "reportCriteria": 4,
+    "fullFeedback": true,
+    "escape": true,
+    "annotation": true,
+    "passwordToggle": true,
+    "claudeReference": "public sign-in"
+  },
+  "legacyE2E": {
+    "learning": true,
+    "notebook": true
+  },
+  "paper": {
+    "pdfPages": 3,
+    "paper": "A4",
+    "renderedPages": 3,
+    "chartScrollPromptInPrint": true
+  },
+  "stripeSandbox": {
+    "createdCnyCheckout": true,
+    "createdGbpCheckout": true,
+    "walletAvailable": false,
+    "triedHostedCard": true,
+    "finishedHostedCard": false,
+    "scope": "test"
+  },
+  "performance": {
+    "baseline": {
+      "homeJsEncodedBytes": 254892,
+      "homeLcpMs": 68,
+      "homeRequests": 28,
+      "transitionMedianMs": 84,
+      "transitionRequests": 5,
+      "tabResumeMs": 10
+    },
+    "beforeLazyReport": {
+      "homeJsEncodedBytes": 291717,
+      "homeLcpMs": 72,
+      "homeRequests": 28,
+      "transitionMedianMs": 83,
+      "transitionRequests": 7,
+      "tabResumeMs": 28
+    },
+    "final": {
+      "homeJsEncodedBytes": 286076,
+      "homeLcpMs": 64,
+      "homeRequests": 28,
+      "transitionMedianMs": 82,
+      "transitionRequests": 7,
+      "tabResumeMs": 28
+    },
+    "recovery": {
+      "editMs": 39,
+      "freezeMs": 4000,
+      "resumeMs": 28,
+      "textPreserved": true,
+      "timerBefore": "20:00",
+      "timerAfter": "19:55",
+      "draftWritesBefore": 0,
+      "draftWritesAfter": 1
+    }
+  },
+  "task1": {
+    "chartImages": 30,
+    "differences": []
+  },
+  "extraBrowserNotes": [
+    "one resource 404",
+    "existing loopback CSP auth restriction"
+  ],
+  "production": {
+    "writes": false,
+    "deploy": false,
+    "livePayment": false
+  },
+  "hostedStagingLocated": false,
+  "candidate": {
+    "unitPass": 316,
+    "unitFail": 0,
+    "typecheck": true,
+    "build": true,
+    "migrationStatic": true,
+    "legacyMapGuard": false
+  }
+}

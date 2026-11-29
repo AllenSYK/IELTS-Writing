@@ -104,29 +104,41 @@ for (const reason of ['LICENSE_DISABLED', 'ACCOUNT_DISABLED', 'LICENSE_REVOKED',
   assert.match(hardeningMigration, new RegExp(`\\b${reason}\\b`), `Missing distinct suspension/revocation reason ${reason}`)
 }
 
-// User and binding list/detail endpoints must never fetch the recoverable
-// activation secret. The dedicated reveal endpoint is the only read path.
-for (const relativePath of [
+// Both active historical administrators and retired compatibility routes
+// keep activation values out of list/detail responses.
+const auditPaths = [
   'app/api/admin/users/list/route.ts',
   'app/api/admin/users/[id]/route.ts',
   'app/api/admin/bindings/route.ts',
   'app/api/admin/bindings/[id]/route.ts',
   'app/api/admin/licenses/[id]/route.ts'
-]) {
+]
+for (const relativePath of auditPaths) {
   assert.doesNotMatch(read(relativePath), /\bcode_value\b/, `${relativePath} fetches raw activation secrets`)
 }
 
 const revealRoute = read('app/api/admin/licenses/[id]/reveal/route.ts')
-assert.match(revealRoute, /export async function POST\(/)
-assert.doesNotMatch(revealRoute, /export async function GET\(/)
-assert.match(revealRoute, /logAdminAudit\(/)
-
 const licenseDetailRoute = read('app/api/admin/licenses/[id]/route.ts')
-assert.match(licenseDetailRoute, /admin_mutate_license/)
-assert.match(licenseDetailRoute, /HARD_DELETE_DISABLED/)
-
 const bindingDetailRoute = read('app/api/admin/bindings/[id]/route.ts')
-assert.match(bindingDetailRoute, /admin_mutate_binding/)
+if (revealRoute.includes('retiredAdminActivation')) {
+  assert.match(revealRoute, /retiredAdminActivation as POST/)
+  assert.doesNotMatch(revealRoute, /\.from\(|\.rpc\(|\bcode_value\b/)
+  for (const route of [licenseDetailRoute, bindingDetailRoute]) {
+    assert.match(route, /retiredAdminActivation as DELETE/)
+    assert.doesNotMatch(route, /\.from\(|\.rpc\(/)
+  }
+  const retirement = read('lib/admin/retired-activation.ts')
+  assert.match(retirement, /await requireAdminService\(request\)/)
+  assert.match(retirement, /status:\s*410/)
+  assert.doesNotMatch(retirement, /\.from\(|\.rpc\(|\bcode_value\b/)
+} else {
+  assert.match(revealRoute, /export async function POST\(/)
+  assert.doesNotMatch(revealRoute, /export async function GET\(/)
+  assert.match(revealRoute, /if \(!auditId\)/)
+  assert.match(licenseDetailRoute, /admin_mutate_license/)
+  assert.match(licenseDetailRoute, /HARD_DELETE_DISABLED/)
+  assert.match(bindingDetailRoute, /admin_mutate_binding/)
+}
 
 const userDetailRoute = read('app/api/admin/users/[id]/route.ts')
 assert.match(userDetailRoute, /CANNOT_CHANGE_SELF/)

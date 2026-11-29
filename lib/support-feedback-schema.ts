@@ -17,7 +17,7 @@ export const SupportFeedbackSchema = z.object({
     platform: diagnosticText(120, '未提供'),
     osVersion: diagnosticText(500, '未提供'),
     recentErrorCode: diagnosticText(160, '无')
-  }).optional().default({})
+  }).default({ appVersion: '未提供', platform: '未提供', osVersion: '未提供', recentErrorCode: '无' })
 }).transform((value) => ({
   ...value,
   diagnostics: value.includeDiagnostics ? value.diagnostics : undefined
@@ -27,10 +27,6 @@ export type SupportFeedbackField = 'subject' | 'message' | 'contactEmail'
 export type SupportFeedbackFieldErrors = Partial<Record<SupportFeedbackField, string>>
 
 export function supportFeedbackFieldErrors(error: z.ZodError): SupportFeedbackFieldErrors {
-  const fields = error.flatten().fieldErrors
-  return {
-    subject: fields.subject?.[0],
-    message: fields.message?.[0],
-    contactEmail: fields.contactEmail?.[0]
-  }
+  const messageFor = (field: SupportFeedbackField) => error.issues.find((issue) => issue.path[0] === field)?.message
+  return { subject: messageFor('subject'), message: messageFor('message'), contactEmail: messageFor('contactEmail') }
 }

@@ -12,7 +12,7 @@ const Visuals = z.object({
   map: Task1MapSpecSchema.extend({ panels: z.array(MapPanelSchema.extend({
     features: z.array(MapFeatureV2Schema.extend({ id: z.string().min(1).optional() }))
   })).min(1) }).optional(),
-  pieUnits: z.record(z.string().min(1).max(80)).optional(),
+  pieUnits: z.record(z.string(), z.string().min(1).max(80)).optional(),
   growthRates: z.array(z.object({
     chartIndex: z.number().int().nonnegative().optional(),
     row: z.number().int().nonnegative(),

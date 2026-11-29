@@ -47,9 +47,9 @@ export const DraftTaskSchema = z.object({
   updatedAt: z.string(),
   wordCount: z.number().nonnegative(),
   questionId: z.string().optional(),
-  chartSpec: z.record(z.unknown()).optional(),
-  processSpec: z.record(z.unknown()).optional(),
-  mapSpec: z.record(z.unknown()).optional(),
+  chartSpec: z.record(z.string(), z.unknown()).optional(),
+  processSpec: z.record(z.string(), z.unknown()).optional(),
+  mapSpec: z.record(z.string(), z.unknown()).optional(),
   imageUrl: z.string().optional(),
   promptLead: z.string().optional(),
   promptDetail: z.string().optional(),
@@ -58,7 +58,7 @@ export const DraftTaskSchema = z.object({
   title: z.string().optional(),
   topic: z.string().optional(),
   generatedSource: z.enum(['ai', 'local-template', 'static-bank', 'user_upload']).optional(),
-  structuredData: z.record(z.unknown()).optional()
+  structuredData: z.record(z.string(), z.unknown()).optional()
 })
 
 export type DraftTask = z.infer<typeof DraftTaskSchema>

@@ -126,7 +126,7 @@ Do NOT fabricate source or year if not clearly visible. Return ONLY valid JSON.`
     maxTokens: 2000, timeoutMs: 60000, requestId: createAiRequestId('parse'),
     stage: 'past-paper-image', stream: false, responseFormat: { type: 'json_object' },
     validate(value) {
-      const parsed = z.record(z.unknown()).safeParse(value)
+      const parsed = z.record(z.string(), z.unknown()).safeParse(value)
       if (!parsed.success) throw new AiResponseError('真题分析输出格式无效。', 'ai_response_validation_failed')
       return parsed.data
     }
@@ -156,7 +156,7 @@ Return ONLY valid JSON.`
     maxTokens: 2000, timeoutMs: 30000, requestId: createAiRequestId('parse'),
     stage: 'past-paper-text', stream: false, responseFormat: { type: 'json_object' },
     validate(value) {
-      const parsed = z.record(z.unknown()).safeParse(value)
+      const parsed = z.record(z.string(), z.unknown()).safeParse(value)
       if (!parsed.success) throw new AiResponseError('真题分析输出格式无效。', 'ai_response_validation_failed')
       return parsed.data
     }

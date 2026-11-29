@@ -65,28 +65,29 @@ try {
     insert into public.ai_quota_model_bounds values ('${model}',0,'fixture');
   `)
   const plan = JSON.stringify([{ feature: 'essay_grading', version: model, calls: 1, input: 1000, output: 1000 }])
-  const other = db.getPgClient()
-  await other.connect()
+  const devices = Array.from({ length: 15 }, () => db.getPgClient())
+  await Promise.all(devices.map((device) => device.connect()))
   try {
     await sql.query('begin')
     const open = "select public.ai_quota_open($1,$2,'single_grading',$3,true) as result"
     const first = (await sql.query(open, [user, 'device-a', plan])).rows[0].result
     assert.equal(first.state, 'open')
-    let completed = false
-    const parallel = other.query(open, [user, 'device-b', plan]).then(({ rows }) => {
-      completed = true
+    let completed = 0
+    const parallel = devices.map((device, index) => device.query(open, [user, 'device-' + (index + 1), plan]).then(({ rows }) => {
+      completed += 1
       return rows[0].result
-    })
+    }))
     await new Promise((done) => setTimeout(done, 150))
-    assert.equal(completed, false)
+    assert.equal(completed, 0)
     await sql.query('commit')
-    assert.equal((await parallel).state, 'busy')
+    assert.deepEqual((await Promise.all(parallel)).map(({ state }) => state), devices.map(() => 'busy'))
+    assert.equal((await sql.query("select count(*)::int as count from public.ai_quota_operations where user_id=$1 and closed_at is null", [user])).rows[0].count, 1)
     await sql.query('select public.ai_quota_close($1,$2)', [user, first.id])
-    assert.equal((await other.query(open, [user, 'device-c', plan])).rows[0].result.state, 'open')
-    console.log('PASS two PostgreSQL connections serialize metered admission and release')
+    assert.equal((await devices[0].query(open, [user, 'device-after-release', plan])).rows[0].result.state, 'open')
+    console.log('PASS 16 PostgreSQL connections preserve exactly one metered admission and release')
   } finally {
     await sql.query('rollback')
-    await other.end()
+    await Promise.all(devices.map((device) => device.end()))
   }
 } finally {
   await sql.end()

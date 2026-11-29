@@ -23,7 +23,7 @@ const ConfirmSchema = z.object({
   items: z.array(z.object({
     questionId: z.string().uuid(),
     fields: FieldUpdateSchema,
-    classificationSource: z.record(z.string()).optional()
+    classificationSource: z.record(z.string(), z.string()).optional()
   })).min(1).max(50)
 })
 
