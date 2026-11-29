@@ -1,0 +1,410 @@
+{
+  "deployment": {
+    "id": "dpl_FoVevGKxiHmEaRQ1UoZYgmSHcPjc",
+    "project": "ielts-writing-v8-staging",
+    "projectId": "prj_qEXJX7XanbpzGYvPVK9ZvnrTzury",
+    "target": null,
+    "readyState": "READY",
+    "sha": "bbcfab188f5ab5c6c9bf0c1dd1e8d291ee20d6b6",
+    "url": "https://ielts-writing-v8-staging-3tffuibv2-allensyks-projects.vercel.app",
+    "environment": "Preview",
+    "protection": "Vercel Authentication"
+  },
+  "verification": {
+    "unitTestsPassed": 347,
+    "existingLintWarnings": 21,
+    "businessJourneyExitCodes": {
+      "01": 0,
+      "04": 0,
+      "05": 0,
+      "06": 0,
+      "07": 0,
+      "08": 0,
+      "09": 0
+    },
+    "publicSiteExitCode": 0,
+    "task1FixtureCount": 15,
+    "task1Images": 30,
+    "task1PixelDifferences": 0,
+    "task1Browser": "159.0.8154.6",
+    "task1ImagesByFile": [
+      {
+        "file": "line_chart-line-population-desktop.png",
+        "renderer": "line",
+        "sha256": "3b60f22461c5e723b1398e252c30a7d5191e0cc7338cbd6fbd28180a52dcd9af",
+        "viewport": 714,
+        "content": 714,
+        "tabIndex": -1,
+        "tableRows": 0,
+        "svgCount": 1
+      },
+      {
+        "file": "bar_chart-bar-expenditure-desktop.png",
+        "renderer": "bar",
+        "sha256": "245ed209a60ea1bb674c5f3b12f0ebabfde03a88359b7fa225339c536a328da0",
+        "viewport": 714,
+        "content": 714,
+        "tabIndex": -1,
+        "tableRows": 0,
+        "svgCount": 1
+      },
+      {
+        "file": "pie_chart-pie-household-desktop.png",
+        "renderer": "pie",
+        "sha256": "d7c754057161b300acf163de04cf13a32af47db3439fd4190f4fcbcf54e22f3e",
+        "viewport": 714,
+        "content": 714,
+        "tabIndex": -1,
+        "tableRows": 0,
+        "svgCount": 1
+      },
+      {
+        "file": "table-table-living-cost-desktop.png",
+        "renderer": "table",
+        "sha256": "24066975128292450c8e26fb86285954af9acbc3597966325d942795b37a3087",
+        "viewport": 714,
+        "content": 714,
+        "tabIndex": -1,
+        "tableRows": 5,
+        "svgCount": 0
+      },
+      {
+        "file": "mixed_charts-mixed-bar-pie-retail-desktop.png",
+        "renderer": "mixed",
+        "sha256": "cb1835756ab9a2ac21c1919617d3a7fe49ba0446d9ba54b03985d43b622d7fba",
+        "viewport": 714,
+        "content": 714,
+        "tabIndex": -1,
+        "tableRows": 0,
+        "svgCount": 2
+      },
+      {
+        "file": "mixed_charts-mixed-line-table-enrollment-desktop.png",
+        "renderer": "mixed",
+        "sha256": "4079c268058e1e457fc196622a17c35f6f86deb72d3c1903cb62325d5b436f83",
+        "viewport": 714,
+        "content": 714,
+        "tabIndex": -1,
+        "tableRows": 4,
+        "svgCount": 1
+      },
+      {
+        "file": "mixed_charts-mixed-bar-line-exports-desktop.png",
+        "renderer": "mixed",
+        "sha256": "df4d99eb9e9ae5916325806e162ff6b7da7c2898f65c4771c1800bda0c413268",
+        "viewport": 714,
+        "content": 714,
+        "tabIndex": -1,
+        "tableRows": 0,
+        "svgCount": 2
+      },
+      {
+        "file": "process-process-water-desktop.png",
+        "renderer": "process",
+        "sha256": "00184e72a477db92f3e2e58a089a35236b3ee8cbd2ff9e022865720d138a6cbf",
+        "viewport": 714,
+        "content": 714,
+        "tabIndex": -1,
+        "tableRows": 0,
+        "svgCount": 5
+      },
+      {
+        "file": "process-process-recycling-desktop.png",
+        "renderer": "process",
+        "sha256": "daaa05cd4674d229dcdc3bb5842985037f45d76c353ebb97d93a3dd9b6ed2019",
+        "viewport": 714,
+        "content": 714,
+        "tabIndex": -1,
+        "tableRows": 0,
+        "svgCount": 5
+      },
+      {
+        "file": "process-process-brick-desktop.png",
+        "renderer": "process",
+        "sha256": "8a0941679f58ab4b9d1488c4ee3515ef272e506971f3f9abb13dacfd12258a55",
+        "viewport": 714,
+        "content": 714,
+        "tabIndex": -1,
+        "tableRows": 0,
+        "svgCount": 5
+      },
+      {
+        "file": "map-map-river-crossing-desktop.png",
+        "renderer": "map",
+        "sha256": "9dfad67dcf755733ce0fa9202e43e3bfae1ea4efe8fb35593f0b36034bac0a26",
+        "viewport": 714,
+        "content": 714,
+        "tabIndex": -1,
+        "tableRows": 0,
+        "svgCount": 3
+      },
+      {
+        "file": "floor_plan-map-river-crossing-desktop.png",
+        "renderer": "map",
+        "sha256": "9dfad67dcf755733ce0fa9202e43e3bfae1ea4efe8fb35593f0b36034bac0a26",
+        "viewport": 714,
+        "content": 714,
+        "tabIndex": -1,
+        "tableRows": 0,
+        "svgCount": 3
+      },
+      {
+        "file": "before_after-map-river-crossing-desktop.png",
+        "renderer": "map",
+        "sha256": "9dfad67dcf755733ce0fa9202e43e3bfae1ea4efe8fb35593f0b36034bac0a26",
+        "viewport": 714,
+        "content": 714,
+        "tabIndex": -1,
+        "tableRows": 0,
+        "svgCount": 3
+      },
+      {
+        "file": "dynamic_chart-line-temperature-desktop.png",
+        "renderer": "line",
+        "sha256": "8c69266b9c364fcc0b5fce865ff92c440623ae3b77ea71cce7d4708850786dc0",
+        "viewport": 714,
+        "content": 714,
+        "tabIndex": -1,
+        "tableRows": 0,
+        "svgCount": 1
+      },
+      {
+        "file": "static_comparison-bar-coffee-desktop.png",
+        "renderer": "bar",
+        "sha256": "d7dbdbcdb682a7631684ebb62f2ffe8ed50876f36b39ffb1f8ec0ce1f50c31d8",
+        "viewport": 714,
+        "content": 714,
+        "tabIndex": -1,
+        "tableRows": 0,
+        "svgCount": 1
+      },
+      {
+        "file": "line_chart-line-population-mobile.png",
+        "renderer": "line",
+        "sha256": "b7e11149637e1e9c269fd7240cb71737ccf2c7d7dbe261399df9e315021d5ecd",
+        "viewport": 316,
+        "content": 480,
+        "tabIndex": 0,
+        "tableRows": 0,
+        "svgCount": 1
+      },
+      {
+        "file": "bar_chart-bar-expenditure-mobile.png",
+        "renderer": "bar",
+        "sha256": "fbfd595a8fef19367ac5777ef9b00e7542f1b6e7dc7abdd406230e288cd9a37d",
+        "viewport": 316,
+        "content": 480,
+        "tabIndex": 0,
+        "tableRows": 0,
+        "svgCount": 1
+      },
+      {
+        "file": "pie_chart-pie-household-mobile.png",
+        "renderer": "pie",
+        "sha256": "466a1e78d181ee4f56ccea79b2ab62a7bceea8a5df6c35fa50ca1d5d90095431",
+        "viewport": 316,
+        "content": 400,
+        "tabIndex": 0,
+        "tableRows": 0,
+        "svgCount": 1
+      },
+      {
+        "file": "table-table-living-cost-mobile.png",
+        "renderer": "table",
+        "sha256": "86b9a6d87fda0bcb2b73b968e77f7dfb17ab97bd3242772fc0455e2a44730c83",
+        "viewport": 316,
+        "content": 672,
+        "tabIndex": 0,
+        "tableRows": 5,
+        "svgCount": 0
+      },
+      {
+        "file": "mixed_charts-mixed-bar-pie-retail-mobile.png",
+        "renderer": "mixed",
+        "sha256": "bb466f36e5c9ee56fab86114f2f1be88d6676a6623f6e009ce7a502a1926ae16",
+        "viewport": 316,
+        "content": 470,
+        "tabIndex": 0,
+        "tableRows": 0,
+        "svgCount": 2
+      },
+      {
+        "file": "mixed_charts-mixed-line-table-enrollment-mobile.png",
+        "renderer": "mixed",
+        "sha256": "8ab1c9b034f635bc55e5ccf6e9f49901d658a82848c050cafaaa2d58586c51c1",
+        "viewport": 316,
+        "content": 470,
+        "tabIndex": 0,
+        "tableRows": 4,
+        "svgCount": 1
+      },
+      {
+        "file": "mixed_charts-mixed-bar-line-exports-mobile.png",
+        "renderer": "mixed",
+        "sha256": "6e280d9888eb16f88649fa7990985c6ce743e159de9730d771c8defa5e3e91dc",
+        "viewport": 316,
+        "content": 470,
+        "tabIndex": 0,
+        "tableRows": 0,
+        "svgCount": 2
+      },
+      {
+        "file": "process-process-water-mobile.png",
+        "renderer": "process",
+        "sha256": "e6cdcbdd946058374fb6db1b65af44d2e1900e2e407d833131f2da9b5e1fee65",
+        "viewport": 316,
+        "content": 520,
+        "tabIndex": 0,
+        "tableRows": 0,
+        "svgCount": 5
+      },
+      {
+        "file": "process-process-recycling-mobile.png",
+        "renderer": "process",
+        "sha256": "a114902f0879f26706f4b01fe7a3c8f5fddde6ae78c589dd177cfe17190355ae",
+        "viewport": 316,
+        "content": 520,
+        "tabIndex": 0,
+        "tableRows": 0,
+        "svgCount": 5
+      },
+      {
+        "file": "process-process-brick-mobile.png",
+        "renderer": "process",
+        "sha256": "3b66bd39128b15edd239d92954ae30e13ee32c68892cb1004bb5436f58f8b14a",
+        "viewport": 316,
+        "content": 520,
+        "tabIndex": 0,
+        "tableRows": 0,
+        "svgCount": 5
+      },
+      {
+        "file": "map-map-river-crossing-mobile.png",
+        "renderer": "map",
+        "sha256": "dde242a61fd4bef80c8eba3f21adb29671cf9bc1993bf58289c10dc2e1466de3",
+        "viewport": 316,
+        "content": 520,
+        "tabIndex": 0,
+        "tableRows": 0,
+        "svgCount": 3
+      },
+      {
+        "file": "floor_plan-map-river-crossing-mobile.png",
+        "renderer": "map",
+        "sha256": "dde242a61fd4bef80c8eba3f21adb29671cf9bc1993bf58289c10dc2e1466de3",
+        "viewport": 316,
+        "content": 520,
+        "tabIndex": 0,
+        "tableRows": 0,
+        "svgCount": 3
+      },
+      {
+        "file": "before_after-map-river-crossing-mobile.png",
+        "renderer": "map",
+        "sha256": "dde242a61fd4bef80c8eba3f21adb29671cf9bc1993bf58289c10dc2e1466de3",
+        "viewport": 316,
+        "content": 520,
+        "tabIndex": 0,
+        "tableRows": 0,
+        "svgCount": 3
+      },
+      {
+        "file": "dynamic_chart-line-temperature-mobile.png",
+        "renderer": "line",
+        "sha256": "0ba3e65bd228e83bb7aa20a7d7f645b7491f9b0ec65f8e22db7ab9b98bc243b8",
+        "viewport": 316,
+        "content": 480,
+        "tabIndex": 0,
+        "tableRows": 0,
+        "svgCount": 1
+      },
+      {
+        "file": "static_comparison-bar-coffee-mobile.png",
+        "renderer": "bar",
+        "sha256": "5be264970cdc7236444e25fb78909c4c05b8bd5eca5a54a0960f79900b1ca768",
+        "viewport": 316,
+        "content": 480,
+        "tabIndex": 0,
+        "tableRows": 0,
+        "svgCount": 1
+      }
+    ],
+    "hostedChecks": [
+      {
+        "device": "desktop",
+        "browser": "159.0.8154.6",
+        "checks": [
+          {
+            "publicDemo": true
+          },
+          {
+            "path": "/billing",
+            "status": 200
+          },
+          {
+            "path": "/practice",
+            "status": 200
+          },
+          {
+            "path": "/study-plan",
+            "status": 200
+          },
+          {
+            "path": "/analytics",
+            "status": 200
+          },
+          {
+            "path": "/study-plan/errors",
+            "status": 200
+          },
+          {
+            "path": "/history",
+            "status": 200
+          },
+          {
+            "path": "/admin",
+            "status": 200
+          }
+        ]
+      },
+      {
+        "device": "phone",
+        "browser": "27.2",
+        "checks": [
+          {
+            "publicDemo": true
+          },
+          {
+            "path": "/billing",
+            "status": 200
+          },
+          {
+            "path": "/practice",
+            "status": 200
+          },
+          {
+            "path": "/study-plan",
+            "status": 200
+          },
+          {
+            "path": "/analytics",
+            "status": 200
+          },
+          {
+            "path": "/study-plan/errors",
+            "status": 200
+          },
+          {
+            "path": "/history",
+            "status": 200
+          }
+        ]
+      }
+    ],
+    "notebookFirstMobileCardY": 382,
+    "previewBuildProbe": {
+      "state": "ERROR",
+      "dryRunSourceFiles": 0
+    }
+  }
+}

@@ -27,3 +27,13 @@
 [最终生产模式的浏览器清单](evidence/module10c-v4-browser.json)记录 Chromium 和手机视口 WebKit 版本及 57 张截图文件名。PNG 保存在本地交付证据目录。截图时检查文档和工作区滚动范围，套件对未捕获浏览器异常执行断言。
 
 开工基线与 V4 的 API、`lib`、迁移、锁文件和 Task 1 渲染源码一致。评分、首次答题锁定、BKT、任务分配、额度及付款继续调用原有实现。保留生产发布清单中的邮件、付费供应商、支付和物理设备验收项。
+
+## 最终隔离 Preview
+
+已部署 `bbcfab188f5ab5c6c9bf0c1dd1e8d291ee20d6b6`，Vercel 项目 `ielts-writing-v8-staging`，目标 Preview，状态 READY。保护方式为 Vercel Authentication。 [打开 Preview](https://ielts-writing-v8-staging-3tffuibv2-allensyks-projects.vercel.app) [部署及回归证据](evidence/module10c-v4-preview.json)
+
+- 对最终源码完成生产模式构建、347 项单元测试、静态迁移检查、公开站点检查和 7 组业务浏览器回归。ESLint 0 错误、21 条既有警告。报告生成了实际打印 PDF。
+- Task 1 的 15 种固定输入在桌面和移动生成 30 张图，与 V2 逐字节一致。受保护源码和题目协议以 V2 为基线核对。图表套件仍记录回环 Supabase 被账单页 CSP 拒绝和一条 404，托管隔离环境的会员和后台读取验证通过。
+- 独立测试账号在托管 Chromium 与 WebKit 登录，实际走官网演示、写作练习、历史、学习规划、分析、错题、会员及管理员总览。使用已有测试数据，真实注册邮件、供应商调用与测试支付仍需独立配置联调。
+- 移动错题本首条记录在 390 × 844 视口的 382px 处出现，低视口复习提交通过。后台顶部主操作沿用共享对比色，手机图标链接保留可访问名称。
+- Vercel 凭据检查曾误触发一次只含链接配置目录的 Preview 构建。该构建进入 Error，复核同目录干跑清单的上传文件数为零。最终候选通过显式 Preview 目标上传 Git 导出树。
