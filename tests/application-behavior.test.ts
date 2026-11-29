@@ -236,7 +236,7 @@ test('Admin and ordinary login redirects remain separate', () => {
   assert.equal(resolveAuthRedirect({ pathname: '/dashboard', isAuthenticated: true, role: 'admin' }), '/admin')
   assert.equal(
     resolveAuthRedirect({ pathname: '/login', isAuthenticated: true, role: 'user', licenseActive: false }),
-    '/billing'
+    '/pricing'
   )
   assert.equal(
     resolveAuthRedirect({ pathname: '/login', isAuthenticated: true, role: 'user', licenseActive: true }),
@@ -474,8 +474,8 @@ test('legal pages share the current contact email, AI notice, and final terms ef
   assert.equal(TermsEffectiveDate, '2026年11月3日')
   assert.equal(PrivacyEffectiveDate, '2026年11月3日')
   assert.equal(TermsSections.at(-1)?.[0], '生效日期')
-  assert.equal(TermsSections.at(-1)?.[1], '生效日期：2026年11月3日。最近更新日期：2026年11月3日')
-  assert.ok(TermsSections.some(([, body]) => body.includes('19.99 元/月') && body.includes('取消下一期续费')))
+  assert.equal(TermsSections.at(-1)?.[1], '生效日期：2026年11月3日。最近更新日期：2026年11月29日')
+  assert.ok(TermsSections.some(([, body]) => body.includes('Pro、Max 和 Ultra') && body.includes('30 天') && body.includes('取消后续续费')))
   assert.ok(PrivacySections.some(([title, body]) => title === '付款与订阅信息' && body.includes('Stripe')))
   assert.ok(TermsSections.some(([title, body]) => title === '人工智能服务说明' && body.includes('阿里云通义千问')))
   assert.ok(TermsSections.some(([, body]) => body.includes(LegalContactEmail)))

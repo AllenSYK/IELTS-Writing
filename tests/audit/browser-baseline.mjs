@@ -10,6 +10,7 @@ import { questionBankFixture, verifyModule04 } from './module04-browser.mjs'
 import { scoringFixture, verifyModule05 } from './module05-browser.mjs'
 import { writingSkillsFixture, verifyModule06 } from './module06-browser.mjs'
 import { adaptiveFixture, verifyModule07 } from './module07-browser.mjs'
+import { membershipFixture, verifyModule08 } from './module08-browser.mjs'
 import { memberQuotaFixture, verifyQuotaSidebar } from './module03-browser.mjs'
 
 const appOrigin = 'http://127.0.0.1:47331'
@@ -23,6 +24,7 @@ assert.ok(!(await readdir('.')).some((file) => file === '.env' || (file.startsWi
 
 const fixtures = JSON.parse(await readFile(new URL('./task1-fixtures.json', import.meta.url), 'utf8'))
 const module01 = process.env.MODULE01_BROWSER === '1' || process.env.MODULE01_ONLY === '1'
+const module08 = process.env.MODULE08_ONLY === '1'
 const module07 = process.env.MODULE07_ONLY === '1' || process.env.MODULE07_BROWSER === '1'
 const module06Ai = process.env.MODULE06_AI === '1'
 const module06 = process.env.MODULE06_ONLY === '1' || process.env.MODULE06_BROWSER === '1'
@@ -31,6 +33,7 @@ const module04 = process.env.MODULE04_BROWSER === '1' || process.env.MODULE04_ON
 const questions = new Map(fixtures.map(({ question }) => [question.id, question]))
 const actor = { id: '8fb7738d-2286-4435-8fb7-7a679c8ed228', email: 'audit@example.invalid', role: 'authenticated', aud: 'authenticated' }
 const adminActor = { ...actor, id: '00000000-0000-4000-8000-000000000047', email: 'fixture-admin@example.invalid' }
+const membership = membershipFixture(actor, adminActor)
 const intakeFixture = questionBankFixture(fixtures, actor.id)
 const recordId = 'd004f33c-a7bb-4863-95b9-321b31421dc8'
 const adaptive = adaptiveFixture(actor.id)
@@ -82,9 +85,10 @@ const fixture = createServer(async (request, response) => {
   }
   if (request.method === 'OPTIONS') return send(null, 204)
   if (url.pathname === '/auth/v1/user') {
-    if ((module04 || module06) && request.headers.authorization === 'Bearer ' + adminToken) return send(adminActor)
+    if ((module04 || module06 || module08) && request.headers.authorization === 'Bearer ' + adminToken) return send(adminActor)
     return request.headers.authorization === 'Bearer ' + token ? send(actor) : send({}, 401)
   }
+  if (module08 && await membership.handle(resource, request, url, send, row)) return
   if (module07 && await adaptive.handle(resource, request, url, send)) return
   if (!module07 && ['rpc/adaptive_learning_context','rpc/adaptive_learning_task'].includes(resource)) return send({ code: 'PGRST202' }, 404)
   if (module04 && await intakeFixture.handle(resource, request, url, send, row)) return
@@ -164,6 +168,7 @@ const app = spawn(process.execPath, ['node_modules/next/dist/bin/next', ...runti
   // Use a build made with the same local URL. Run from a sandbox copy without .env files.
   env: { PATH: process.env.PATH, NEXT_TELEMETRY_DISABLED: '1', NEXT_PUBLIC_SUPABASE_URL: dbOrigin,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: 'local-fixture-anon', SUPABASE_SERVICE_ROLE_KEY: 'local-fixture-service',
+    ...(module08 ? { MEMBERSHIP_TEST_PAYMENTS: 'true', STRIPE_SECRET_KEY: 'sk_test_fixture_only', STRIPE_ACCOUNT_ID: 'acct_loopback' } : {}),
     IELTS_DESIGN_PREVIEW: module01 ? '1' : '',
     ...(module06Ai ? { AI_PROVIDER: 'qwen', AI_BASE_URL: dbOrigin + '/v1', AI_API_KEY: 'module06-loopback',
       AI_GATEWAY_LOCAL_TEST: '1' } : {}) },
@@ -218,7 +223,12 @@ try {
     assert.ok(app.exitCode === null && attempt < (module06Ai ? 119 : 49), 'Local production build did not start')
     await new Promise((resolve) => setTimeout(resolve, 200))
   }
-  if (process.env.MODULE07_ONLY === '1') {
+  if (module08) {
+    await mkdir(output, { recursive: true })
+    browser = await chromium.launch()
+    report.module08 = await verifyModule08({ browser, appOrigin, cookie, adminCookie, output, fixture: membership })
+    console.log('Verified module 08 purchase, proof review, membership center and invitations.')
+  } else if (process.env.MODULE07_ONLY === '1') {
     await mkdir(output, { recursive: true })
     browser = await chromium.launch()
     report.module07 = await verifyModule07({ browser, appOrigin, cookie, output, adaptive })

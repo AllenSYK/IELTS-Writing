@@ -8,6 +8,7 @@ import { Sidebar, SidebarLinks } from './Sidebar'
 import { useWorkspaceScroll } from './useWorkspaceScroll'
 
 const routeMeta: Array<{ match: (pathname: string) => boolean; title: string }> = [
+  { match: (pathname) => pathname === '/billing/invitations', title: '邀请好友' },
   { match: (pathname) => pathname === '/settings', title: '账号设置' },
   { match: (pathname) => ['/dashboard', '/billing'].includes(pathname), title: '会员中心' },
   { match: (pathname) => pathname.startsWith('/study-plan/errors'), title: '错题本' },

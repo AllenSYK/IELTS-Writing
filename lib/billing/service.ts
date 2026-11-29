@@ -5,6 +5,7 @@ import { billingScope, configuredPriceIds, TRIAL_OFFERS, type TrialOffer, type B
 import { BillingError, getStripe, objectId } from './stripe'
 import { holdPrepaidPayment, syncPrepaidSession } from './prepaid'
 import { reserveCheckout } from './checkout'
+import { isMembershipCheckoutSession, syncMembershipStripeCharge, syncMembershipStripeEvent } from './membership-stripe'
 
 type BillingUser = { id: string; email?: string | null }
 export type BillingCustomer = {
@@ -205,12 +206,16 @@ export async function reconcileCustomer(service: SupabaseClient, customer: Billi
 
 export async function processBillingEvent(service: SupabaseClient, event: Stripe.Event) {
   const scope = billingScope()!
-  if (event.livemode !== scope.livemode) throw new BillingError('Webhook 环境不匹配。', 400)
+  if (event.livemode !== scope.livemode || (event.account && event.account !== scope.account)) throw new BillingError('Webhook 环境不匹配。', 400)
   const ref = { id: event.id, type: event.type }
   if (event.type.startsWith('customer.subscription.')) {
     await syncSubscription(service, (event.data.object as Stripe.Subscription).id, ref)
   } else if (event.type.startsWith('checkout.session.')) {
     const session = event.data.object as Stripe.Checkout.Session
+    if (isMembershipCheckoutSession(session)) {
+      await syncMembershipStripeEvent(service, session.id, ref)
+      return
+    }
     // Failed/unpaid async checkouts never grant access. Lifecycle events still record their state.
     if (session.payment_status === 'unpaid') return
     const subscriptionId = objectId(session.subscription)
@@ -219,7 +224,7 @@ export async function processBillingEvent(service: SupabaseClient, event: Stripe
   } else if (event.type.startsWith('invoice.')) {
     const id = invoiceSubscriptionId(event.data.object as Stripe.Invoice)
     if (id) await syncSubscription(service, id, ref)
-  } else if (['charge.refunded', 'charge.dispute.created', 'radar.early_fraud_warning.created'].includes(event.type)) {
+  } else if (['charge.refunded', 'charge.updated', 'radar.early_fraud_warning.created'].includes(event.type) || event.type.startsWith('charge.dispute.')) {
     const risk = event.data.object as Stripe.Charge | Stripe.Dispute | Stripe.Radar.EarlyFraudWarning
     let paymentIntent = objectId(risk.payment_intent)
     if (!paymentIntent && 'charge' in risk) {
@@ -227,6 +232,8 @@ export async function processBillingEvent(service: SupabaseClient, event: Stripe
       if (chargeId) paymentIntent = objectId((await getStripe().charges.retrieve(chargeId)).payment_intent)
     }
     if (!paymentIntent) return
+    if (event.type !== 'radar.early_fraud_warning.created') await syncMembershipStripeCharge(service, paymentIntent, ref)
+    if (event.type === 'charge.updated' || event.type === 'charge.dispute.updated' || event.type === 'charge.dispute.closed') return
     const hold = event.type !== 'charge.refunded' || (risk as Stripe.Charge).refunded
     if (hold) await holdPrepaidPayment(service, paymentIntent, ref)
     const subscriptions = new Set<string>()

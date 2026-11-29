@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ApiObservation } from '@/lib/api-observability'
-import { billingScope, hasPaidSubscriptionAccess, hasTrialSubscriptionAccess } from '@/lib/billing/config'
+import { billingScope, hasPaidSubscriptionAccess, membershipOrderScope } from '@/lib/billing/config'
 
 export type WebProfile = {
   id: string
@@ -14,7 +14,7 @@ export type WebProfile = {
 }
 
 export type WebLicenseActivation = {
-  source?: 'license' | 'stripe' | 'stripe_payment' | 'stripe_trial'
+  source?: 'membership_order' | 'license' | 'stripe' | 'stripe_payment' | 'stripe_trial'
   id: string
   license_id: string
   user_id: string
@@ -140,15 +140,31 @@ export async function loadWebLicenseAccessSnapshot(
   const scope = billingScope()
   if (!scope || isActiveWebLicenseSnapshot(snapshot) || !snapshot.profile
     || snapshot.profile.role === 'admin' || snapshot.profile.license_status === 'suspended') return snapshot
+  if (!scope.livemode) {
+    const now = new Date().toISOString()
+    const { data: order, error: orderError } = await service.from('membership_orders')
+      .select('id,tier,starts_at,ends_at,last_used_at')
+      .eq('user_id', userId).eq('scope', membershipOrderScope()!).eq('payment_state', 'paid')
+      .lte('starts_at', now).gt('ends_at', now).order('ends_at', { ascending: false }).limit(1).maybeSingle()
+    if (orderError && !['PGRST205', '42P01'].includes(orderError.code)) throw orderError
+    if (order) return {
+      profile: { ...snapshot.profile, license_status: 'active', license_expires_at: order.ends_at },
+      activation: {
+        source: 'membership_order', id: order.id, license_id: order.id, user_id: userId,
+        email: snapshot.profile.email || snapshot.profile.phone || userId,
+        activated_at: order.starts_at, expires_at: order.ends_at, status: 'active', last_used_at: order.last_used_at
+      },
+      license: { id: order.id, plan: order.tier, status: 'active', expires_at: order.ends_at }
+    }
+  }
   const { data, error } = await service.from('stripe_billing_subscriptions')
     .select('stripe_subscription_id, status, paid_through, risk_hold, created_at, last_used_at, trial_offer, trial_start, trial_end')
     .eq('user_id', userId).eq('stripe_account_id', scope.account).eq('livemode', scope.livemode)
-    .in('status', ['active', 'past_due', 'trialing']).eq('risk_hold', false)
-    .or(`paid_through.gt.${new Date().toISOString()},trial_end.gt.${new Date().toISOString()}`)
+    .in('status', ['active', 'past_due', 'canceled']).eq('risk_hold', false)
+    .gt('paid_through', new Date().toISOString())
     .order('created_at', { ascending: false }).limit(10)
   if (error) throw error
   const subscription = data?.find((row) => hasPaidSubscriptionAccess(row))
-    || data?.find((row) => hasTrialSubscriptionAccess(row))
   if (!subscription) {
     const { data: payment, error: paymentError } = await service.from('stripe_billing_payments')
       .select('checkout_session_id, paid_at, expires_at, last_used_at')
@@ -168,15 +184,14 @@ export async function loadWebLicenseAccessSnapshot(
       license: { id, plan: 'standard', status: 'active', expires_at: payment.expires_at }
     }
   }
-  const trial = hasTrialSubscriptionAccess(subscription)
-  const expiresAt = trial ? subscription.trial_end : subscription.paid_through
+  const expiresAt = subscription.paid_through
   const id = subscription.stripe_subscription_id as string
   return {
     profile: { ...snapshot.profile, license_status: 'active', license_expires_at: expiresAt },
     activation: {
-      source: trial ? 'stripe_trial' : 'stripe', id, license_id: id, user_id: userId,
+      source: 'stripe', id, license_id: id, user_id: userId,
       email: snapshot.profile.email || snapshot.profile.phone || userId,
-      activated_at: trial ? subscription.trial_start : subscription.created_at, expires_at: expiresAt, status: 'active', last_used_at: subscription.last_used_at
+      activated_at: subscription.created_at, expires_at: expiresAt, status: 'active', last_used_at: subscription.last_used_at
     },
     license: { id, plan: 'standard', status: 'active', expires_at: expiresAt }
   }

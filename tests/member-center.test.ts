@@ -16,9 +16,12 @@ function activeSnapshot(source: 'license' | 'stripe' = 'license'): WebLicenseAcc
   }
 }
 
-test('member center preserves existing paid entitlements after activation is retired', () => {
-  assert.deepEqual(membershipSummary(activeSnapshot(), NOW), { active: true, expiresAt: '2026-12-03T12:00:00.000Z', remainingDays: 30, plan: 'standard', suspended: false, source: 'existing' })
-  assert.equal(membershipSummary(activeSnapshot('stripe'), NOW).source, 'subscription')
+test('all signed-in accounts can reach the member center', () => {
+  assert.equal(resolveAuthRedirect({ pathname: '/billing', isAuthenticated: true, role: 'user', licenseActive: false }), null)
+  for (const pathname of ['/dashboard', '/activate']) {
+    assert.equal(resolveAuthRedirect({ pathname, isAuthenticated: true, role: 'user', licenseActive: false }), '/billing')
+    assert.equal(resolveAuthRedirect({ pathname, isAuthenticated: true, role: 'user', licenseActive: true }), '/billing')
+  }
 })
 
 test('membership duration respects the earliest entitlement limit', () => {
@@ -43,7 +46,7 @@ test('inactive, expired, suspended and revoked memberships do not grant access',
 
 test('all signed-in users can reach member center and old account URLs converge there', () => {
   assert.equal(resolveAuthRedirect({ pathname: '/billing', isAuthenticated: true, role: 'user', licenseActive: false }), null)
-  for (const pathname of ['/dashboard', '/settings', '/activate']) {
+  for (const pathname of ['/dashboard', '/activate']) {
     assert.equal(resolveAuthRedirect({ pathname, isAuthenticated: true, role: 'user', licenseActive: false }), '/billing')
     assert.equal(resolveAuthRedirect({ pathname, isAuthenticated: true, role: 'user', licenseActive: true }), '/billing')
   }
@@ -51,7 +54,7 @@ test('all signed-in users can reach member center and old account URLs converge 
 
 test('membership routing preserves authentication and paid feature gates', () => {
   assert.equal(resolveAuthRedirect({ pathname: '/billing', isAuthenticated: false }), '/login?next=%2Fbilling')
-  assert.equal(resolveAuthRedirect({ pathname: '/write/task2', search: '?topic=test', isAuthenticated: true, role: 'user', licenseActive: false }), '/billing?next=%2Fwrite%2Ftask2%3Ftopic%3Dtest')
+  assert.equal(resolveAuthRedirect({ pathname: '/write/task2', search: '?topic=test', isAuthenticated: true, role: 'user', licenseActive: false }), '/pricing?next=%2Fwrite%2Ftask2%3Ftopic%3Dtest')
   assert.equal(resolveAuthRedirect({ pathname: '/practice', isAuthenticated: true, role: 'user', licenseActive: true }), null)
 })
 

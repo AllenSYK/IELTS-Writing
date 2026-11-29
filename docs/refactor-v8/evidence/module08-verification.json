@@ -1,0 +1,89 @@
+{
+  "date": "2026-11-29",
+  "baseCommit": "5015951fd2caed2eb00211e2332435ef4148792d",
+  "environment": "Loopback Next.js plus embedded PostgreSQL. Stripe operations used the user's configured test account.",
+  "checkoutSandbox": {
+    "cnyCheckoutCreated": true,
+    "cnyMode": "payment",
+    "cnyCurrency": "cny",
+    "pendingDoesNotGrant": true,
+    "gbpIndependentCheckoutCreated": true,
+    "gbpMinorUnits": 500,
+    "alipayAvailable": false,
+    "alipayEnabled": false,
+    "wechatPayAvailable": false,
+    "wechatPayEnabled": false,
+    "externalWalletPaymentCompleted": false,
+    "hostedCardPaymentCompleted": false,
+    "hostedCardBlocker": "hCaptcha resource aborted and the hosted card form did not appear"
+  },
+  "localSignedWebhook": {
+    "rejectsWrongSignatureAndAccount": true,
+    "rejectsBuyerAndAmountMismatch": true,
+    "asyncWaitingAndPaid": true,
+    "refundAndDispute": true,
+    "realProviderEventDelivery": false
+  },
+  "postgres": {
+    "version": "17.12",
+    "integrationTestsPassed": [
+      "ai_gateway_ledger",
+      "ai_member_quota",
+      "membership_payments_v2"
+    ],
+    "concurrentTwoEventSinglePeriod": true
+  },
+  "browser": {
+    "browser": "159.0.8154.6",
+    "platform": "darwin/arm64",
+    "membership": {
+      "proofUploaded": true,
+      "merchantConfirmed": true,
+      "invitations": 1,
+      "clipboard": true,
+      "registerPrefill": true,
+      "unpaidRetainsHistory": true,
+      "widths": [
+        320,
+        390,
+        1440
+      ],
+      "consoleErrors": []
+    },
+    "publicSmokeExitCode": 0,
+    "task1Screenshots": 30,
+    "task1ScreenshotDifferences": [],
+    "task1ProtectedSourceFingerprints": 15,
+    "fixtureNotes": [
+      "Default regression records a 404 and the production CSP blocks browser access to the loopback Supabase host. Server-side fixture authentication and the chart assertions passed.",
+      "Membership-specific browser flow ran without page errors. Merchant statement data is an isolated fixture."
+    ]
+  },
+  "regressions": {
+    "isolatedProductionBuild": "pass",
+    "learningE2E": "pass",
+    "notebookE2E": "pass",
+    "worktreeCI": {
+      "testsPassed": 358,
+      "existingLintWarnings": 3
+    },
+    "cleanCandidate": {
+      "testsPassed": 309,
+      "typescript": "pass",
+      "productionBuild": "pass"
+    }
+  },
+  "pending": [
+    "Wallet payment on enabled Stripe test account",
+    "Real sandbox host callback and balance transaction lifecycle",
+    "Approved sandbox QR merchant statement and authorized real OCR",
+    "Hosted Supabase staging migration, Auth/Storage boundaries and timed proof deletion"
+  ],
+  "productionDeployment": false,
+  "productionDatabaseWrite": false,
+  "livePayment": false,
+  "liveSubscriptionMutation": false,
+  "workingTree": {
+    "unrelatedFilesPreserved": 232
+  }
+}

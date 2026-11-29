@@ -119,3 +119,15 @@ AUDIT_PUBLIC_SMOKE=1 node tests/audit/browser-baseline.mjs "$audit_dir/result" "
 | 时间顺序回放 | 固定种子合成验证通过，真实匿名历史与可比对照仍待验收。 |
 
 数据库复现用 `node tests/audit/module07-postgres.mjs <embedded-postgres 所在目录>`。浏览器沿用回环构建，设置 `MODULE07_ONLY=1` 单独验证新版入口，或设置 `MODULE07_BROWSER=1 AUDIT_PUBLIC_SMOKE=1` 运行完整回归。用 `node --experimental-strip-types --loader ./tests/alias-loader.mjs tests/audit/module07-replay.ts <匿名回放数据.json>` 评估按发生时点可得的评分版本和技能快照。概率及学习结果仅纳入确实有对应后续观察的样本。 [机器证据](evidence/module07-verification.json)
+
+## 2026-11-29 · 模块 08
+
+| 验收 | 结果 |
+| --- | --- |
+| 代码与构建 | 工作区 CI、干净提交候选的类型检查和单元测试、无环境文件的隔离生产构建通过。工作区 lint 有 3 条开工前警告。 |
+| PostgreSQL 17.12 | 模块 02、03、08 SQL 脚本通过。覆盖订单绑定价格、有效期与续购、凭证权限、流水校验、重复交易、净额利润、审计、邀请预算、双向奖励、退款和凭证清理。两独立连接并发处理两种成功事件只发一个周期。 |
+| Stripe | 测试账户实际创建 CNY 一次性 Checkout 和独立 GBP 5 Checkout。回环签名验证覆盖错误签名和账户、不符归属与金额、异步待付款与成功、退款金额、争议暂停和恢复。钱包当前未启用。托管沙盒的 hCaptcha 资源中断，卡表单在浏览器中未出现，实际付款完成待验收。 |
+| 浏览器 | 320、390、1440 邀请页无溢出。实际回环页面模拟账号购入、上传凭证、管理员独立提交流水、订单和用量变化、本人历史、复制及注册链接预填。采购和后台流程无页面异常。官网 E2E、学习和错题 E2E 通过。 |
+| Task 1 | 15 个受保护源码文件与开工工作树指纹一致。30 张桌面和移动截图与基线逐字节相同。普通回环性能采样记录了已有的资源 404 和生产 CSP 对回环 Supabase 浏览器请求的限制。 |
+
+从仓库根目录运行 node tests/audit/module08-postgres.mjs，提供已隔离安装 embedded-postgres 的目录。浏览器沿用回环构建，用 MODULE08_ONLY=1 运行 tests/audit/browser-baseline.mjs。真实 Stripe 测试 Checkout 脚本位于 tests/audit/module08-stripe-sandbox.ts，拒绝使用正式凭据。 [机器证据](evidence/module08-verification.json)

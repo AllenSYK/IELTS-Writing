@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ArrowLeft, CheckCircle2, Mail, PencilLine, RotateCcw, ShieldCheck, UserPlus } from 'lucide-react'
 import { AgreementConsent } from '@/components/auth/AgreementConsent'
 import { AuthBrandHeader } from '@/components/auth/AuthBrandHeader'
@@ -64,10 +64,23 @@ function formatSeconds(seconds: number) {
   return `${String(minutes).padStart(2, '0')}:${String(rest).padStart(2, '0')}`
 }
 
+function subscribeToLocation(callback: () => void) {
+  window.addEventListener('popstate', callback)
+  return () => window.removeEventListener('popstate', callback)
+}
+
+function readInviteCode() {
+  const code = new URLSearchParams(window.location.search).get('invite')?.trim().toUpperCase()
+  return code && /^[0-9A-F]{12}$/.test(code) ? code : ''
+}
+
 export default function RegisterPage() {
   const codeInputRef = useRef<OtpCodeInputHandle>(null)
   const [step, setStep] = useState<RegisterStep>('account')
   const [email, setEmail] = useState('')
+  const [enteredInviteCode, setInviteCode] = useState<string | null>(null)
+  const linkedInviteCode = useSyncExternalStore(subscribeToLocation, readInviteCode, () => '')
+  const inviteCode = enteredInviteCode ?? linkedInviteCode
   const [codeEmail, setCodeEmail] = useState('')
   const [maskedEmail, setMaskedEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -220,6 +233,7 @@ export default function RegisterPage() {
         email: codeEmail,
         password,
         registrationToken: verifyData.registrationToken,
+        ...(inviteCode.trim() ? { inviteCode: inviteCode.trim() } : {}),
         agreementsAccepted,
         agreementVersions: CurrentAgreementVersions
       })
@@ -314,6 +328,12 @@ export default function RegisterPage() {
                   placeholder="再次输入密码"
                   required
                 />
+              </label>
+
+              <label>
+                <span>邀请码（选填）</span>
+                <input name="inviteCode" value={inviteCode} onChange={event => setInviteCode(event.target.value.toUpperCase())}
+                  pattern="[0-9A-F]{12}" title="12 位数字或 A 至 F" maxLength={12} autoComplete="off" />
               </label>
 
               {error ? <p className="auth-error" role="alert">{error}</p> : null}

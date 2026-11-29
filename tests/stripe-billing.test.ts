@@ -106,6 +106,7 @@ async function fixture(t: TestContext) {
       res.end(JSON.stringify([{ profile_id: USER, profile_email: 'member@example.test', profile_role: 'user',
         profile_license_status: 'inactive', profile_license_expires_at: null, profile_manual_average_score: null }])); return
     }
+    if (url.pathname.endsWith('/membership_orders') && req.method === 'GET') { res.end('[]'); return }
     if (url.pathname.endsWith('/stripe_billing_subscriptions') && req.method === 'GET') {
       res.end(JSON.stringify(riskHold ? [] : accessSubscription ? [accessSubscription] : [{ stripe_subscription_id: 'sub_billing_test', status: 'active',
         paid_through: new Date(FUTURE * 1000).toISOString(), risk_hold: false, created_at: new Date().toISOString(), last_used_at: null }])); return
@@ -244,11 +245,12 @@ async function fixture(t: TestContext) {
     existing: () => { existingSubscription = true }, immediateCancellation: () => { immediateCancellation = true } }
 }
 
-test('access is limited to a paid unexpired period, and rejects cancellation, failed payments, and risk holds', () => {
+test('access is limited to a paid unexpired period, and preserves paid time for canceled subscriptions', () => {
   const base = { status: 'active', paid_through: new Date(FUTURE * 1000).toISOString(), risk_hold: false }
   assert.equal(hasPaidSubscriptionAccess(base), true)
   assert.equal(hasPaidSubscriptionAccess({ ...base, status: 'past_due' }), true)
-  for (const status of ['canceled', 'unpaid', 'incomplete', 'incomplete_expired', 'trialing', 'paused']) {
+  assert.equal(hasPaidSubscriptionAccess({ ...base, status: 'canceled' }), true)
+  for (const status of ['unpaid', 'incomplete', 'incomplete_expired', 'trialing', 'paused']) {
     assert.equal(hasPaidSubscriptionAccess({ ...base, status }), false)
   }
   assert.equal(hasPaidSubscriptionAccess({ ...base, paid_through: new Date(0).toISOString() }), false)
@@ -513,15 +515,14 @@ test('trial claims reject duplicate use, other active subscriptions and disabled
   assert.equal(f.checkoutCalls.length, 0)
 })
 
-test('verified trial projection authorizes writing and revokes access exactly at expiry', async (t) => {
+test('historic unpaid trials remain in Stripe but cannot start paid AI', async (t) => {
   const f = await fixture(t)
   f.accessSubscription({ stripe_subscription_id: 'sub_trial', status: 'trialing', paid_through: null,
     trial_start: new Date(NOW * 1000).toISOString(), trial_end: new Date((NOW + 86400) * 1000).toISOString(),
     trial_offer: 'no_card', risk_hold: false, last_used_at: null })
   const snapshot = await loadWebLicenseAccessSnapshot(f.service, USER)
-  assert.equal(isActiveWebLicenseSnapshot(snapshot), true)
-  assert.equal(snapshot.activation?.source, 'stripe_trial')
-  assert.equal(isActiveWebLicenseSnapshot(snapshot, (NOW + 86400) * 1000), false)
+  assert.equal(isActiveWebLicenseSnapshot(snapshot), false)
+  assert.equal(snapshot.activation, null)
   f.accessSubscription({ stripe_subscription_id: 'sub_trial', status: 'trialing', paid_through: null,
     trial_start: new Date(NOW * 1000).toISOString(), trial_end: new Date((NOW + 86400) * 1000).toISOString(),
     trial_offer: null, risk_hold: false })

@@ -47,7 +47,10 @@ export const BILLING_EVENTS = [
   'invoice.payment_action_required',
   'invoice.finalization_failed',
   'charge.refunded',
+  'charge.updated',
   'charge.dispute.created',
+  'charge.dispute.updated',
+  'charge.dispute.closed',
   'radar.early_fraud_warning.created'
 ] as const
 
@@ -55,7 +58,7 @@ export function hasPaidSubscriptionAccess(
   subscription: { status: string; paid_through: string | null; risk_hold: boolean },
   now = Date.now()
 ) {
-  return ['active', 'past_due'].includes(subscription.status)
+  return ['active', 'past_due', 'canceled'].includes(subscription.status)
     && !subscription.risk_hold
     && Boolean(subscription.paid_through)
     && new Date(subscription.paid_through!).getTime() > now
@@ -71,4 +74,19 @@ export function hasTrialSubscriptionAccess(
   const start = Date.parse(subscription.trial_start || '')
   const end = Date.parse(subscription.trial_end || '')
   return start <= now && end > now && end <= start + TRIAL_OFFERS[offer].days * 86400000
+}
+
+export function membershipOrderScope() {
+  const scope = billingScope()
+  return scope ? `${scope.livemode ? 'live' : 'test'}:${scope.account}` : null
+}
+
+export function membershipTestPaymentsEnabled() {
+  const scope = billingScope()
+  return process.env.MEMBERSHIP_TEST_PAYMENTS === 'true' && Boolean(scope && !scope.livemode)
+    && process.env.VERCEL_ENV !== 'production'
+}
+
+export function membershipStripeCheckoutEnabled() {
+  return membershipTestPaymentsEnabled() && Boolean(process.env.STRIPE_WEBHOOK_SECRET?.trim())
 }

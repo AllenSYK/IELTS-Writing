@@ -84,3 +84,16 @@ Task 1 新题库通过适配器产出现有 `Task1Visual` 接收的 `chartType`�
 | 存量兼容 | 分项齐全的旧作文继续计入统计。旧计划活动行在更新时复用，已有任务保留真实状态。删除本人学习数据时，随计划或学习设置级联清理本模块记录。 |
 
 [迁移](../../supabase/migrations/20261128213959_adaptive_learning_v2.sql) [模块入口](MODULE-07.md)
+
+## 2026-11-29 · 模块 08 会员、流水和邀请
+
+| 范围 | 协议 |
+| --- | --- |
+| 目录与订单 | membership_catalog 读取当前已发布的模块 03 版本。membership_orders 固定用户、环境、请求键、档位、额度版本、条款版本、金额、付款和权益期间。三档权益均以人民币分计费。 |
+| 付款 | membership_order_events 按事件唯一标识去重。Checkout 通过签名 Webhook 确认，服务端重新读取 Stripe 并记录实际扣款与结算。扫码记录匹配的商户版本，人工确认写入 membership_qr_receipts。同渠道的交易号和流水号在环境内唯一。 |
+| 权益与预算 | 模块 03 的 ai_quota_billing_periods 新增 membership_order 来源和已发预算。资格校验消费统一订单的当前有效期及付款状态。退款保留订单和成本。 |
+| 凭证 | membership_payment_proofs 仅服务角色可访问，关联交易号、摘要、OCR 授权和私有图片。到期清理图片字段，保留最小核验记录。 |
+| 邀请 | membership_invite_codes 保存稳定唯一随机码，membership_invites 保存注册后的唯一推荐关系，membership_invite_rewards 记录首单和对应接收者付款周期，使用模块 03 营销钱包及 ai_quota_referrals 入账。 |
+| API | POST /api/billing/checkout 创建或继续本人订单，POST /api/billing/payment-proof 提交本人扫码凭证。GET /api/billing/membership-orders 获取本人分页订单，GET /api/billing/invitations 获取本人的邀请码和奖励。/api/admin/membership-payments 执行授权后台核验和配置。 |
+
+[模块交付](MODULE-08.md)

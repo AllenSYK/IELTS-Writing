@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-export const TermsAgreementVersion = '2026-11-03'
-export const PrivacyAgreementVersion = '2026-11-03'
+export const TermsAgreementVersion = '2026-11-29'
+export const PrivacyAgreementVersion = '2026-11-29'
 
 export const CurrentAgreementVersions = {
   terms: TermsAgreementVersion,

@@ -12,6 +12,7 @@ const RegisterSchema = z.object({
   email: z.string().min(3).max(254),
   password: z.string().min(8).max(128),
   registrationToken: z.string().min(32).max(256),
+  inviteCode: z.string().trim().toUpperCase().regex(/^[0-9A-F]{12}$/).optional(),
   agreementsAccepted: z.literal(true),
   agreementVersions: z.object({
     terms: z.literal(CurrentAgreementVersions.terms),
@@ -66,10 +67,18 @@ export async function POST(request: Request) {
       return json({ success: false, code: 'REGISTRATION_TOKEN_INVALID', message: '邮箱验证码尚未验证或已过期，请重新发送' }, { status: 403 })
     }
 
+    if (body.inviteCode) {
+      const { data: invite, error: inviteError } = await service.from('membership_invite_codes')
+        .select('code').eq('code', body.inviteCode).maybeSingle()
+      if (inviteError) throw inviteError
+      if (!invite) return json({ success: false, message: '邀请码无效，请返回更正或留空。' }, { status: 400 })
+    }
+
     const { data: created, error: createError } = await service.auth.admin.createUser({
       email,
       password: body.password,
       email_confirm: true,
+      ...(body.inviteCode ? { app_metadata: { membership_invite_code: body.inviteCode } } : {}),
       user_metadata: {
         source: 'web_registration'
       }

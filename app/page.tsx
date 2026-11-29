@@ -47,7 +47,7 @@ const questions = [
   { question: '可以用 IELTS Writing AI 练习哪些题型？', answer: '主要面向雅思学术类（IELTS Academic）考生。Task 1 练习描述图表、流程图或地图，Task 2 练习议论文的立场、论证和段落组织。' },
   { question: 'AI 雅思作文批改和人工批改有什么区别？', answer: 'AI 批改便于在日常练习后反复查看四项估分和逐句建议。老师可以结合追问、你的写作习惯和备考目标，进一步讨论论证或表达上的取舍。' },
   { question: 'AI 模拟分数能当作考试成绩吗？', answer: 'AI 估分仅供学习参考。审题、论证深度和语义细节可能被误判，结果也可能和老师或考官的判断有差异。正式成绩以 IELTS 考试结果为准。' },
-  { question: '如何开始免费体验？', answer: '通过邮箱注册并登录后，在会员方案页面查看账号的试用资格。试用开通后，从写作练习选择 Task 1、Task 2 或完整模考并提交作文。' }
+  { question: '会员到期后如何续购？', answer: '在会员中心选择 Pro、Max 或 Ultra。价格以方案页面为准，每次购买 30 天，到期可手动续购。' }
 ]
 
 const structuredData = {
@@ -127,9 +127,9 @@ export default function HomePage() {
 
         <section className={styles.trial} aria-labelledby="home-trial">
           <div>
-            <h2 id="home-trial">免费试用与会员</h2>
-            <p>试用开放时，符合资格的账号可体验一次。可选 1 天免绑卡试用，到期自动结束；也可选择 3 天绑卡试用，需先同意后续自动续费。</p>
-            <p>会员可使用 AI 批改、写作模考、历史记录、错题本和学习规划。登录后可查看试用资格、当前方案和开通方式。</p>
+            <h2 id="home-trial">雅思写作会员</h2>
+            <p>Pro、Max 和 Ultra 会员按人民币单次购买，30 天有效。</p>
+            <p>会员可使用 AI 批改、写作模考、历史记录、错题本和学习规划。登录后可查看当前权益和订单。</p>
           </div>
           <Link className="ui-secondary-button" href="/pricing">查看会员方案 <ArrowRight size={17} aria-hidden="true" /></Link>
         </section>
