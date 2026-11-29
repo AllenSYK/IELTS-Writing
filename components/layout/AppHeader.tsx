@@ -2,7 +2,9 @@
 
 import type { RefObject } from 'react'
 import Link from 'next/link'
-import { Crown, PanelLeft, Share2 } from 'lucide-react'
+import { CircleUserRound, PanelLeft } from 'lucide-react'
+import { ShareActions } from '@/components/sharing/ShareActions'
+import { AnnouncementReader } from '@/components/announcements/AnnouncementReader'
 import { IconButton } from '@/components/ui/controls'
 
 export function AppHeader({ title, expanded, controls, onToggle, toggleRef }: {
@@ -21,15 +23,13 @@ export function AppHeader({ title, expanded, controls, onToggle, toggleRef }: {
           <h1 className="app-header-title">{title}</h1>
         </div>
         <div className="app-header-actions">
-          <a className="ds-button ds-button--quiet ds-icon-button" href="https://xhslink.com/m/3TO45Vd0bey"
-            target="_blank" rel="noreferrer" title="分享" aria-label="分享">
-            <Share2 size={18} aria-hidden="true" />
-          </a>
+          <ShareActions />
           <Link className="ds-button ds-button--quiet ds-icon-button" href="/billing" prefetch={false} aria-label="会员中心" title="会员中心">
-            <Crown size={19} aria-hidden="true" />
+            <CircleUserRound size={19} aria-hidden="true" />
           </Link>
         </div>
       </div>
+      <AnnouncementReader />
     </header>
   )
 }

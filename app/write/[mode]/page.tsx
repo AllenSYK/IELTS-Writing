@@ -1,5 +1,7 @@
 'use client'
 
+import { WritingTextArea } from '@/components/writing/WritingTextArea'
+
 import { memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -1658,9 +1660,8 @@ export default function WritePage() {
                 </button>
               </div>
             ) : null}
-            <textarea
+            <WritingTextArea
               ref={textareaRef}
-              className="editor-textarea"
               placeholder={mode === 'mock' ? `Begin writing ${activeMockTask === 'task1' ? 'Task 1' : 'Task 2'} here...` : 'Begin writing your response here...'}
               spellCheck={spellcheck}
               value={activeEssay}

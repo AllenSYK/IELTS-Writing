@@ -1,8 +1,9 @@
 'use client'
 
 import { FormEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { ArrowLeft, CheckCircle2, Mail, PencilLine, RotateCcw, ShieldCheck, UserPlus } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, LockKeyhole, Mail, PencilLine, RotateCcw, ShieldCheck, UserPlus } from 'lucide-react'
 import { AgreementConsent } from '@/components/auth/AgreementConsent'
+import { PasswordVisibilityButton } from '@/components/auth/PasswordVisibilityButton'
 import { AuthBrandHeader } from '@/components/auth/AuthBrandHeader'
 import { AuthSpinner, AuthSubmitButton } from '@/components/auth/AuthSubmitButton'
 import { OtpCodeInput, type OtpCodeInputHandle } from '@/components/auth/OtpCodeInput'
@@ -83,6 +84,7 @@ export default function RegisterPage() {
   const inviteCode = enteredInviteCode ?? linkedInviteCode
   const [codeEmail, setCodeEmail] = useState('')
   const [maskedEmail, setMaskedEmail] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [code, setCode] = useState('')
@@ -284,24 +286,33 @@ export default function RegisterPage() {
                     type="email"
                     value={email}
                     onChange={(event) => { setEmail(event.target.value); if (error) setError('') }}
+                    name="email"
                     autoComplete="email"
+                    spellCheck={false}
                     placeholder="name@example.com"
                     required
                   />
                 </div>
               </label>
 
-              <label>
+              <label htmlFor="register-password">
                 <span>密码</span>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(event) => { setPassword(event.target.value); if (error) setError('') }}
-                  autoComplete="new-password"
-                  minLength={8}
-                  placeholder="至少 8 位"
-                  required
-                />
+                <div className="auth-input-shell">
+                  <LockKeyhole size={18} aria-hidden="true" />
+                  <input
+                    id="register-password"
+                    name="password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(event) => { setPassword(event.target.value); if (error) setError('') }}
+                    autoComplete="new-password"
+                    minLength={8}
+                    placeholder="至少 8 位"
+                    required
+                  />
+                  <PasswordVisibilityButton shown={showPassword} onToggle={() => setShowPassword((value) => !value)}
+                    controls="register-password register-password-confirmation" />
+                </div>
               </label>
 
               <div className="password-strength" data-score={passwordScore}>
@@ -320,7 +331,9 @@ export default function RegisterPage() {
               <label>
                 <span>确认密码</span>
                 <input
-                  type="password"
+                  id="register-password-confirmation"
+                  name="passwordConfirmation"
+                  type={showPassword ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={(event) => setConfirmPassword(event.target.value)}
                   autoComplete="new-password"

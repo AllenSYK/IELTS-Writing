@@ -1,11 +1,13 @@
 'use client'
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { AnnotatedEssay } from '@/components/evaluation/AnnotatedEssay'
 import { AnnotationDialog } from '@/components/evaluation/AnnotationDialog'
 import { EvaluationLayout } from '@/components/evaluation/EvaluationLayout'
+import { useShareCards } from '@/components/sharing/ShareActions'
+import { scoreCardFromRecord } from '@/lib/share-cards'
 import { ScoreSummary } from '@/components/evaluation/ScoreSummary'
 import { ConfirmDialog, useToast } from '@/components/interaction-system'
 import { PageSkeleton } from '@/components/loading/PageSkeleton'
@@ -191,6 +193,12 @@ export default function ResultPage() {
   useEffect(() => {
     if (record && userId) window.localStorage.setItem(userScopedStorageKey(`ielts-writing-result-tab-${record.id}`, userId), tab)
   }, [record, tab, userId])
+
+  const shareCards = useMemo(() => {
+    const card = record && record.ownerUserId === userId ? scoreCardFromRecord(record) : null
+    return card ? [card] : []
+  }, [record, userId])
+  useShareCards(shareCards)
 
   if (!loaded) return <PageSkeleton variant="result" />
   if (!record) return <EmptyResult />
@@ -465,20 +473,6 @@ export default function ResultPage() {
     }
   }
 
-  async function shareSummary() {
-    if (!record) return
-    const score = formatBand(record.evaluation.overallBand)
-    const criteria = effectiveEvaluation ? criteriaSummaries.map((item) => `${item.shortLabel} ${item.score}`).join(' · ') : ''
-    const text = [record.title, `Overall ${score}`, isMock ? `Task ${mockAnnotationTask === 'task1' ? '1' : '2'}` : '',
-      criteria, '空与梦 IELTS Writing · AI 模拟评分'].filter(Boolean).join('\n')
-    if (!navigator.share) return copyText('成绩摘要', text)
-    try {
-      await navigator.share({ title: 'IELTS Writing 成绩摘要', text })
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) await copyText('成绩摘要', text)
-    }
-  }
-
   return (
     <main className="ui-page" data-main-content tabIndex={-1}>
       <section className="result-main">
@@ -495,7 +489,6 @@ export default function ResultPage() {
         <div className="result-actions-row">
           <Link className="ui-secondary-button" href="/history">返回历史</Link>
           <Link className="ui-secondary-button" href={`/result/print/${record.id}`} prefetch={false}>导出 PDF</Link>
-          <Button variant="secondary" onClick={shareSummary}>分享成绩</Button>
           {isMock && !record.evaluation.overallBand && record.requestId?.startsWith('draft-') && (
             <Link className="ui-secondary-button" href={`/write/mock?draft=${encodeURIComponent(record.requestId)}&record=${record.id}&recover=1`}>恢复模考草稿</Link>
           )}
@@ -735,19 +728,21 @@ export default function ResultPage() {
         annotation={selectedAnnotation}
         anchorRef={annotationAnchor}
         overlapIds={overlapIds}
-        practiceHref={`/study-plan/errors?record=${record.id}`}
         annotations={visibleAnnotations}
         originalEssay={originalEssay}
-        acceptedIds={acceptedIds}
-        ignoredIds={ignoredIds}
-        canUndo={acceptedChanges.length > 0}
         onClose={() => setSelectedAnnotationId(null)}
         onSelect={setSelectedAnnotationId}
-        onAccept={acceptAnnotation}
-        onIgnore={ignoreAnnotation}
-        onUndo={undoAcceptedChange}
-        onResetAll={resetAcceptedChanges}
-        onAcceptAllRequest={() => setShowAcceptAllConfirm(true)}
+        actions={{
+          practiceHref: `/study-plan/errors?record=${record.id}`,
+          acceptedIds,
+          ignoredIds,
+          canUndo: acceptedChanges.length > 0,
+          onAccept: acceptAnnotation,
+          onIgnore: ignoreAnnotation,
+          onUndo: undoAcceptedChange,
+          onResetAll: resetAcceptedChanges,
+          onAcceptAllRequest: () => setShowAcceptAllConfirm(true)
+        }}
       />
 
       <ConfirmDialog open={regradeOpen} title={effectiveEvaluation ? '重新批改这篇原文？' : '批改此任务？'}

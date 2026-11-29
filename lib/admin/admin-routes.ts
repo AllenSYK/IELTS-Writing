@@ -86,6 +86,26 @@ export const adminRouteMeta: AdminRouteMeta[] = [
       paramName: 'search',
     },
   },
+  {
+    match: (path) => path === '/admin/announcements',
+    title: '全站公告',
+    eyebrow: 'Announcements',
+  },
+  {
+    match: (path) => path === '/admin/learning',
+    title: '学习与专项诊断',
+    eyebrow: 'Learning',
+  },
+  {
+    match: (path) => path === '/admin/invitations',
+    title: '邀请与奖励',
+    eyebrow: 'Invitations',
+  },
+  {
+    match: (path) => path === '/admin/feedback',
+    title: '帮助与反馈',
+    eyebrow: 'Feedback',
+  },
   // 管理设置
   {
     match: (path) => path.startsWith('/admin/settings'),
@@ -120,6 +140,10 @@ export function getAdminRouteMeta(pathname: string): AdminRouteMeta {
  */
 export const adminPageTitles: Record<string, string> = {
   '/admin': '管理概览',
+  '/admin/announcements': '全站公告',
+  '/admin/learning': '学习与专项诊断',
+  '/admin/invitations': '邀请与奖励',
+  '/admin/feedback': '帮助与反馈',
   '/admin/licenses': '激活码管理',
   '/admin/bindings': '邮箱绑定',
   '/admin/users': '用户管理',

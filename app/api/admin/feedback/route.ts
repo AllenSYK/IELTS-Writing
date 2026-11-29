@@ -1,10 +1,11 @@
 import { z } from 'zod'
+import { feedbackStatuses } from '@/lib/feedback-thread'
 import { json } from '@/lib/http'
 import { adminApiError, requireAdminService } from '@/lib/web-license/admin-api'
 import { logAdminAudit, extractAuditInfo } from '@/lib/admin/audit-log'
 
 const ListQuerySchema = z.object({
-  status: z.enum(['pending', 'reviewing', 'resolved', 'closed']).optional(),
+  status: z.enum(feedbackStatuses).optional(),
   category: z.string().max(60).optional(),
   priority: z.enum(['low', 'normal', 'high', 'urgent']).optional(),
   search: z.string().max(120).optional(),
@@ -14,7 +15,7 @@ const ListQuerySchema = z.object({
 
 const FeedbackPatchSchema = z.object({
   id: z.string().uuid(),
-  status: z.enum(['pending', 'reviewing', 'resolved', 'closed']).optional(),
+  status: z.enum(feedbackStatuses).optional(),
   adminNote: z.string().max(4000).nullable().optional(),
   resolutionNote: z.string().max(4000).nullable().optional()
 })

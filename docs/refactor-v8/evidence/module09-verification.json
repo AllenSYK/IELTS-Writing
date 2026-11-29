@@ -1,0 +1,65 @@
+{
+  "date": "2026-11-29",
+  "baseline": "255e934",
+  "ci": {
+    "passed": 363,
+    "failed": 0,
+    "eslintWarnings": 3,
+    "legacyMapGuard": true
+  },
+  "candidate": {
+    "build": true,
+    "targetedPassed": 87,
+    "typecheck": true
+  },
+  "postgres": {
+    "version": "17.12",
+    "migrations": 4,
+    "transactionAssertions": true,
+    "concurrentSessions": 2,
+    "claims": 1
+  },
+  "browser": {
+    "publicDemo": true,
+    "authForms": true,
+    "announcements": {
+      "claimed": true,
+      "read": true,
+      "eventCount": 3,
+      "status": "resolved"
+    },
+    "scoreCard": {
+      "width": 1080,
+      "height": 1440,
+      "qr": "https://www.ieltswriting.online"
+    },
+    "trendCard": {
+      "width": 1080,
+      "height": 1440,
+      "qr": "https://www.ieltswriting.online"
+    },
+    "userAndAdminThread": true
+  },
+  "publicSiteExitCode": 0,
+  "regression": {
+    "task1CoreFilesUnchanged": 25,
+    "chartImages": 30,
+    "chartDifferences": [],
+    "browserErrors": [
+      "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "error: Connecting to 'http://127.0.0.1:47330/auth/v1/user' violates the following Content Security Policy directive: \"connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.stripe.com https://*.link.com\". The action has been blocked.",
+      "error: Fetch API cannot load http://127.0.0.1:47330/auth/v1/user. Refused to connect because it violates the document's Content Security Policy.",
+      "error: TypeError: Failed to fetch"
+    ],
+    "lifecycle": {
+      "editMs": 41,
+      "freezeMs": 4000,
+      "resumeMs": 10,
+      "textPreserved": true,
+      "timerBefore": "20:00",
+      "timerAfter": "19:55",
+      "draftWritesBefore": 0,
+      "draftWritesAfter": 1
+    }
+  }
+}

@@ -2,9 +2,11 @@
 
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import useSWR from 'swr'
+import { useShareCards } from '@/components/sharing/ShareActions'
+import { trendCardFromAnalysis } from '@/lib/share-cards'
 import { useAuth } from '@/components/auth/UserSessionProvider'
 import { PageSkeleton } from '@/components/loading/PageSkeleton'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
@@ -285,6 +287,12 @@ function TaskRow({ task, onRefresh, showDate }: { task: CalendarTask; onRefresh:
 
 function LearningAnalysis({ data, selectedRange, onRange }: { data: Data; selectedRange: Range; onRange: (range: Range) => void }) {
   const { analytics, progress, range } = data
+  const shareCards = useMemo(() => analytics.tasks.flatMap(({ trend }, index) => {
+    const card = trendCardFromAnalysis(index === 0 ? 'Task 1' : 'Task 2',
+      trend.map(({ label, raw }) => ({ date: label, band: raw })))
+    return card ? [card] : []
+  }), [analytics.tasks])
+  useShareCards(shareCards)
   const visibleCompletions = progress.completions.filter(({ day }) => range === 'all' || day >= addDaysToDateKey(data.today, 1 - Number(range)))
   const [first, second] = analytics.ability.taskBands
   const rangeLabel = range === 'all' ? '全部记录' : `近 ${range} 天`

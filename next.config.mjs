@@ -10,6 +10,12 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'ieltswriting\\.online' }],
+        destination: 'https://www.ieltswriting.online/:path*',
+        permanent: true
+      },
       { source: '/resources', destination: '/', permanent: false },
       { source: '/resources/:slug(task-1|task-2|mock-test|scoring|feedback-example|about)', destination: '/', permanent: false }
     ]
@@ -59,6 +65,7 @@ const nextConfig = {
         source: '/:section(login|register|forgot-password|reset-password|activate|billing|dashboard|settings|support|practice|history|write|result|analytics|study-plan|ielts|admin|api|dev)/:path*',
         headers: [{ key: 'X-Robots-Tag', value: 'noindex' }]
       },
+      { source: '/pricing/essay-review', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
       {
         source: '/admin/:path*',
         headers: [

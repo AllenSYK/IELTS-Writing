@@ -147,6 +147,7 @@ export function resolveAuthRedirect({
 
   // 认证入口路由（/login, /register 等）
   if (route.isAuthEntryRoute) {
+    if (pathname === '/forgot-password' && new URLSearchParams(search).get('change') === '1') return null
     // 未登录用户可以正常访问
     if (!isAuthenticated) {
       return null

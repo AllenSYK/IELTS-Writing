@@ -1,3 +1,4 @@
+import { verifyModule09, websiteFixture } from './module09-browser.mjs'
 import assert from 'node:assert/strict'
 import { createHmac, createHash } from 'node:crypto'
 import { spawn } from 'node:child_process'
@@ -24,8 +25,9 @@ assert.ok(!(await readdir('.')).some((file) => file === '.env' || (file.startsWi
 
 const fixtures = JSON.parse(await readFile(new URL('./task1-fixtures.json', import.meta.url), 'utf8'))
 const module01 = process.env.MODULE01_BROWSER === '1' || process.env.MODULE01_ONLY === '1'
+const module09 = process.env.MODULE09_ONLY === '1'
 const module08 = process.env.MODULE08_ONLY === '1'
-const module07 = process.env.MODULE07_ONLY === '1' || process.env.MODULE07_BROWSER === '1'
+const module07 = module09 || process.env.MODULE07_ONLY === '1' || process.env.MODULE07_BROWSER === '1'
 const module06Ai = process.env.MODULE06_AI === '1'
 const module06 = process.env.MODULE06_ONLY === '1' || process.env.MODULE06_BROWSER === '1'
 const module05 = process.env.MODULE05_ONLY === '1' || process.env.MODULE05_BROWSER === '1'
@@ -34,6 +36,7 @@ const questions = new Map(fixtures.map(({ question }) => [question.id, question]
 const actor = { id: '8fb7738d-2286-4435-8fb7-7a679c8ed228', email: 'audit@example.invalid', role: 'authenticated', aud: 'authenticated' }
 const adminActor = { ...actor, id: '00000000-0000-4000-8000-000000000047', email: 'fixture-admin@example.invalid' }
 const membership = membershipFixture(actor, adminActor)
+const website = websiteFixture(actor, adminActor)
 const intakeFixture = questionBankFixture(fixtures, actor.id)
 const recordId = 'd004f33c-a7bb-4863-95b9-321b31421dc8'
 const adaptive = adaptiveFixture(actor.id)
@@ -49,14 +52,14 @@ const sampleRecord = {
     questionId: fixtures[0].question.id, questionType: fixtures[0].question.questionType, chartSpec: fixtures[0].question.chartSpec
   }
 }
-const record = module05 ? scoringFixture(sampleRecord) : sampleRecord
+const record = module05 || module09 ? scoringFixture(sampleRecord) : sampleRecord
 const expiry = Math.floor(Date.now() / 1000) + 3600
 const date = new Date(expiry * 1000).toISOString()
 const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url')
-const claims = [encode({ alg: 'HS256', typ: 'JWT' }), encode({ ...actor, sub: actor.id, exp: expiry })].join('.')
+const claims = [encode({ alg: 'HS256', typ: 'JWT' }), encode({ ...actor, sub: actor.id, session_id: '00000000-0000-4000-8000-000000000093', exp: expiry })].join('.')
 const token = claims + '.' + createHmac('sha256', 'local-fixture-only').update(claims).digest('base64url')
 const cookie = 'base64-' + encode({ access_token: token, refresh_token: 'fixture', expires_at: expiry, user: actor })
-const adminClaims = [encode({ alg: 'HS256', typ: 'JWT' }), encode({ ...adminActor, sub: adminActor.id, exp: expiry })].join('.')
+const adminClaims = [encode({ alg: 'HS256', typ: 'JWT' }), encode({ ...adminActor, sub: adminActor.id, session_id: '00000000-0000-4000-8000-000000000094', exp: expiry })].join('.')
 const adminToken = adminClaims + '.' + createHmac('sha256', 'local-fixture-only').update(adminClaims).digest('base64url')
 const adminCookie = 'base64-' + encode({ access_token: adminToken, refresh_token: 'fixture', expires_at: expiry, user: adminActor })
 
@@ -85,9 +88,10 @@ const fixture = createServer(async (request, response) => {
   }
   if (request.method === 'OPTIONS') return send(null, 204)
   if (url.pathname === '/auth/v1/user') {
-    if ((module04 || module06 || module08) && request.headers.authorization === 'Bearer ' + adminToken) return send(adminActor)
+    if ((module04 || module06 || module08 || module09) && request.headers.authorization === 'Bearer ' + adminToken) return send(adminActor)
     return request.headers.authorization === 'Bearer ' + token ? send(actor) : send({}, 401)
   }
+  if (module09 && await website.handle(resource, request, url, send, row)) return
   if (module08 && await membership.handle(resource, request, url, send, row)) return
   if (module07 && await adaptive.handle(resource, request, url, send)) return
   if (!module07 && ['rpc/adaptive_learning_context','rpc/adaptive_learning_task'].includes(resource)) return send({ code: 'PGRST202' }, 404)
@@ -113,7 +117,7 @@ const fixture = createServer(async (request, response) => {
   if (resource === 'rpc/ai_quota_snapshot') return send((process.env.MODULE03_BROWSER === '1' || process.env.MODULE03_ONLY === '1') ? memberQuotaFixture : { state: 'legacy' })
   if (resource === 'rpc/get_membership_access_state' || module07 && resource === 'rpc/get_web_license_access_state') {
     let identity = actor
-    if (module04 || module06) {
+    if (module04 || module06 || module09) {
       const chunks = []
       for await (const chunk of request) chunks.push(chunk)
       const query = JSON.parse(Buffer.concat(chunks))
@@ -140,7 +144,7 @@ const fixture = createServer(async (request, response) => {
       assigned_questions: { task1: { actual: 'question_bank', question } }
     } : null)
   }
-  if (module05 && resource === 'rpc/list_recent_writing_record_summaries') {
+  if ((module05 || module09) && resource === 'rpc/list_recent_writing_record_summaries') {
     return send([{ id: recordId, title: record.record_data.title, task_type: 'task1',
       submitted_at: recordDate, processing_status: 'complete',
       evaluation: { ...record.evaluation, questionTypes: [record.record_data.questionType] } }])
@@ -223,7 +227,12 @@ try {
     assert.ok(app.exitCode === null && attempt < (module06Ai ? 119 : 49), 'Local production build did not start')
     await new Promise((resolve) => setTimeout(resolve, 200))
   }
-  if (module08) {
+  if (module09) {
+    await mkdir(output, { recursive: true })
+    browser = await chromium.launch()
+    report.module09 = await verifyModule09({ browser, appOrigin, cookie, adminCookie, output, fixture: website, recordId })
+    console.log('Verified module 09 public demo, auth forms, announcements, score PNG and feedback threads.')
+  } else if (module08) {
     await mkdir(output, { recursive: true })
     browser = await chromium.launch()
     report.module08 = await verifyModule08({ browser, appOrigin, cookie, adminCookie, output, fixture: membership })

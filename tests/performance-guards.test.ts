@@ -37,7 +37,7 @@ test('user shell navigation uses Next links with intentional prefetching', async
   assert.match(sidebar, /href:\s*'\/practice',[\s\S]*?prefetch:\s*true/)
   assert.match(sidebar, /label:\s*'帮助与反馈',[\s\S]*?prefetch:\s*false/)
   assert.match(sidebar, /prefetch=\{item\.prefetch\}/)
-  assert.match(header, /<a[\s\S]*?href="https:\/\/xhslink\.com\//)
+  assert.match(header, /<ShareActions \/>/)
   assert.match(header, /import Link from ['"]next\/link['"]/)
   assert.match(header, /<Link[^>]*href="\/billing"[^>]*prefetch/)
   assert.doesNotMatch(sidebar, /onMouseEnter/)

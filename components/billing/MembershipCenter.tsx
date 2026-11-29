@@ -91,7 +91,7 @@ export function MembershipCenter({ userId, initialMembership, accountLabel, chec
   return <main className={styles.page} data-main-content tabIndex={-1}>
     <div className={styles.row}>
       <div><h1>会员中心</h1><p className={styles.muted}>{accountLabel}</p></div>
-      <div className={styles.actions}><Link href="/settings">账号与隐私</Link><LogoutButton /></div>
+      <div className={styles.actions}><Link href="/settings">账号与隐私</Link><Link href="/forgot-password?change=1">重设密码</Link><LogoutButton /></div>
     </div>
     <section className={styles.section} aria-labelledby="membership-detail">
       <h2 id="membership-detail">当前权益</h2>

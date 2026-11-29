@@ -131,3 +131,16 @@ AUDIT_PUBLIC_SMOKE=1 node tests/audit/browser-baseline.mjs "$audit_dir/result" "
 | Task 1 | 15 个受保护源码文件与开工工作树指纹一致。30 张桌面和移动截图与基线逐字节相同。普通回环性能采样记录了已有的资源 404 和生产 CSP 对回环 Supabase 浏览器请求的限制。 |
 
 从仓库根目录运行 node tests/audit/module08-postgres.mjs，提供已隔离安装 embedded-postgres 的目录。浏览器沿用回环构建，用 MODULE08_ONLY=1 运行 tests/audit/browser-baseline.mjs。真实 Stripe 测试 Checkout 脚本位于 tests/audit/module08-stripe-sandbox.ts，拒绝使用正式凭据。 [机器证据](evidence/module08-verification.json)
+
+## 2026-11-29 · 模块 09
+
+| 检查 | 本地结果 |
+| --- | --- |
+| CI、构建 | 工作树 363 项测试通过。地图守卫和类型检查通过，ESLint 0 错误、3 条既有警告。带回环变量的生产构建通过。独立 Git 候选类型检查、生产构建及 87 项相关测试通过。 |
+| PostgreSQL 17.12 | 应用旧反馈、审计及新增迁移。通过公告登录时间、目标范围、修订、到期、权限、跨会话并发、原工单兼容、线程幂等和读写授权。 |
+| Chromium 回环 | SSR 与键盘演示、认证表单、邀请码填充、公告预览发布及会员拒绝、两浏览器派送去重、双方工单回复。两个浏览器导出均为 1080×1440 PNG，软件解码为官网地址。 |
+| 公开页回归 | 桌面、小屏、无 JavaScript、键盘、公开索引、条款及隐私、深色主题和退役资料重定向通过。 |
+| Task 1 与恢复 | 25 个图表和生成核心文件与开工快照一致。15 样本的 30 张截图逐字节一致，标签冻结后保留作文、计时和同步。全页采样记录原有回环 CSP 连接限制和一次资源 404。 |
+| 待验证 | 托管 Auth 和数据库、实机扫码及系统分享、完整 Claude 参照、管理员全区及真实邮箱验收。 |
+
+[模块交付](MODULE-09.md) [机器证据](evidence/module09-verification.json)

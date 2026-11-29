@@ -14,9 +14,13 @@ test('the homepage is public for visitors, members, and accounts awaiting activa
 
 test('crawl discovery uses production URLs for the public product pages', () => {
   const origin = 'https://www.ieltswriting.online'
-  assert.deepEqual(sitemap().map(({ url }) => url), [`${origin}/`, `${origin}/pricing`])
+  assert.deepEqual(sitemap().map(({ url }) => url), ['/', '/pricing', '/terms', '/privacy'].map((path) => origin + path))
   assert.deepEqual(robots(), {
-    rules: { userAgent: '*', allow: '/', disallow: ['/api/', '/dev/'] },
+    rules: {
+      userAgent: ['*', 'Googlebot', 'Bingbot', 'Baiduspider', 'OAI-SearchBot', 'Claude-SearchBot', 'Kimi-SearchBot', 'Kimi-User'],
+      allow: '/',
+      disallow: ['/api', '/dev', '/admin', '/ielts', '/write', '/result', '/history', '/analytics', '/study-plan', '/billing', '/settings']
+    },
     sitemap: `${origin}/sitemap.xml`
   })
 })

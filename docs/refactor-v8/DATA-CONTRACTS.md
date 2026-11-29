@@ -97,3 +97,10 @@ Task 1 新题库通过适配器产出现有 `Task1Visual` 接收的 `chartType`�
 | API | POST /api/billing/checkout 创建或继续本人订单，POST /api/billing/payment-proof 提交本人扫码凭证。GET /api/billing/membership-orders 获取本人分页订单，GET /api/billing/invitations 获取本人的邀请码和奖励。/api/admin/membership-payments 执行授权后台核验和配置。 |
 
 [模块交付](MODULE-08.md)
+
+## 2026-11-29 · 模块 09 公告、反馈和分享
+
+- `site_announcements` 以公告 UUID、版本为键。包含标题、正文、范围、状态、发布时间、到期和创建人。小幅修订保留版本，发布较新版本时结束之前版本。
+- `site_announcement_receipts` 唯一键是账号、公告、版本。领取函数查证 JWT 会话归属和创建时间，原子登记展示。X 或 Esc 保存关闭时间，「知道了」另记阅读时间。统计区分派送、关闭和主动确认。用户的领取及确认使用 `POST /api/user/announcements`，管理员读写通过 `/api/admin/announcements`。
+- `support_feedback_events` 以请求事件 UUID 去重，记录工单、角色、操作者、公开回复、可选状态和时间。原反馈表保留历史回复及内部备注，兼容状态另新增 `awaiting_user`。双方的 `/feedback/[id]/thread` 入口分别检查本人归属或管理员权限。后台质量审核以题目版本和结论写入既有审计表。
+- 成绩卡按当前本人报告投影为考试项、Overall、分项及日期。趋势沿用学习分析按 Task 聚合的真实每日分数，至少两个不同日期，最多 30 个数据点。浏览器导出 PNG，无公开记录对象或图片上传 API。

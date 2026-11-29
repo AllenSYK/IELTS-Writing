@@ -18,40 +18,27 @@ const SeverityLabels = {
   high: '系统性'
 } as const
 
-export function AnnotationDialog({
-  annotation,
-  anchorRef,
-  overlapIds,
-  practiceHref,
-  annotations,
-  originalEssay,
-  acceptedIds,
-  ignoredIds,
-  canUndo,
-  onClose,
-  onSelect,
-  onAccept,
-  onIgnore,
-  onUndo,
-  onResetAll,
-  onAcceptAllRequest
-}: {
-  annotation: EssayAnnotation | null
-  anchorRef: RefObject<HTMLButtonElement | null>
-  overlapIds: string[]
+type AnnotationActions = {
   practiceHref: string
-  annotations: EssayAnnotation[]
-  originalEssay: string
   acceptedIds: Set<string>
   ignoredIds: Set<string>
   canUndo: boolean
-  onClose: () => void
-  onSelect: (annotationId: string) => void
   onAccept: (annotation: EssayAnnotation) => void
   onIgnore: (annotation: EssayAnnotation) => void
   onUndo: () => void
   onResetAll: () => void
   onAcceptAllRequest: () => void
+}
+
+export function AnnotationDialog({ annotation, anchorRef, overlapIds, annotations, originalEssay, actions, onClose, onSelect }: {
+  annotation: EssayAnnotation | null
+  anchorRef: RefObject<HTMLButtonElement | null>
+  overlapIds: string[]
+  annotations: EssayAnnotation[]
+  originalEssay: string
+  actions?: AnnotationActions
+  onClose: () => void
+  onSelect: (annotationId: string) => void
 }) {
   const dialogId = useId()
   const annotationId = annotation?.id
@@ -121,8 +108,8 @@ export function AnnotationDialog({
   if (!annotation) return <CenteredDialog id={dialogId} open={false} title="原文批注" onClose={onClose}><span /></CenteredDialog>
 
   const currentIndex = Math.max(0, annotations.findIndex((item) => item.id === annotation.id))
-  const accepted = acceptedIds.has(annotation.id)
-  const ignored = ignoredIds.has(annotation.id)
+  const accepted = actions?.acceptedIds.has(annotation.id)
+  const ignored = actions?.ignoredIds.has(annotation.id)
   const unresolved = !isResolvedAnnotation(annotation, originalEssay)
   const canAccept = Boolean((annotation.replacement || annotation.action === 'delete') && !accepted && !ignored && !unresolved)
   const overlaps = overlapIds
@@ -144,7 +131,7 @@ export function AnnotationDialog({
       className={`annotation-dialog ${styles.annotation}`}
       bodyClassName="annotation-dialog-body"
       onClose={onClose}
-      footer={(
+      footer={annotations.length > 1 && (
         <div className="annotation-dialog-actions">
           <button className="ui-secondary-button" type="button" onClick={() => move(-1)}>
             <MaterialIcon name="arrow_back" size={17} />
@@ -203,30 +190,32 @@ export function AnnotationDialog({
         {annotation.uncertainty && <div><dt>判断依据的限制</dt><dd>{annotation.uncertainty}</dd></div>}
       </dl>
 
+      {actions && <>
       <div className="annotation-action-grid">
-        <button className="ui-primary-button" type="button" onClick={() => onAccept(annotation)} disabled={!canAccept}>
+        <button className="ui-primary-button" type="button" onClick={() => actions.onAccept(annotation)} disabled={!canAccept}>
           <MaterialIcon name={accepted ? 'check_circle' : 'done'} size={17} />
           {accepted ? '已应用' : '应用修改'}
         </button>
-        <button className="ui-secondary-button" type="button" onClick={() => onIgnore(annotation)} disabled={ignored || accepted}>
+        <button className="ui-secondary-button" type="button" onClick={() => actions.onIgnore(annotation)} disabled={ignored || accepted}>
           <MaterialIcon name="visibility_off" size={17} />
           {ignored ? '已忽略' : '忽略'}
         </button>
-        <a className="ui-secondary-button" href={practiceHref}>错题专项</a>
-        <button className="ui-secondary-button" type="button" onClick={onUndo} disabled={!canUndo}>
+        <a className="ui-secondary-button" href={actions.practiceHref}>错题专项</a>
+        <button className="ui-secondary-button" type="button" onClick={actions.onUndo} disabled={!actions.canUndo}>
           <MaterialIcon name="undo" size={17} />
           撤销
         </button>
-        <button className="ui-secondary-button" type="button" onClick={onResetAll} disabled={!canUndo}>
+        <button className="ui-secondary-button" type="button" onClick={actions.onResetAll} disabled={!actions.canUndo}>
           <MaterialIcon name="restart_alt" size={17} />
           重置全部
         </button>
       </div>
 
-      <button className="annotation-accept-all" type="button" onClick={onAcceptAllRequest}>
+      <button className="annotation-accept-all" type="button" onClick={actions.onAcceptAllRequest}>
         <MaterialIcon name="done_all" size={17} />
         接受当前筛选下的全部可替换建议
       </button>
+      </>}
     </CenteredDialog>
   )
 }

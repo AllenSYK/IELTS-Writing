@@ -1,9 +1,10 @@
 'use client'
 
 import { FormEvent, useEffect, useState } from 'react'
-import { Eye, EyeOff, LockKeyhole, LogIn, Mail } from 'lucide-react'
+import { LockKeyhole, LogIn, Mail } from 'lucide-react'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
 import { AgreementConsent } from '@/components/auth/AgreementConsent'
+import { PasswordVisibilityButton } from '@/components/auth/PasswordVisibilityButton'
 import { AuthBrandHeader } from '@/components/auth/AuthBrandHeader'
 import { AuthSubmitButton } from '@/components/auth/AuthSubmitButton'
 import { getAuthRouteInfo, sanitizeAuthNext } from '@/lib/auth/route-access'
@@ -121,9 +122,13 @@ export default function LoginPage() {
               <Mail size={18} aria-hidden="true" />
               <input
                 type="email"
+                id="login-email"
+                name="email"
+                spellCheck={false}
                 value={email}
                 onChange={(event) => { setEmail(event.target.value); if (error) setError('') }}
-                autoComplete="email"
+                autoComplete="username"
+                enterKeyHint="next"
                 placeholder="name@example.com"
                 required
               />
@@ -135,21 +140,18 @@ export default function LoginPage() {
             <div className="auth-input-shell">
               <LockKeyhole size={18} aria-hidden="true" />
               <input
+                id="login-password"
+                name="password"
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(event) => { setPassword(event.target.value); if (error) setError('') }}
                 autoComplete="current-password"
                 placeholder="输入密码"
+                enterKeyHint="go"
                 required
               />
-              <button
-                className="auth-icon-button"
-                type="button"
-                onClick={() => setShowPassword((value) => !value)}
-                aria-label={showPassword ? '隐藏密码' : '显示密码'}
-              >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
+              <PasswordVisibilityButton shown={showPassword} onToggle={() => setShowPassword((value) => !value)}
+                controls="login-password" />
             </div>
           </label>
 

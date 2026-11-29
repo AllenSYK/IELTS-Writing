@@ -1,0 +1,9 @@
+.preview {
+  inline-size: min(100%, 19rem);
+  aspect-ratio: 3 / 4;
+  margin-inline: auto;
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+  border-radius: var(--radius-lg, 16px);
+}

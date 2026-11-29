@@ -6,11 +6,12 @@ import { Eye, Loader2, RefreshCw, Search } from 'lucide-react'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { AdminBadge, AdminEmpty, AdminError, AdminTableSkeleton, formatAdminDate } from '@/components/admin/AdminUI'
 import { ADMIN_CACHE_KEYS } from '@/components/admin/AdminDataProvider'
+import { FeedbackThread } from '@/components/support/FeedbackThread'
+import { useAuth } from '@/components/auth/UserSessionProvider'
+import { feedbackStatusLabels as statusLabels, type FeedbackStatus } from '@/lib/feedback-thread'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
 import { useDebouncedValue, useToast } from '@/components/interaction-system'
 import { adminApiRequest, AdminApiError, adminJsonFetcher } from '@/lib/admin/fetch-json'
-
-type FeedbackStatus = 'pending' | 'reviewing' | 'resolved' | 'closed'
 
 type FeedbackItem = {
   id: string
@@ -46,6 +47,7 @@ const statusOptions = [
   ['all', '全部状态'],
   ['pending', '待处理'],
   ['reviewing', '处理中'],
+  ['awaiting_user', '等待补充'],
   ['resolved', '已解决'],
   ['closed', '已关闭']
 ] as const
@@ -58,20 +60,8 @@ const priorityOptions = [
   ['low', '低']
 ] as const
 
-const statusLabels: Record<string, string> = {
-  pending: '待处理',
-  reviewing: '处理中',
-  resolved: '已解决',
-  closed: '已关闭'
-}
-
-const nextStatusActions: Array<{ status: FeedbackStatus; label: string }> = [
-  { status: 'reviewing', label: '标记为处理中' },
-  { status: 'resolved', label: '标记为已解决' },
-  { status: 'closed', label: '关闭反馈' }
-]
-
 export function AdminFeedbackClient() {
+  const { userId } = useAuth()
   const { pushToast } = useToast()
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebouncedValue(search, 320)
@@ -80,7 +70,6 @@ export function AdminFeedbackClient() {
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState<FeedbackItem | null>(null)
   const [adminNote, setAdminNote] = useState('')
-  const [resolutionNote, setResolutionNote] = useState('')
   const [saving, setSaving] = useState(false)
 
   const listKey = useMemo(() => {
@@ -106,24 +95,20 @@ export function AdminFeedbackClient() {
   function openDetail(item: FeedbackItem) {
     setSelected(item)
     setAdminNote(item.adminNote || '')
-    setResolutionNote(item.resolutionNote || '')
   }
 
-  async function updateFeedback(statusValue?: FeedbackStatus) {
+  async function updateFeedback() {
     if (!selected || saving) return
     setSaving(true)
     try {
       await adminApiRequest<{ success: boolean }>(`/api/admin/feedback`, 'PATCH', {
         id: selected.id,
-        ...(statusValue ? { status: statusValue } : {}),
-        adminNote,
-        resolutionNote
+        adminNote
       })
       pushToast({
         kind: 'success',
-        title: statusValue ? `已${statusLabels[statusValue]}` : '处理记录已保存'
+        title: '内部备注已保存'
       })
-      setSelected(null)
       await mutate().catch(() => undefined)
     } catch (caught) {
       pushToast({
@@ -254,30 +239,13 @@ export function AdminFeedbackClient() {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             <button className="admin-secondary-button" type="button" disabled={saving} onClick={() => void updateFeedback()}>
               {saving ? <Loader2 className="admin-spin" size={15} /> : null}
-              保存处理记录
+              保存内部备注
             </button>
-            {nextStatusActions
-              .filter((action) => action.status !== selected?.status)
-              .map((action) => (
-                <button
-                  key={action.status}
-                  className="admin-primary-button"
-                  type="button"
-                  disabled={saving}
-                  onClick={() => void updateFeedback(action.status)}
-                >
-                  {action.label}
-                </button>
-              ))}
           </div>
         }
       >
         {selected ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <section>
-              <h3 className="admin-settings-heading" style={{ marginBottom: 6 }}>反馈内容</h3>
-              <p style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{selected.message}</p>
-            </section>
             <section>
               <h3 className="admin-settings-heading" style={{ marginBottom: 6 }}>提交信息</h3>
               <p style={{ margin: 0 }}>
@@ -302,15 +270,11 @@ export function AdminFeedbackClient() {
                 placeholder="记录排查过程、处理方案等"
               />
             </label>
-            <label className="admin-field">
-              <span>回复用户内容（可选）</span>
-              <textarea
-                rows={3}
-                value={resolutionNote}
-                onChange={(event) => setResolutionNote(event.target.value)}
-                placeholder="用户将能看到这段说明"
-              />
-            </label>
+            {userId && <FeedbackThread key={selected.id} id={selected.id} userId={userId} admin
+              onUpdate={(next) => {
+                setSelected((item) => item ? { ...item, status: next } : null)
+                void mutate()
+              }} />}
           </div>
         ) : null}
       </CenteredDialog>

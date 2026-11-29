@@ -9,6 +9,9 @@ import {
   KeyRound,
   LayoutDashboard,
   Link2,
+  Megaphone,
+  Ticket,
+  Activity,
   MessageSquareText,
   Settings,
   UsersRound,
@@ -34,12 +37,15 @@ const navigation = [
       { href: '/admin/bindings', label: '历史邮箱绑定', icon: Link2 },
       { href: '/admin/users', label: '用户管理', icon: UsersRound },
       { href: '/admin/past-papers', label: '真题题库', icon: FileText },
+      { href: '/admin/learning', label: '学习与专项诊断', icon: Activity },
+      { href: '/admin/invitations', label: '邀请与奖励', icon: Ticket },
       { href: '/admin/feedback', label: '用户反馈', icon: MessageSquareText }
     ]
   },
   {
     label: '系统',
     items: [
+      { href: '/admin/announcements', label: '全站公告', icon: Megaphone },
       { href: '/admin/models', label: '模型配置', icon: BrainCircuit },
       { href: '/admin/settings', label: '系统设置', icon: Settings }
     ]

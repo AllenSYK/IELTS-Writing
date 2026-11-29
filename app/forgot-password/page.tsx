@@ -1,7 +1,8 @@
 'use client'
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, CheckCircle2, Eye, EyeOff, LockKeyhole, Mail, PencilLine, RotateCcw, Send, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, LockKeyhole, Mail, PencilLine, RotateCcw, Send, ShieldCheck } from 'lucide-react'
+import { PasswordVisibilityButton } from '@/components/auth/PasswordVisibilityButton'
 import { AuthBrandHeader } from '@/components/auth/AuthBrandHeader'
 import { AuthSpinner, AuthSubmitButton } from '@/components/auth/AuthSubmitButton'
 import { OtpCodeInput, type OtpCodeInputHandle } from '@/components/auth/OtpCodeInput'
@@ -391,6 +392,8 @@ export default function ForgotPasswordPage() {
                   <input
                     ref={emailInputRef}
                     id="recovery-email"
+                    name="email"
+                    spellCheck={false}
                     type="email"
                     value={emailInput}
                     onChange={(event) => { setEmailInput(event.target.value); clearFeedback() }}
@@ -503,6 +506,7 @@ export default function ForgotPasswordPage() {
                   <input
                     ref={passwordInputRef}
                     id="recovery-password"
+                    name="password"
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(event) => { setPassword(event.target.value); clearFeedback() }}
@@ -512,16 +516,8 @@ export default function ForgotPasswordPage() {
                     disabled={Boolean(loading)}
                     required
                   />
-                  <button
-                    className="auth-icon-button"
-                    type="button"
-                    onClick={() => setShowPassword((value) => !value)}
-                    disabled={Boolean(loading)}
-                    aria-label={showPassword ? '隐藏密码' : '显示密码'}
-                    aria-pressed={showPassword}
-                  >
-                    {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
-                  </button>
+                  <PasswordVisibilityButton shown={showPassword} onToggle={() => setShowPassword((value) => !value)}
+                controls="recovery-password recovery-password-confirmation" disabled={Boolean(loading)} />
                 </div>
               </label>
 
@@ -529,6 +525,7 @@ export default function ForgotPasswordPage() {
                 <span>确认新密码</span>
                 <input
                   id="recovery-password-confirmation"
+                  name="passwordConfirmation"
                   type={showPassword ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={(event) => { setConfirmPassword(event.target.value); clearFeedback() }}

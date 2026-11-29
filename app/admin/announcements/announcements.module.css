@@ -1,0 +1,6 @@
+.page { display: grid; gap: var(--space-5, 20px); }
+.header, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3, 12px); }
+.header { justify-content: space-between; }
+.form { display: grid; gap: var(--space-4, 16px); max-width: 46rem; }
+.form label { display: grid; gap: var(--space-2, 8px); min-inline-size: 0; }
+.scroll { max-inline-size: 100%; overflow-x: auto; }

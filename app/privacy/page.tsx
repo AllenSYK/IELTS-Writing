@@ -2,6 +2,8 @@ import { GlassPanel } from '@/components/app-ui'
 import { LegalSections } from '@/components/legal/LegalSections'
 import { PrivacyEffectiveDate, PrivacySections } from '@/lib/legal-content'
 
+export const metadata = { title: '隐私政策', alternates: { canonical: '/privacy' } }
+
 export default function PrivacyPage() {
   return (
     <main className="ui-page" data-main-content tabIndex={-1}>

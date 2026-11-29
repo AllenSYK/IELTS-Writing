@@ -264,7 +264,9 @@ test('the recovery page implements accessible email, OTP, password, resend, focu
   assert.match(page, /passwordInputRef\.current\?\.focus\(\)/)
   assert.match(page, /role="alert"/)
   assert.match(page, /role="status"/)
-  assert.match(page, /aria-label=\{showPassword \? '隐藏密码' : '显示密码'\}/)
+  assert.match(page, /<PasswordVisibilityButton[\s\S]*?controls="recovery-password recovery-password-confirmation"/)
+  const passwordToggle = await readFile(new URL('../components/auth/PasswordVisibilityButton.tsx', import.meta.url), 'utf8')
+  assert.match(passwordToggle, /aria-pressed=\{shown\}/)
 })
 
 test('OTP verification establishes and revalidates a real isolated recovery session before password update', async () => {

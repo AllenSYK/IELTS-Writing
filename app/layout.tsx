@@ -13,6 +13,9 @@ import './styles/design-components.css'
 import './styles/workspace.css'
 
 const SERVER_SESSION_TIMEOUT_MS = 3000
+const googleVerification = process.env.GOOGLE_SITE_VERIFICATION?.trim()
+const bingVerification = process.env.BING_SITE_VERIFICATION?.trim()
+const baiduVerification = process.env.BAIDU_SITE_VERIFICATION?.trim()
 
 async function loadInitialSessionUser() {
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -36,6 +39,13 @@ export const metadata: Metadata = {
     template: `%s | ${BRAND_NAME}`,
   },
   description: BRAND_DESCRIPTION,
+  verification: {
+    google: googleVerification,
+    other: {
+      ...(bingVerification ? { 'msvalidate.01': bingVerification } : {}),
+      ...(baiduVerification ? { 'baidu-site-verification': baiduVerification } : {})
+    }
+  },
   openGraph: {
     title: BRAND_NAME,
     description: BRAND_DESCRIPTION,
@@ -89,7 +99,7 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const initialUser = await loadInitialSessionUser()
   return (
-    <html lang="zh-CN">
+    <html lang="zh-CN" suppressHydrationWarning>
       <body>
         <SWRProvider>
           <UserSessionProvider initialUser={initialUser}>
