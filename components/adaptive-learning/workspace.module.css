@@ -41,7 +41,7 @@
 .section,
 .calendarLayout {
   padding-block: 1.25rem;
-  border-block-start: 1px solid var(--outline-variant);
+  border-block-start: 1px solid var(--ds-border);
 }
 
 .metrics {
@@ -53,7 +53,7 @@
 
 .metrics dt,
 .meta {
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: .875rem;
 }
 
@@ -89,12 +89,12 @@
 
 .calendar th,
 .calendar td {
-  border-block-end: 1px solid var(--outline-variant);
+  border-block-end: 1px solid var(--ds-border);
   padding: .15rem;
 }
 
 .calendar th {
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: .8rem;
   font-weight: 500;
 }
@@ -109,23 +109,23 @@
   gap: .18rem;
   border: 1px solid transparent;
   border-radius: var(--radius-md, 10px);
-  color: var(--on-surface);
+  color: var(--ds-ink);
   background: transparent;
   font: inherit;
   cursor: pointer;
 }
 
 .day[data-outside] {
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
 }
 
 .day:hover,
 .day[aria-pressed="true"] {
-  background: var(--surface-container-high);
+  background: var(--ds-hover);
 }
 
 .day[aria-pressed="true"] {
-  border-color: var(--outline);
+  border-color: var(--ds-control-border);
 }
 
 .day[aria-current="date"] time {
@@ -135,7 +135,7 @@
 }
 
 .day:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--ds-action);
   outline-offset: -2px;
 }
 
@@ -143,18 +143,18 @@
   inline-size: .35rem;
   block-size: .35rem;
   border-radius: 50%;
-  background: var(--primary);
+  background: var(--ds-action);
 }
 
 .rest {
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: .62rem;
 }
 
 .dayPanel {
   min-inline-size: 0;
   padding-inline-start: clamp(.5rem, 2vw, 1.5rem);
-  border-inline-start: 1px solid var(--outline-variant);
+  border-inline-start: 1px solid var(--ds-border);
 }
 
 .list,
@@ -171,7 +171,7 @@
   align-items: center;
   justify-content: space-between;
   gap: .5rem 1rem;
-  border-block-end: 1px solid var(--outline-variant);
+  border-block-end: 1px solid var(--ds-border);
   padding-block: .65rem;
 }
 
@@ -205,10 +205,10 @@
   min-block-size: 2.75rem;
   max-inline-size: 100%;
   padding: .45rem;
-  border: 1px solid var(--outline);
+  border: 1px solid var(--ds-control-border);
   border-radius: var(--radius-md, 10px);
-  background: var(--surface);
-  color: var(--on-surface);
+  background: var(--ds-canvas);
+  color: var(--ds-ink);
   font: inherit;
 }
 
@@ -227,7 +227,7 @@
 
 .dataTable th,
 .dataTable td {
-  border-block-end: 1px solid var(--outline-variant);
+  border-block-end: 1px solid var(--ds-border);
   padding-block: .55rem;
 }
 
@@ -237,7 +237,7 @@
   gap: 2px;
   height: 5rem;
   margin-block: .75rem;
-  border-block-end: 1px solid var(--outline);
+  border-block-end: 1px solid var(--ds-control-border);
 }
 
 .trend > div {
@@ -245,7 +245,7 @@
   min-width: 1px;
   max-width: 1.5rem;
   border-radius: 3px 3px 0 0;
-  background: var(--primary);
+  background: var(--ds-action);
 }
 
 .section summary,
@@ -262,7 +262,7 @@
   .dayPanel {
     padding-inline-start: 0;
     border-inline-start: 0;
-    border-block-start: 1px solid var(--outline-variant);
+    border-block-start: 1px solid var(--ds-border);
     padding-block-start: 1rem;
   }
 }

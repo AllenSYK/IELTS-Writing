@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/controls'
 import { ChartSkeleton } from './ChartSkeleton'
 import { QuestionSkeleton } from './QuestionSkeleton'
 import { WritingEditorSkeleton } from './WritingEditorSkeleton'
@@ -9,9 +10,9 @@ export function PageSkeleton({ variant = 'cards' }: { variant?: PageSkeletonVari
     return (
       <main className="exam-page exam-page-skeleton" tabIndex={-1} aria-busy="true" aria-label="正在加载考试">
         <header className="exam-topbar exam-topbar-skeleton">
-          <div className="skeleton-line exam-skeleton-brand" />
-          <div className="skeleton-line exam-skeleton-timer" />
-          <div className="skeleton-line exam-skeleton-actions" />
+          <Skeleton className="skeleton-line exam-skeleton-brand" />
+          <Skeleton className="skeleton-line exam-skeleton-timer" />
+          <Skeleton className="skeleton-line exam-skeleton-actions" />
         </header>
         <section className="exam-layout">
           <aside className="exam-left-pane">
@@ -21,21 +22,6 @@ export function PageSkeleton({ variant = 'cards' }: { variant?: PageSkeletonVari
           <section className="exam-right-pane">
             <WritingEditorSkeleton />
           </section>
-        </section>
-        <section className="writing-route-loading-card" role="status" aria-live="polite">
-          <span className="writing-route-loading-spinner" aria-hidden="true" />
-          <div>
-            <strong>正在准备写作练习</strong>
-            <p>正在加载草稿、题目和写作编辑器，请稍候…</p>
-          </div>
-          <div className="writing-route-progress" aria-hidden="true">
-            <span />
-          </div>
-          <ol className="writing-route-stages" aria-hidden="true">
-            <li className="is-done">验证练习</li>
-            <li className="is-active">准备题目</li>
-            <li>打开编辑器</li>
-          </ol>
         </section>
         <span className="sr-only">正在加载题目和编辑器</span>
       </main>
@@ -49,7 +35,7 @@ export function PageSkeleton({ variant = 'cards' }: { variant?: PageSkeletonVari
         {variant === 'chart' ? <ChartSkeleton /> : null}
         <div className={`skeleton-grid ${variant}`}>
           {Array.from({ length: variant === 'result' ? 6 : 4 }).map((_, index) => (
-            <div key={index} className="skeleton-card" />
+            <Skeleton key={index} className="skeleton-card" />
           ))}
         </div>
         <span className="sr-only" role="status" aria-live="polite">正在加载内容</span>

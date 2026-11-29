@@ -16,8 +16,8 @@ export default async function QuestionBankIntakePage() {
   }
   return <main className="admin-section" data-main-content tabIndex={-1}>
     <AdminPageHeader title="题库导入与审核" actions={<>
-      <Link className="ui-secondary-button" href="/admin/past-papers/features">题目特征与能力参数</Link>
-      <Link className="ui-secondary-button" href="/admin/past-papers">返回真题题库</Link>
+      <Link className="ds-button ds-button--secondary" href="/admin/past-papers/features">题目特征与能力参数</Link>
+      <Link className="ds-button ds-button--secondary" href="/admin/past-papers">返回真题题库</Link>
     </>} />
     <QuestionBankIntake />
   </main>

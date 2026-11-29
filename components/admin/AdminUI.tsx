@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Button, Skeleton } from '@/components/ui/controls'
+import { Badge, Button, Skeleton } from '@/components/ui/controls'
 import { Inbox, RefreshCw } from 'lucide-react'
 import { formatAdminDateWithPreferences } from '@/lib/admin/admin-display-config'
 
@@ -38,7 +38,7 @@ export function AdminBadge({ value }: { value: string }) {
         : ['partial', 'exhausted', 'expiring', 'past_due', 'incomplete', 'reserved'].includes(normalized)
           ? 'warning'
           : 'neutral'
-  return <span className={`admin-status ${tone}`}>{labels[normalized] || value}</span>
+  return <Badge className={`admin-status ${tone}`}>{labels[normalized] || value}</Badge>
 }
 
 export function AdminEmpty({

@@ -5,10 +5,8 @@
   display: grid;
   grid-template-columns: 272px minmax(0, 1fr);
   overflow: hidden;
-  color: var(--on-surface);
-  background:
-    radial-gradient(circle at 8% 0%, rgba(173, 198, 255, 0.2), transparent 34%),
-    radial-gradient(circle at 94% 12%, rgba(221, 187, 255, 0.18), transparent 30%);
+  color: var(--ds-ink);
+  background: var(--ds-canvas);
 }
 
 .admin-sidebar {
@@ -24,10 +22,8 @@
   padding: 22px 16px;
   border: 0;
   border-right: 1px solid rgba(255, 255, 255, 0.54);
-  background: rgba(255, 255, 255, 0.58);
+  background: var(--ds-surface);
   box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.72), 14px 0 40px rgba(24, 28, 35, 0.03);
-  backdrop-filter: blur(30px) saturate(180%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
 }
 
 .admin-sidebar-brand {
@@ -52,7 +48,7 @@
 
 .admin-sidebar-context {
   display: block;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 12px;
   font-weight: 800;
   line-height: 1.25;
@@ -83,7 +79,7 @@
 
 .admin-sidebar-group-label {
   padding: 0 13px 3px;
-  color: color-mix(in srgb, var(--on-surface-variant) 72%, transparent);
+  color: color-mix(in srgb, var(--ds-muted) 72%, transparent);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -99,7 +95,7 @@
   border-radius: 15px;
   padding: 0 13px;
   background: transparent;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 14px;
   font-weight: 800;
   text-align: left;
@@ -107,15 +103,15 @@
 }
 
 .admin-sidebar-item:hover {
-  color: var(--primary);
-  background: rgba(255, 255, 255, 0.62);
+  color: var(--ds-action);
+  background: var(--ds-surface);
 }
 
 .admin-sidebar-item.is-active {
-  border-color: rgba(0, 88, 188, 0.15);
-  background: rgba(216, 226, 255, 0.58);
-  color: var(--primary);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 8px 22px rgba(0, 88, 188, 0.06);
+  border-color: var(--ds-border);
+  background: var(--ds-hover);
+  color: var(--ds-action);
+  box-shadow: none;
 }
 
 .admin-sidebar-bottom {
@@ -135,12 +131,12 @@
   padding: 10px;
   border: 1px solid rgba(193, 198, 215, 0.34);
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.52);
+  background: var(--ds-surface);
   transition: background var(--motion-fast) ease, transform var(--motion-fast) ease;
 }
 
 .admin-user-card:hover {
-  background: rgba(255, 255, 255, 0.82);
+  background: var(--ds-surface);
 }
 
 button.admin-user-card {
@@ -169,7 +165,7 @@ button.admin-user-card {
 
 .admin-user-card small {
   margin-top: 3px;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 11px;
 }
 
@@ -179,10 +175,10 @@ button.admin-user-card {
   place-items: center;
   flex: 0 0 auto;
   border-radius: 999px;
-  background: linear-gradient(135deg, var(--primary), #6750a4 66%, var(--tertiary-container));
-  color: #fff;
+  background: var(--ds-selected);
+  color: var(--ds-ink);
   font-weight: 800;
-  box-shadow: 0 8px 18px rgba(0, 88, 188, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  box-shadow: none;
 }
 
 .admin-user-avatar {
@@ -206,7 +202,7 @@ button.admin-user-card {
   border: 0;
   border-radius: 14px;
   background: transparent;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 12px;
   font-weight: 800;
 }
@@ -214,10 +210,6 @@ button.admin-user-card {
 .admin-logout-button:hover {
   background: rgba(186, 26, 26, 0.08);
   color: var(--error);
-}
-
-.admin-sidebar-backdrop {
-  display: none;
 }
 
 .admin-main-panel {
@@ -243,10 +235,8 @@ button.admin-user-card {
   padding: 0 32px;
   border: 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.46);
-  background: rgba(249, 249, 255, 0.67);
+  background: var(--ds-canvas);
   box-shadow: 0 10px 30px rgba(24, 28, 35, 0.025);
-  backdrop-filter: blur(26px) saturate(180%);
-  -webkit-backdrop-filter: blur(26px) saturate(180%);
 }
 
 .admin-topbar-title {
@@ -261,7 +251,7 @@ button.admin-user-card {
 }
 
 .admin-topbar-title span {
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -270,7 +260,7 @@ button.admin-user-card {
 
 .admin-topbar-title strong {
   margin-top: 2px;
-  color: var(--primary);
+  color: var(--ds-action);
   font-size: 19px;
 }
 
@@ -282,9 +272,9 @@ button.admin-user-card {
   gap: 10px;
   border: 1px solid rgba(255, 255, 255, 0.8);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.58);
+  background: var(--ds-surface);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 5px 18px rgba(24, 28, 35, 0.035);
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   transition: background var(--motion-fast) ease, box-shadow var(--motion-fast) ease;
 }
 
@@ -297,8 +287,8 @@ button.admin-user-card {
 
 .admin-global-search:focus-within,
 .admin-search-field:focus-within {
-  background: rgba(255, 255, 255, 0.86);
-  box-shadow: var(--focus-ring), inset 0 1px 0 #fff;
+  background: var(--ds-surface);
+  box-shadow: none;
 }
 
 .admin-global-search input,
@@ -308,7 +298,7 @@ button.admin-user-card {
   border: 0;
   outline: 0;
   background: transparent;
-  color: var(--on-surface);
+  color: var(--ds-ink);
 }
 
 .admin-global-search input::placeholder,
@@ -325,9 +315,9 @@ button.admin-user-card {
 }
 
 .admin-header-models.is-active {
-  border-color: rgba(0, 88, 188, 0.2);
-  background: rgba(216, 226, 255, 0.72);
-  color: var(--primary);
+  border-color: var(--ds-border);
+  background: var(--ds-hover);
+  color: var(--ds-action);
 }
 
 .admin-header-avatar {
@@ -368,7 +358,7 @@ button.admin-user-card {
 
 .admin-page-header h1 {
   margin: 0;
-  color: var(--on-surface);
+  color: var(--ds-ink);
   font-size: clamp(28px, 3vw, 38px);
   font-weight: 700;
   line-height: 1.14;
@@ -377,14 +367,14 @@ button.admin-user-card {
 
 .admin-page-header > div > p:not(.admin-eyebrow) {
   margin: 9px 0 0;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 15px;
   line-height: 1.6;
 }
 
 .admin-eyebrow {
   margin: 0 0 7px;
-  color: var(--primary);
+  color: var(--ds-action);
   font-size: 10px;
   font-weight: 800;
   line-height: 1.2;
@@ -400,8 +390,6 @@ button.admin-user-card {
   flex-wrap: wrap;
 }
 
-.admin-primary-button,
-.admin-secondary-button,
 .admin-icon-button,
 .admin-text-button {
   border: 0;
@@ -409,60 +397,10 @@ button.admin-user-card {
   transition: transform var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard), background var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
 }
 
-.admin-primary-button,
-.admin-secondary-button {
-  min-height: 42px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border-radius: 999px;
-  padding: 0 18px;
-  white-space: nowrap;
-  font-size: 13px;
-}
-
-.admin-primary-button {
-  background: linear-gradient(135deg, var(--primary), var(--primary-container));
-  color: var(--on-primary);
-  box-shadow: 0 9px 24px rgba(0, 88, 188, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-}
-
-.admin-primary-button:hover {
-  box-shadow: 0 13px 30px rgba(0, 88, 188, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.32);
-}
-
-.admin-primary-button:disabled,
-.admin-secondary-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-  transform: none;
-  box-shadow: none;
-}
-
-.admin-secondary-button {
-  border: 1px solid rgba(255, 255, 255, 0.78);
-  background: rgba(255, 255, 255, 0.6);
-  color: var(--on-surface);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.86), 0 5px 16px rgba(24, 28, 35, 0.04);
-}
-
-.admin-secondary-button:hover {
-  background: rgba(255, 255, 255, 0.88);
-  box-shadow: inset 0 1px 0 #fff, 0 8px 20px rgba(24, 28, 35, 0.07);
-}
-
-.admin-secondary-button.compact,
-.admin-primary-button.compact {
-  min-height: 32px;
-  padding: 0 11px;
-  font-size: 11px;
-}
-
-.admin-secondary-button.danger {
-  border-color: rgba(186, 26, 26, 0.18);
-  background: rgba(255, 218, 214, 0.58);
-  color: var(--on-error-container);
+.admin-workspace .ds-button.compact {
+  min-height: var(--control-sm);
+  padding-inline: var(--space-2);
+  font-size: var(--font-label);
 }
 
 .admin-icon-button {
@@ -473,19 +411,18 @@ button.admin-user-card {
   place-items: center;
   border: 1px solid rgba(255, 255, 255, 0.72);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.55);
-  color: var(--on-surface-variant);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 14px rgba(24, 28, 35, 0.035);
+  background: var(--ds-surface);
+  color: var(--ds-muted);
+  box-shadow: none;
 }
 
-.admin-sidebar-close.admin-icon-button,
-.admin-mobile-menu.admin-icon-button {
+.admin-topbar .admin-mobile-menu {
   display: none;
 }
 
 .admin-icon-button:hover {
-  background: rgba(255, 255, 255, 0.9);
-  color: var(--primary);
+  background: var(--ds-surface);
+  color: var(--ds-action);
 }
 
 .admin-icon-button.success {
@@ -510,12 +447,12 @@ button.admin-user-card {
   gap: 5px;
   padding: 0;
   background: transparent;
-  color: var(--primary);
+  color: var(--ds-action);
   font-size: 12px;
 }
 
 .admin-text-button:hover {
-  color: var(--on-primary-fixed-variant);
+  color: var(--ds-ink);
 }
 
 .admin-panel,
@@ -524,9 +461,7 @@ button.admin-user-card {
   border: 1px solid var(--glass-border-1);
   border-radius: 28px;
   background: var(--glass-level-1);
-  box-shadow: var(--shadow-level-1);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: none;
 }
 
 .admin-panel {
@@ -548,7 +483,7 @@ button.admin-user-card {
 .admin-panel h2,
 .admin-panel h3 {
   margin: 0;
-  color: var(--on-surface);
+  color: var(--ds-ink);
 }
 
 .admin-panel h2 {
@@ -581,28 +516,16 @@ button.admin-user-card {
   transition: transform var(--motion-medium) var(--ease-standard), box-shadow var(--motion-medium) var(--ease-standard), background var(--motion-medium) var(--ease-standard);
 }
 
-.admin-stat-card::after {
-  content: "";
-  position: absolute;
-  width: 110px;
-  height: 110px;
-  right: -38px;
-  bottom: -48px;
-  border-radius: 999px;
-  background: currentColor;
-  opacity: 0.055;
-}
-
 .admin-stat-card:hover {
-  background: rgba(255, 255, 255, 0.86);
-  box-shadow: 0 14px 38px rgba(24, 28, 35, 0.07), 0 0 24px rgba(0, 88, 188, 0.06), inset 0 1px 0 #fff;
+  background: var(--ds-surface);
+  box-shadow: none;
 }
 
 .admin-stat-card.tone-green { color: #08743c; }
 .admin-stat-card.tone-violet { color: #6750a4; }
 .admin-stat-card.tone-amber { color: #8a5200; }
 .admin-stat-card.tone-red { color: var(--error); }
-.admin-stat-card.tone-blue { color: var(--primary); }
+.admin-stat-card.tone-blue { color: var(--ds-action); }
 
 .admin-stat-icon,
 .admin-list-icon,
@@ -615,9 +538,10 @@ button.admin-user-card {
 }
 
 .admin-stat-icon {
-  width: 44px;
-  height: 44px;
-  background: color-mix(in srgb, currentColor 11%, white 70%);
+  width: var(--nav-icon-size);
+  height: var(--nav-icon-size);
+  background: transparent;
+  color: var(--ds-muted);
 }
 
 .admin-stat-card svg:last-child {
@@ -634,7 +558,7 @@ button.admin-user-card {
 
 .admin-stat-card > div > span,
 .admin-stat-card small {
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
 }
 
 .admin-stat-card > div > span {
@@ -643,7 +567,7 @@ button.admin-user-card {
 }
 
 .admin-stat-card strong {
-  color: var(--on-surface);
+  color: var(--ds-ink);
   font-size: 34px;
   line-height: 1.05;
 }
@@ -658,7 +582,7 @@ button.admin-user-card {
 .admin-route-skeleton-toolbar,
 .admin-table-skeleton span {
   overflow: hidden;
-  background: linear-gradient(90deg, rgba(224, 226, 237, 0.42), rgba(255, 255, 255, 0.82), rgba(224, 226, 237, 0.42));
+  background: var(--ds-selected);
   background-size: 220% 100%;
   animation: admin-shimmer 1.4s ease infinite;
 }
@@ -730,14 +654,14 @@ button.admin-user-card {
 }
 
 .admin-compact-list > a:hover {
-  background: rgba(255, 255, 255, 0.62);
+  background: var(--ds-surface);
 }
 
 .admin-list-icon {
   width: 38px;
   height: 38px;
-  background: rgba(0, 88, 188, 0.1);
-  color: var(--primary);
+  background: var(--ds-hover);
+  color: var(--ds-action);
 }
 
 .admin-compact-list strong,
@@ -758,7 +682,7 @@ button.admin-user-card {
 .admin-compact-list small,
 .admin-timeline small {
   margin-top: 3px;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 10px;
 }
 
@@ -775,15 +699,15 @@ button.admin-user-card {
   border: 1px solid rgba(255, 255, 255, 0.7);
   border-radius: 20px;
   padding: 16px;
-  background: rgba(255, 255, 255, 0.46);
-  color: var(--primary);
+  background: var(--ds-surface);
+  color: var(--ds-action);
   text-align: left;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.84);
 }
 
 .admin-quick-grid > a:hover,
 .admin-quick-grid > button:hover {
-  background: rgba(255, 255, 255, 0.76);
+  background: var(--ds-surface);
 }
 
 .admin-quick-grid strong,
@@ -792,13 +716,13 @@ button.admin-user-card {
 }
 
 .admin-quick-grid strong {
-  color: var(--on-surface);
+  color: var(--ds-ink);
   font-size: 13px;
 }
 
 .admin-quick-grid small {
   margin-top: 5px;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 10px;
   line-height: 1.45;
 }
@@ -823,8 +747,8 @@ button.admin-user-card {
   display: grid;
   place-items: center;
   border-radius: 12px;
-  background: rgba(0, 88, 188, 0.09);
-  color: var(--primary);
+  background: var(--ds-hover);
+  color: var(--ds-action);
 }
 
 .admin-timeline > div > span.warning {
@@ -867,13 +791,13 @@ button.admin-user-card {
 }
 
 .admin-field > span {
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 12px;
   font-weight: 800;
 }
 
 .admin-field small {
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 10px;
   line-height: 1.45;
 }
@@ -884,15 +808,15 @@ button.admin-user-card {
 .admin-select-field select {
   width: 100%;
   min-width: 0;
-  min-height: 43px;
+  min-height: var(--control-md);
   border: 1px solid rgba(193, 198, 215, 0.38);
   border-radius: 14px;
   outline: 0;
   padding: 0 13px;
   appearance: none;
   -webkit-appearance: none;
-  background: rgba(255, 255, 255, 0.64);
-  color: var(--on-surface);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88);
   transition: background var(--motion-fast) ease, box-shadow var(--motion-fast) ease, border-color var(--motion-fast) ease;
 }
@@ -913,16 +837,16 @@ button.admin-user-card {
 .admin-field textarea {
   min-height: 92px;
   padding-top: 11px;
-  resize: vertical;
+  resize: none;
 }
 
 .admin-field input:focus,
 .admin-field select:focus,
 .admin-field textarea:focus,
 .admin-select-field select:focus {
-  border-color: rgba(0, 88, 188, 0.28);
-  background-color: rgba(255, 255, 255, 0.9);
-  box-shadow: var(--focus-ring), inset 0 1px 0 #fff;
+  border-color: var(--ds-focus);
+  background-color: var(--ds-surface);
+  box-shadow: none;
 }
 
 .admin-field input[type="number"]::-webkit-inner-spin-button,
@@ -941,7 +865,7 @@ button.admin-user-card {
   overflow: auto;
   border: 1px solid rgba(193, 198, 215, 0.28);
   border-radius: 20px;
-  background: rgba(255, 255, 255, 0.4);
+  background: var(--ds-surface);
   overscroll-behavior-inline: contain;
 }
 
@@ -967,7 +891,7 @@ button.admin-user-card {
   padding: 14px 13px;
   border-bottom: 1px solid rgba(193, 198, 215, 0.25);
   background: transparent;
-  color: var(--on-surface);
+  color: var(--ds-ink);
   text-align: left;
   vertical-align: middle;
   font-size: 12px;
@@ -978,13 +902,12 @@ button.admin-user-card {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: rgba(241, 243, 254, 0.94);
-  color: var(--on-surface-variant);
+  background: var(--ds-sidebar);
+  color: var(--ds-muted);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.04em;
   white-space: nowrap;
-  backdrop-filter: blur(18px);
 }
 
 .admin-table tbody tr:last-child td {
@@ -992,7 +915,7 @@ button.admin-user-card {
 }
 
 .admin-table tbody tr:hover td {
-  background: rgba(255, 255, 255, 0.56);
+  background: var(--ds-surface);
 }
 
 /* 宽表格：固定标题列与操作列，避免主要操作被横向滚动藏到屏幕外 */
@@ -1001,7 +924,7 @@ button.admin-user-card {
   position: sticky;
   left: 0;
   z-index: 1;
-  background: rgba(246, 248, 255, 0.97);
+  background: var(--ds-surface);
   box-shadow: 8px 0 12px -10px rgba(30, 41, 59, 0.22);
 }
 
@@ -1010,19 +933,19 @@ button.admin-user-card {
   position: sticky;
   right: 0;
   z-index: 1;
-  background: rgba(246, 248, 255, 0.97);
+  background: var(--ds-surface);
   box-shadow: -8px 0 12px -10px rgba(30, 41, 59, 0.22);
 }
 
 .admin-table th:first-child,
 .admin-table th:last-child {
   z-index: 3;
-  background: rgba(241, 243, 254, 0.98);
+  background: var(--ds-sidebar);
 }
 
 .admin-table tbody tr:hover td:first-child,
 .admin-table tbody tr:hover td:last-child {
-  background: rgba(255, 255, 255, 0.95);
+  background: var(--ds-surface);
 }
 
 .admin-membership-table {
@@ -1043,7 +966,7 @@ button.admin-user-card {
 .admin-table td > small {
   display: block;
   margin-top: 4px;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 9px;
 }
 
@@ -1071,7 +994,7 @@ button.admin-user-card {
 .admin-email-stack {
   border: 0;
   background: transparent;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
 }
 
 .admin-code-cell button {
@@ -1083,8 +1006,8 @@ button.admin-user-card {
 }
 
 .admin-code-cell button:hover {
-  background: rgba(0, 88, 188, 0.08);
-  color: var(--primary);
+  background: var(--ds-hover);
+  color: var(--ds-action);
 }
 
 .admin-email-stack {
@@ -1117,7 +1040,7 @@ button.admin-user-card {
 }
 
 .admin-muted {
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
 }
 
 .admin-id-cell {
@@ -1126,7 +1049,7 @@ button.admin-user-card {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
 }
 
 .admin-row-actions {
@@ -1145,42 +1068,15 @@ button.admin-user-card {
 }
 
 .admin-table-link:hover {
-  color: var(--primary);
+  color: var(--ds-action);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.admin-status {
-  min-height: 25px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  border-radius: 999px;
-  padding: 4px 9px;
-  font-size: 10px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.admin-status.good {
-  background: rgba(223, 247, 232, 0.84);
-  color: #08743c;
-}
-
-.admin-status.warning {
-  background: rgba(255, 241, 211, 0.88);
-  color: #7a4a00;
-}
-
-.admin-status.bad {
-  background: rgba(255, 218, 214, 0.78);
-  color: var(--on-error-container);
-}
-
-.admin-status.neutral {
-  background: rgba(224, 226, 237, 0.7);
-  color: var(--on-surface-variant);
-}
+.admin-status { white-space: nowrap; }
+.admin-status.good { color: var(--ds-success); }
+.admin-status.warning { color: var(--ds-warning); }
+.admin-status.bad { color: var(--ds-danger); }
 
 .admin-table-skeleton {
   display: grid;
@@ -1206,7 +1102,7 @@ button.admin-user-card {
   justify-content: center;
   gap: 9px;
   padding: 30px;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   text-align: center;
 }
 
@@ -1216,12 +1112,12 @@ button.admin-user-card {
   display: grid;
   place-items: center;
   border-radius: 20px;
-  background: rgba(216, 226, 255, 0.58);
-  color: var(--primary);
+  background: var(--ds-hover);
+  color: var(--ds-action);
 }
 
 .admin-empty strong {
-  color: var(--on-surface);
+  color: var(--ds-ink);
   font-size: 15px;
 }
 
@@ -1292,52 +1188,24 @@ button.admin-user-card {
   gap: 18px;
 }
 
-.centered-dialog.admin-create-dialog,
-.centered-dialog.admin-result-dialog,
-.centered-dialog.admin-detail-dialog {
-  width: min(820px, calc(100vw - 32px));
-  max-height: min(92dvh, 940px);
-  border-radius: 30px;
-  border-color: var(--glass-border-2);
-  background: rgba(255, 255, 255, 0.88);
-  box-shadow: var(--shadow-level-2);
-  backdrop-filter: blur(38px) saturate(180%);
-}
-
-.centered-dialog.admin-result-dialog {
-  width: min(760px, calc(100vw - 32px));
-}
-
-.centered-dialog.admin-detail-dialog {
-  width: min(980px, calc(100vw - 32px));
-}
-
-.admin-create-dialog .centered-dialog-footer,
-.admin-result-dialog .centered-dialog-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
 .admin-confirm-summary {
   display: grid;
   gap: 5px;
-  border: 1px solid rgba(0, 88, 188, 0.1);
+  border: 1px solid var(--ds-border);
   border-radius: 18px;
   padding: 14px 16px;
-  background: rgba(216, 226, 255, 0.34);
+  background: var(--ds-hover);
 }
 
 .admin-confirm-summary strong {
   margin-bottom: 3px;
-  color: var(--primary);
+  color: var(--ds-action);
   font-size: 12px;
 }
 
 .admin-confirm-summary p {
   margin: 0;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 11px;
   line-height: 1.45;
 }
@@ -1356,7 +1224,7 @@ button.admin-user-card {
   border: 1px solid rgba(193, 198, 215, 0.28);
   border-radius: 17px;
   padding: 11px 12px;
-  background: rgba(255, 255, 255, 0.5);
+  background: var(--ds-surface);
 }
 
 .admin-generated-list code,
@@ -1373,7 +1241,7 @@ button.admin-user-card {
 
 .admin-generated-list small {
   margin-top: 4px;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 10px;
 }
 
@@ -1407,7 +1275,7 @@ button.admin-user-card {
 .admin-user-detail-hero strong {
   display: block;
   overflow-wrap: anywhere;
-  color: var(--on-surface);
+  color: var(--ds-ink);
   font-size: 16px;
   font-weight: 800;
 }
@@ -1426,7 +1294,7 @@ button.admin-user-card {
   display: block;
   margin-top: 4px;
   overflow-wrap: anywhere;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 10px;
 }
 
@@ -1449,14 +1317,14 @@ button.admin-user-card {
 }
 
 .admin-definition-grid dt {
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 10px;
   font-weight: 800;
 }
 
 .admin-definition-grid dd {
   margin: 5px 0 0;
-  color: var(--on-surface);
+  color: var(--ds-ink);
   font-size: 12px;
   font-weight: 700;
 }
@@ -1464,7 +1332,7 @@ button.admin-user-card {
 .admin-definition-grid dd small {
   display: block;
   margin-top: 4px;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 9px;
   font-weight: 500;
 }
@@ -1487,7 +1355,7 @@ button.admin-user-card {
   border: 1px solid rgba(193, 198, 215, 0.28);
   border-radius: 18px;
   padding: 13px;
-  background: rgba(255, 255, 255, 0.46);
+  background: var(--ds-surface);
 }
 
 .admin-bound-list article > div:first-child strong,
@@ -1500,7 +1368,7 @@ button.admin-user-card {
 .admin-bound-list small,
 .admin-bound-list article > div:nth-child(2) span {
   margin-top: 4px;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 9px;
 }
 
@@ -1522,7 +1390,7 @@ button.admin-user-card {
 
 .admin-danger-zone p {
   margin: 4px 0 0;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 10px;
 }
 
@@ -1550,15 +1418,15 @@ button.admin-user-card {
   border-radius: 999px;
   padding: 0 12px;
   background: transparent;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 10px;
   font-weight: 800;
 }
 
 .admin-filter-tabs button.is-active {
-  background: rgba(255, 255, 255, 0.9);
-  color: var(--primary);
-  box-shadow: 0 4px 12px rgba(24, 28, 35, 0.06);
+  background: var(--ds-surface);
+  color: var(--ds-action);
+  box-shadow: none;
 }
 
 .admin-binding-filter {
@@ -1582,11 +1450,11 @@ button.admin-user-card {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  border: 1px solid rgba(0, 88, 188, 0.13);
+  border: 1px solid var(--ds-border);
   border-radius: 999px;
   padding: 0 7px 0 12px;
-  background: rgba(216, 226, 255, 0.46);
-  color: var(--on-surface);
+  background: var(--ds-hover);
+  color: var(--ds-ink);
   font-size: 10px;
   font-weight: 800;
 }
@@ -1598,13 +1466,13 @@ button.admin-user-card {
   place-items: center;
   border: 0;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.66);
-  color: var(--on-surface-variant);
+  background: var(--ds-surface);
+  color: var(--ds-muted);
 }
 
 .admin-filter-tags button:hover {
   background: #fff;
-  color: var(--primary);
+  color: var(--ds-action);
 }
 
 .admin-user-filter .admin-search-field {
@@ -1619,7 +1487,7 @@ button.admin-user-card {
 .admin-checkbox-column input {
   width: 16px;
   height: 16px;
-  accent-color: var(--primary);
+  accent-color: var(--ds-action);
 }
 
 .admin-selection-bar {
@@ -1627,10 +1495,10 @@ button.admin-user-card {
   align-items: center;
   gap: 10px;
   margin-bottom: 14px;
-  border: 1px solid rgba(0, 88, 188, 0.12);
+  border: 1px solid var(--ds-border);
   border-radius: 17px;
   padding: 9px 12px;
-  background: rgba(216, 226, 255, 0.38);
+  background: var(--ds-hover);
   font-size: 11px;
 }
 
@@ -1643,15 +1511,15 @@ button.admin-user-card {
   grid-template-columns: minmax(180px, 1fr) minmax(240px, 1.2fr) auto;
   align-items: end;
   gap: 12px;
-  border: 1px dashed rgba(0, 88, 188, 0.24);
+  border: 1px dashed var(--ds-border);
   border-radius: 20px;
   padding: 16px;
-  background: rgba(216, 226, 255, 0.22);
+  background: var(--ds-hover);
 }
 
 .admin-inline-bind p {
   margin: 5px 0 0;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 10px;
 }
 
@@ -1660,10 +1528,10 @@ button.admin-user-card {
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-  border: 1px solid rgba(0, 88, 188, 0.12);
+  border: 1px solid var(--ds-border);
   border-radius: 20px;
   padding: 15px;
-  background: rgba(216, 226, 255, 0.28);
+  background: var(--ds-hover);
 }
 
 .admin-binding-summary > div {
@@ -1675,13 +1543,13 @@ button.admin-user-card {
 
 .admin-binding-summary strong {
   display: block;
-  color: var(--on-surface);
+  color: var(--ds-ink);
   font-size: 13px;
 }
 
 .admin-binding-summary p {
   margin: 4px 0 0;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 10px;
   line-height: 1.5;
 }
@@ -1700,15 +1568,15 @@ button.admin-user-card {
   border: 0;
   border-radius: 13px;
   background: transparent;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 11px;
   font-weight: 800;
 }
 
 .admin-segmented button.is-active {
-  background: rgba(255, 255, 255, 0.9);
-  color: var(--primary);
-  box-shadow: 0 5px 14px rgba(24, 28, 35, 0.06);
+  background: var(--ds-surface);
+  color: var(--ds-action);
+  box-shadow: none;
 }
 
 .admin-settings-layout {
@@ -1730,13 +1598,13 @@ button.admin-user-card {
   width: 42px;
   height: 42px;
   flex: 0 0 auto;
-  background: rgba(0, 88, 188, 0.1);
-  color: var(--primary);
+  background: var(--ds-hover);
+  color: var(--ds-action);
 }
 
 .admin-settings-heading p {
   margin: 5px 0 0;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 11px;
   line-height: 1.45;
 }
@@ -1752,16 +1620,15 @@ button.admin-user-card {
   border: 1px solid var(--glass-border-2);
   border-radius: 22px;
   padding: 13px 15px;
-  background: rgba(255, 255, 255, 0.84);
-  box-shadow: var(--shadow-level-2);
-  backdrop-filter: blur(30px) saturate(180%);
+  background: var(--ds-surface);
+  box-shadow: none;
 }
 
 .admin-settings-savebar > div {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: var(--primary);
+  color: var(--ds-action);
 }
 
 .admin-settings-savebar strong,
@@ -1788,8 +1655,8 @@ button.admin-user-card {
   border: 1px solid var(--glass-border-1);
   border-radius: 20px;
   padding: 15px 17px;
-  background: rgba(255, 255, 255, 0.54);
-  box-shadow: var(--shadow-level-1);
+  background: var(--ds-surface);
+  box-shadow: none;
 }
 
 .admin-model-status-card > span {
@@ -1813,7 +1680,7 @@ button.admin-user-card {
 
 .admin-model-status-card > span.is-muted {
   background: rgba(65, 71, 85, 0.08);
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
 }
 
 .admin-model-status-card div {
@@ -1826,7 +1693,7 @@ button.admin-user-card {
 }
 
 .admin-model-status-card small {
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 10px;
   font-weight: 800;
 }
@@ -1834,7 +1701,7 @@ button.admin-user-card {
 .admin-model-status-card strong {
   margin-top: 4px;
   overflow: hidden;
-  color: var(--on-surface);
+  color: var(--ds-ink);
   font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1891,8 +1758,8 @@ button.admin-user-card {
   border: 1px solid rgba(193, 198, 215, 0.38);
   border-radius: 999px;
   padding: 0 12px 0 8px;
-  background: rgba(255, 255, 255, 0.62);
-  color: var(--on-surface-variant);
+  background: var(--ds-surface);
+  color: var(--ds-muted);
   font-size: 10px;
   font-weight: 800;
 }
@@ -1921,8 +1788,8 @@ button.admin-user-card {
   gap: 6px;
   border-radius: 999px;
   padding: 7px 10px;
-  background: rgba(0, 88, 188, 0.08);
-  color: var(--primary);
+  background: var(--ds-hover);
+  color: var(--ds-action);
   font-size: 10px;
   font-weight: 800;
 }
@@ -1942,8 +1809,8 @@ button.admin-user-card {
   border: 1px solid rgba(193, 198, 215, 0.28);
   border-radius: 20px;
   padding: 14px;
-  background: rgba(255, 255, 255, 0.42);
-  color: var(--primary);
+  background: var(--ds-surface);
+  color: var(--ds-action);
 }
 
 .admin-model-card:last-of-type {
@@ -1975,13 +1842,13 @@ button.admin-user-card {
 }
 
 .admin-model-card-copy strong {
-  color: var(--on-surface);
+  color: var(--ds-ink);
   font-size: 12px;
 }
 
 .admin-model-card-copy small {
   margin-top: 3px;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 9px;
   line-height: 1.4;
 }
@@ -1996,15 +1863,15 @@ button.admin-user-card {
   border-radius: 13px;
   outline: 0;
   padding: 0 12px;
-  background: rgba(255, 255, 255, 0.76);
-  color: var(--on-surface);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
 }
 
 .admin-model-card input:focus {
-  border-color: rgba(0, 88, 188, 0.28);
-  box-shadow: var(--focus-ring);
+  border-color: var(--ds-border);
+  box-shadow: none;
 }
 
 .admin-model-test-button {
@@ -2043,13 +1910,13 @@ button.admin-user-card {
 }
 
 .admin-settings-savebar strong {
-  color: var(--on-surface);
+  color: var(--ds-ink);
   font-size: 12px;
 }
 
 .admin-settings-savebar small {
   margin-top: 3px;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
   font-size: 9px;
 }
 
@@ -2113,40 +1980,9 @@ button.admin-user-card {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .admin-sidebar {
-    position: fixed;
-    inset: 0 auto 0 0;
-    width: min(300px, 88vw);
-    transform: translateX(-105%);
-    transition: transform var(--motion-medium) var(--ease-out);
-  }
+  .admin-sidebar { display: none; }
 
-  .admin-sidebar.is-open {
-    transform: translateX(0);
-  }
-
-  .admin-sidebar-close.admin-icon-button,
-  .admin-mobile-menu.admin-icon-button {
-    display: grid;
-  }
-
-  .admin-sidebar-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 45;
-    display: block;
-    border: 0;
-    background: rgba(24, 28, 35, 0.34);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--motion-fast) ease;
-    backdrop-filter: blur(4px);
-  }
-
-  .admin-sidebar-backdrop.is-visible {
-    opacity: 1;
-    pointer-events: auto;
-  }
+  .admin-topbar .admin-mobile-menu { display: inline-flex; }
 
   .admin-topbar {
     grid-template-columns: minmax(180px, auto) minmax(220px, 1fr) auto;
@@ -2281,7 +2117,7 @@ button.admin-user-card {
     flex-direction: column;
   }
 
-  .admin-binding-summary .admin-primary-button {
+  .admin-binding-summary .ds-button--primary {
     width: 100%;
   }
 
@@ -2310,7 +2146,7 @@ button.admin-user-card {
     overflow: hidden;
     border: 1px solid rgba(193, 198, 215, 0.3);
     border-radius: 18px;
-    background: rgba(255, 255, 255, 0.48);
+    background: var(--ds-surface);
   }
 
   .admin-responsive-table .admin-table td {
@@ -2326,7 +2162,7 @@ button.admin-user-card {
 
   .admin-responsive-table .admin-table td::before {
     content: attr(data-label);
-    color: var(--on-surface-variant);
+    color: var(--ds-muted);
     font-size: 9px;
     font-weight: 800;
     letter-spacing: 0.03em;
@@ -2360,7 +2196,7 @@ button.admin-user-card {
     flex-direction: column;
   }
 
-  .admin-settings-savebar .admin-primary-button {
+  .admin-settings-savebar .ds-button--primary {
     width: 100%;
   }
 
@@ -2370,17 +2206,9 @@ button.admin-user-card {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .admin-model-save-actions .admin-secondary-button,
-  .admin-model-save-actions .admin-primary-button {
+  .admin-model-save-actions .ds-button--secondary,
+  .admin-model-save-actions .ds-button--primary {
     width: 100%;
-  }
-
-  .centered-dialog.admin-create-dialog,
-  .centered-dialog.admin-result-dialog,
-  .centered-dialog.admin-detail-dialog {
-    width: calc(100vw - 20px);
-    max-height: calc(100dvh - 20px);
-    border-radius: 24px;
   }
 }
 
@@ -2458,21 +2286,10 @@ button.admin-user-card {
     grid-template-columns: auto minmax(0, 1fr);
   }
 
-  .admin-license-hero > .admin-secondary-button,
+  .admin-license-hero > .ds-button--secondary,
   .admin-user-detail-hero > .admin-status {
     grid-column: 1 / -1;
     justify-self: start;
-  }
-
-  .admin-create-dialog .centered-dialog-footer,
-  .admin-result-dialog .centered-dialog-footer {
-    display: grid;
-    grid-template-columns: 1fr;
-  }
-
-  .admin-create-dialog .centered-dialog-footer > *,
-  .admin-result-dialog .centered-dialog-footer > * {
-    width: 100%;
   }
 }
 
@@ -2500,14 +2317,14 @@ button.admin-user-card {
 
 .admin-progress-fill {
   height: 100%;
-  background: var(--primary, #4f46e5);
+  background: var(--ds-action);
   border-radius: 4px;
   transition: width 0.3s ease;
 }
 
 .admin-progress-text {
   text-align: center;
-  color: var(--on-surface-variant, #666);
+  color: var(--ds-muted);
   font-size: 14px;
 }
 
@@ -2556,7 +2373,7 @@ button.admin-user-card {
   font-size: 14px;
   font-weight: 600;
   margin: 0 0 12px;
-  color: var(--on-surface, #1a1a1a);
+  color: var(--ds-ink);
 }
 
 .admin-batch-failed-list ul {
@@ -2573,14 +2390,14 @@ button.admin-user-card {
   justify-content: space-between;
   align-items: center;
   padding: 8px 12px;
-  background: var(--surface, #fff);
+  background: var(--ds-canvas);
   border-radius: 8px;
   font-size: 13px;
 }
 
 .admin-batch-failed-list li span {
   font-weight: 500;
-  color: var(--on-surface, #1a1a1a);
+  color: var(--ds-ink);
 }
 
 .admin-batch-failed-list li small {
@@ -2616,24 +2433,24 @@ button.admin-user-card {
   font-size: 20px;
   font-weight: 700;
   margin: 0 0 12px;
-  color: var(--on-surface, #1a1a1a);
+  color: var(--ds-ink);
 }
 
 .admin-error-message {
   font-size: 14px;
-  color: var(--on-surface-variant, #6b7280);
+  color: var(--ds-muted);
   margin: 0 0 24px;
   line-height: 1.6;
 }
 
 .admin-error-request-id {
   font-size: 12px;
-  color: var(--on-surface-variant, #9ca3af);
+  color: var(--ds-muted);
   margin: 0 0 24px;
 }
 
 .admin-error-request-id code {
-  background: var(--surface-variant, #f3f4f6);
+  background: var(--ds-selected);
   padding: 2px 6px;
   border-radius: 4px;
   font-family: monospace;
@@ -2649,7 +2466,7 @@ button.admin-user-card {
 .admin-error-debug {
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid var(--outline-variant, #e5e7eb);
+  border-top: 1px solid var(--ds-border);
 }
 
 .admin-error-toggle {
@@ -2659,19 +2476,19 @@ button.admin-user-card {
   padding: 4px 8px;
   border: none;
   background: none;
-  color: var(--on-surface-variant, #6b7280);
+  color: var(--ds-muted);
   font-size: 12px;
   cursor: pointer;
 }
 
 .admin-error-toggle:hover {
-  color: var(--on-surface, #1a1a1a);
+  color: var(--ds-ink);
 }
 
 .admin-error-stack {
   margin-top: 12px;
   padding: 12px;
-  background: var(--surface-variant, #f3f4f6);
+  background: var(--ds-selected);
   border-radius: 8px;
   font-size: 11px;
   font-family: monospace;

@@ -1,5 +1,6 @@
 'use client'
 
+import { Button, Input, Select } from '@/components/ui/controls'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import useSWR from 'swr'
@@ -194,16 +195,16 @@ export function AdminLicensesClient() {
       })
       return null
     }
-    
+
     // 否则通过 API 获取完整码
     try {
       const response = await fetch(`/api/admin/licenses/${id}/reveal`, { method: 'POST' })
       const data = await response.json().catch(() => ({}))
-      
+
       if (!response.ok || !data.success) {
         throw new Error(data.message || '获取完整激活码失败')
       }
-      
+
       // 将完整码存储到临时状态
       setRevealedCodes(prev => ({ ...prev, [id]: data.code_value }))
       setRevealed((current) => {
@@ -211,7 +212,7 @@ export function AdminLicensesClient() {
         next.add(id)
         return next
       })
-      
+
       // 5 分钟后自动隐藏
       setTimeout(() => {
         setRevealedCodes(prev => {
@@ -227,10 +228,10 @@ export function AdminLicensesClient() {
       }, 5 * 60 * 1000)
       return data.code_value as string
     } catch (caught) {
-      pushToast({ 
-        kind: 'error', 
-        title: '获取完整激活码失败', 
-        message: caught instanceof Error ? caught.message : '请稍后重试' 
+      pushToast({
+        kind: 'error',
+        title: '获取完整激活码失败',
+        message: caught instanceof Error ? caught.message : '请稍后重试'
       })
       return null
     }
@@ -249,9 +250,9 @@ export function AdminLicensesClient() {
         description="查看和管理已有授权记录。激活码开通及生成功能已停用，现有有效权益继续保留。"
         actions={(
           <>
-            <button className="admin-secondary-button" type="button" onClick={() => void exportAll()} disabled={!licenses.length}>
+            <Button variant="secondary" type="button" onClick={() => void exportAll()} disabled={!licenses.length}>
               <Download size={16} />导出全部筛选结果（已脱敏）
-            </button>
+            </Button>
             <span className="admin-meta">仅管理历史权益</span>
           </>
         )}
@@ -261,11 +262,11 @@ export function AdminLicensesClient() {
         <div className="admin-filter-bar">
           <label className="admin-search-field">
             <Search size={17} aria-hidden="true" />
-            <input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder="搜索完整激活码、前缀、套餐或备注" />
+            <Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder="搜索完整激活码、前缀、套餐或备注" />
           </label>
           <label className="admin-select-field">
             <span>状态</span>
-            <select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1) }}>
+            <Select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1) }}>
               <option value="all">全部状态</option>
               <option value="unused">未使用</option>
               <option value="partial">部分使用</option>
@@ -273,17 +274,17 @@ export function AdminLicensesClient() {
               <option value="expired">已过期</option>
               <option value="disabled">已禁用</option>
               <option value="revoked">已撤销</option>
-            </select>
+            </Select>
           </label>
           <label className="admin-select-field">
             <span>套餐</span>
-            <select value={plan} onChange={(event) => { setPlan(event.target.value); setPage(1) }}>
+            <Select value={plan} onChange={(event) => { setPlan(event.target.value); setPage(1) }}>
               <option value="all">全部套餐</option>
               <option value="standard">Standard</option>
               <option value="pro">Pro</option>
               <option value="premium">Premium</option>
               <option value="admin">Admin</option>
-            </select>
+            </Select>
           </label>
           <button className="admin-icon-button" type="button" onClick={() => void mutate()} disabled={isValidating} aria-label="刷新">
             <RefreshCw className={isValidating ? 'admin-spin' : ''} size={17} />
@@ -369,20 +370,20 @@ export function AdminLicensesClient() {
 
         {(data?.total ?? 0) > Math.min(Math.max(adminSettings.pageSize, 10), 200) ? (
           <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, marginTop: 16 }}>
-            <button className="admin-secondary-button" type="button" disabled={page <= 1 || isValidating} onClick={() => setPage((current) => Math.max(1, current - 1))}>
+            <Button variant="secondary" type="button" disabled={page <= 1 || isValidating} onClick={() => setPage((current) => Math.max(1, current - 1))}>
               上一页
-            </button>
+            </Button>
             <span style={{ fontSize: 13 }}>
               第 {page} / {Math.max(1, Math.ceil((data?.total ?? 0) / Math.min(Math.max(adminSettings.pageSize, 10), 200)))} 页，共 {data?.total ?? 0} 条
             </span>
-            <button
-              className="admin-secondary-button"
+            <Button
+              variant="secondary"
               type="button"
               disabled={isValidating || page >= Math.ceil((data?.total ?? 0) / Math.min(Math.max(adminSettings.pageSize, 10), 200))}
               onClick={() => setPage((current) => current + 1)}
             >
               下一页
-            </button>
+            </Button>
           </div>
         ) : null}
       </section>
@@ -403,13 +404,13 @@ export function AdminLicensesClient() {
                 <div><span className="admin-plan-pill">{selected.plan}</span><AdminBadge value={selected.status} /></div>
               </div>
               {selected.id ? (
-                <button 
-                  className="admin-secondary-button" 
-                  type="button" 
+                <Button
+                  variant="secondary"
+                  type="button"
                   onClick={() => void copyLicenseCode(selected.id)}
                 >
                   <Copy size={15} />复制
-                </button>
+                </Button>
               ) : null}
             </section>
             <dl className="admin-definition-grid">
@@ -426,18 +427,18 @@ export function AdminLicensesClient() {
                 <span className="admin-list-icon"><UsersRound size={18} /></span>
                 <div><strong>当前已绑定 {selected.activation_count} 个邮箱</strong><p>邮箱、账号到期时间和权限状态在独立页面中管理。</p></div>
               </div>
-              <a className="admin-primary-button" href={`/admin/bindings?licenseId=${selected.id}`}>查看全部绑定邮箱</a>
+              <a className="ds-button ds-button--primary" href={`/admin/bindings?licenseId=${selected.id}`}>查看全部绑定邮箱</a>
             </section>
             <div className="admin-danger-zone">
               <div><strong>危险操作</strong><p>撤销后会保留激活码、绑定历史和审计记录，但不能重新启用。</p></div>
               {selected.status !== 'revoked' ? (
-                <button className="admin-secondary-button danger" type="button" onClick={() => setConfirm({
+                <Button variant="secondary" className="danger" type="button" onClick={() => setConfirm({
                   title: '不可逆地撤销这个激活码？',
                   message: '该激活码和相关邮箱权限都会立即失效。',
                   label: '确认永久撤销',
                   verificationText: selected.code_prefix,
                   action: () => updateLicense(selected.id, { status: 'revoked' }, '激活码已撤销')
-                })}><ShieldX size={15} />撤销激活码</button>
+                })}><ShieldX size={15} />撤销激活码</Button>
               ) : <span className="admin-status bad">已永久撤销</span>}
             </div>
           </div>

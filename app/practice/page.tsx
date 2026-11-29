@@ -1,5 +1,6 @@
+import { Panel } from '@/components/ui/controls'
 import { WritingModeSelector } from '@/components/practice/WritingModeSelector'
-import { GlassPanel, MaterialIcon } from '@/components/app-ui'
+import { Icon } from '@/components/app-ui'
 
 type PracticeFocus = 'grammar' | 'lexical' | 'cohesion' | 'task'
 
@@ -46,16 +47,16 @@ export default async function PracticePage({
     <main className="mode-page" data-main-content tabIndex={-1}>
       <section className="mode-main">
         {focus ? (
-          <GlassPanel level={2} className="practice-focus-banner">
+          <Panel className="practice-focus-banner">
             <span className="mode-icon">
-              <MaterialIcon name={focusLabels[focus].icon} size={24} />
+              <Icon name={focusLabels[focus].icon} size={24} />
             </span>
             <div>
               <span className="ui-label">推荐练习重点</span>
               <h2 className="ui-title-md">{focusLabels[focus].title}</h2>
               <p className="ui-body-md">{focusLabels[focus].description}</p>
             </div>
-          </GlassPanel>
+          </Panel>
         ) : null}
 
         <WritingModeSelector

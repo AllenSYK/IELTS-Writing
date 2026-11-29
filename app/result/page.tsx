@@ -11,9 +11,9 @@ import { scoreCardFromRecord } from '@/lib/share-cards'
 import { ScoreSummary } from '@/components/evaluation/ScoreSummary'
 import { ConfirmDialog, useToast } from '@/components/interaction-system'
 import { PageSkeleton } from '@/components/loading/PageSkeleton'
-import { GlassPanel, MaterialIcon } from '@/components/app-ui'
+import { Icon } from '@/components/app-ui'
 import { ReportErrorCollection } from '@/components/evaluation/ReportErrorCollection'
-import { Button, Select } from '@/components/ui/controls'
+import { Panel, Button, Select } from '@/components/ui/controls'
 import styles from '@/components/evaluation/report.module.css'
 import { TabList } from '@/components/ui/TabList'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
@@ -107,7 +107,7 @@ function AnnotationFilterBar({
           aria-pressed={value === filter.value}
           onClick={() => onChange(filter.value)}
         >
-          <MaterialIcon name={filter.icon} size={16} />
+          <Icon name={filter.icon} size={16} />
           <span>{filter.label}</span>
           <strong>{counts[filter.value]}</strong>
         </button>
@@ -120,13 +120,13 @@ function EmptyResult() {
   return (
     <main className="ui-page" tabIndex={-1}>
       <section className="result-main">
-        <GlassPanel level={2} className="empty-state">
+        <Panel className="empty-state">
           <h2 className="ui-title-headline">暂无真实批改结果</h2>
           <p className="ui-body-md">提交作文并完成批改后，这里会展示总分、四项评分、逐句问题和改写建议。</p>
-          <a className="ui-primary-button" href="/practice" style={{ marginTop: 24 }}>
+          <a className="ds-button ds-button--primary" href="/practice" style={{ marginTop: 24 }}>
             开始写作
           </a>
-        </GlassPanel>
+        </Panel>
       </section>
     </main>
   )
@@ -427,31 +427,31 @@ export default function ResultPage() {
         </header>
 
         <div className="result-actions-row">
-          <Link className="ui-secondary-button" href="/history">返回历史</Link>
-          <Link className="ui-secondary-button" href={`/result/print/${record.id}`} prefetch={false}>导出 PDF</Link>
+          <Link className="ds-button ds-button--secondary" href="/history">返回历史</Link>
+          <Link className="ds-button ds-button--secondary" href={`/result/print/${record.id}`} prefetch={false}>导出 PDF</Link>
           {isMock && !record.evaluation.overallBand && record.requestId?.startsWith('draft-') && (
-            <Link className="ui-secondary-button" href={`/write/mock?draft=${encodeURIComponent(record.requestId)}&record=${record.id}&recover=1`}>恢复模考草稿</Link>
+            <Link className="ds-button ds-button--secondary" href={`/write/mock?draft=${encodeURIComponent(record.requestId)}&record=${record.id}&recover=1`}>恢复模考草稿</Link>
           )}
           {report && (record.taskType !== 'mock' || isMock) && <Button variant="secondary" onClick={() => setRegradeOpen(true)} disabled={Boolean(generatingDerivative)}>
             {effectiveEvaluation ? '重新批改' : '批改此任务'}
           </Button>}
           {Boolean((record as Record<string, unknown>).studyPlanTaskId) && (
-            <a className="ui-primary-button" href="/study-plan">
-              <MaterialIcon name="school" size={18} />
+            <a className="ds-button ds-button--primary" href="/study-plan">
+              <Icon name="school" size={18} />
               返回学习计划
             </a>
           )}
-          <a className="ui-secondary-button" href={`/write/${record.taskType}?record=${record.id}`} title="在新草稿中载入原题和原文">
-            <MaterialIcon name="edit_note" size={18} />
+          <a className="ds-button ds-button--secondary" href={`/write/${record.taskType}?record=${record.id}`} title="在新草稿中载入原题和原文">
+            <Icon name="edit_note" size={18} />
             根据反馈重写
           </a>
-          <a className="ui-secondary-button" href={`/write/${record.taskType}`}>
-            <MaterialIcon name="replay" size={18} />
+          <a className="ds-button ds-button--secondary" href={`/write/${record.taskType}`}>
+            <Icon name="replay" size={18} />
             重新练习
           </a>
           {userId && <ReportErrorCollection key={record.id} recordId={record.id} userId={userId} />}
-          <button
-            className="ui-secondary-button"
+          <Button
+            variant="secondary"
             type="button"
             onClick={() => {
               const isRevisedAnnotation = tab === 'revised' && revisedSubTab === 'annotation'
@@ -468,9 +468,9 @@ export default function ResultPage() {
               return false
             })()}
           >
-            <MaterialIcon name="content_copy" size={18} />
+            <Icon name="content_copy" size={18} />
             {tab === 'model' ? '复制高分范文' : tab === 'revised' ? (revisedSubTab === 'ai' ? '复制AI改写' : '复制修改版') : tab === 'corrected' ? (acceptedChanges.length > 0 ? '复制修改版' : '复制批注版') : '复制原文'}
-          </button>
+          </Button>
         </div>
 
         <EvaluationLayout
@@ -484,7 +484,7 @@ export default function ResultPage() {
             />
           }
           essayPanel={
-            <GlassPanel level={2} className="result-canvas">
+            <Panel className="result-canvas">
               {hasChartData ? (
                 <div className="exam-graph-frame">
                   {effectiveChartSpec || effectiveProcessSpec || effectiveMapSpec ? (
@@ -516,7 +516,7 @@ export default function ResultPage() {
                 ]} />
 
               <article className={`essay-prose result-document-content ${tab === 'corrected' ? 'annotation-prose' : ''}`}
-                id={`${reportTabsId}-panel`} aria-labelledby={`${reportTabsId}-tab-${tab}`} role="tabpanel" tabIndex={0}>
+                id={`${reportTabsId}-panel`} aria-labelledby={`${reportTabsId}-tab-${tab}`} role="tabpanel">
                 {isMock && !mockActiveComponent ? (
                   <p role="status">这条历史模考记录没有可供显示的独立任务数据。</p>
                 ) : isMock && !effectiveEvaluation && tab !== 'original' ? (
@@ -524,7 +524,7 @@ export default function ResultPage() {
                 ) : tab === 'original' ? (
                   <div className="original-essay-view">
                     <div className="original-essay-hint">
-                      <MaterialIcon name="info" size={16} />
+                      <Icon name="info" size={16} />
                       <span>切换到「批改标注」Tab 可查看带高亮标注的原文</span>
                     </div>
                     <pre className="original-essay-text">{originalEssay}</pre>
@@ -540,13 +540,13 @@ export default function ResultPage() {
                     </div>
                     {effectiveEvaluation?.annotationWarnings?.length ? (
                       <div className="annotation-generating-status" role="alert">
-                        <MaterialIcon name="warning" size={18} />
+                        <Icon name="warning" size={18} />
                         <strong>部分批注生成失败。分数和现有反馈仍可查看，也可以点击「根据反馈重写」后重新提交批改。</strong>
                       </div>
                     ) : null}
                     {allAnnotations.length > 0 && visibleAnnotations.length === 0 ? (
                       <div className="annotation-inline-empty">
-                        <MaterialIcon name="filter_alt_off" size={18} />
+                        <Icon name="filter_alt_off" size={18} />
                         当前筛选下没有可见标注。
                       </div>
                     ) : null}
@@ -569,7 +569,7 @@ export default function ResultPage() {
                       <section className="unresolved-annotations" aria-label="未定位建议">
                         <div className="unresolved-header">
                           <h3 className="ui-title-md">
-                            <MaterialIcon name="lightbulb" size={18} />
+                            <Icon name="lightbulb" size={18} />
                             其他建议（{unresolvedAnnotations.length} 条）
                           </h3>
                           <span className="unresolved-hint">以下建议无法在原文中精确定位，仅供参考</span>
@@ -632,10 +632,10 @@ export default function ResultPage() {
                         <div className="derivative-empty-state">
                           <h2>AI 改写尚未生成</h2>
                           <p>按需生成可以让首次批改更快完成。</p>
-                          <button className="ui-primary-button" type="button" disabled={Boolean(generatingDerivative)} onClick={() => generateDerivative('revised')}>
-                            <MaterialIcon name="auto_fix_high" size={18} />
+                          <Button variant="primary" type="button" disabled={Boolean(generatingDerivative)} onClick={() => generateDerivative('revised')}>
+                            <Icon name="auto_fix_high" size={18} />
                             {generatingDerivative === 'revised' ? '正在生成' : '生成 AI 改写'}
-                          </button>
+                          </Button>
                         </div>
                       )
                     )}
@@ -656,7 +656,7 @@ export default function ResultPage() {
                   </>
                 )}
               </article>
-            </GlassPanel>
+            </Panel>
           }
         />
       </section>

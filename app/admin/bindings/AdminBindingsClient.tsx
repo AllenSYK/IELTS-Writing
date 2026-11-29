@@ -1,5 +1,6 @@
 'use client'
 
+import { Button, Input } from '@/components/ui/controls'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import useSWR from 'swr'
@@ -236,7 +237,7 @@ export function AdminBindingsClient() {
         <div className="admin-filter-bar admin-binding-filter">
           <label className="admin-search-field">
             <Search size={17} aria-hidden="true" />
-            <input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder="搜索邮箱、激活码、激活码前缀或用户 ID" />
+            <Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder="搜索邮箱、激活码、激活码前缀或用户 ID" />
           </label>
           <div className="admin-filter-tabs" role="tablist" aria-label="邮箱绑定筛选">
             {statusFilters.map(([value, label]) => (
@@ -246,9 +247,9 @@ export function AdminBindingsClient() {
           <button className="admin-icon-button" type="button" onClick={() => void mutate()} disabled={isValidating} aria-label="刷新">
             <RefreshCw className={isValidating ? 'admin-spin' : ''} size={17} />
           </button>
-          <button className="admin-secondary-button" type="button" onClick={() => void exportFilteredBindings()} disabled={!bindings.length}>
+          <Button variant="secondary" type="button" onClick={() => void exportFilteredBindings()} disabled={!bindings.length}>
             导出筛选结果
-          </button>
+          </Button>
           <span style={{ alignSelf: 'center', fontSize: 13, color: 'var(--admin-muted, #6b7280)' }}>
             共 {data?.total ?? bindings.length} 条
           </span>
@@ -335,13 +336,13 @@ export function AdminBindingsClient() {
 
         {(data?.total ?? 0) > pageSize ? (
           <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, marginTop: 16 }}>
-            <button className="admin-secondary-button" type="button" disabled={page <= 1 || isValidating} onClick={() => setPage((current) => Math.max(1, current - 1))}>
+            <Button variant="secondary" type="button" disabled={page <= 1 || isValidating} onClick={() => setPage((current) => Math.max(1, current - 1))}>
               上一页
-            </button>
+            </Button>
             <span style={{ fontSize: 13 }}>第 {page} / {totalPages} 页，共 {data?.total ?? 0} 条</span>
-            <button className="admin-secondary-button" type="button" disabled={isValidating || page >= totalPages} onClick={() => setPage((current) => current + 1)}>
+            <Button variant="secondary" type="button" disabled={isValidating || page >= totalPages} onClick={() => setPage((current) => current + 1)}>
               下一页
-            </button>
+            </Button>
           </div>
         ) : null}
       </section>
@@ -371,32 +372,32 @@ export function AdminBindingsClient() {
               <div><dt>撤销或解绑原因</dt><dd>{selected.binding_status === 'unbound' ? '管理员已解绑邮箱' : selected.revoked_reason || '—'}</dd></div>
             </dl>
             <div className="admin-dialog-action-grid">
-              <a className="admin-secondary-button" href={`/admin/users?userId=${selected.user_id}`}><UserRound size={15} />查看用户</a>
-              <a className="admin-secondary-button" href={`/admin/licenses?licenseId=${selected.license_codes?.id || selected.license_id}`}><KeyRound size={15} />查看激活码</a>
+              <a className="ds-button ds-button--secondary" href={`/admin/users?userId=${selected.user_id}`}><UserRound size={15} />查看用户</a>
+              <a className="ds-button ds-button--secondary" href={`/admin/licenses?licenseId=${selected.license_codes?.id || selected.license_id}`}><KeyRound size={15} />查看激活码</a>
               {['active', 'expiring', 'expired'].includes(selected.binding_status) ? (
-                <button className="admin-secondary-button" type="button" disabled={submitting} onClick={() => void patchBinding(selected.id, 'extend', 30)}><CalendarPlus size={15} />延长有效期 30 天</button>
+                <Button variant="secondary" type="button" disabled={submitting} onClick={() => void patchBinding(selected.id, 'extend', 30)}><CalendarPlus size={15} />延长有效期 30 天</Button>
               ) : null}
               {['active', 'expiring'].includes(selected.binding_status) ? (
-                <button className="admin-secondary-button danger" type="button" disabled={submitting} onClick={() => setConfirm({
+                <Button variant="secondary" className="danger" type="button" disabled={submitting} onClick={() => setConfirm({
                   title: '撤销该邮箱的使用权限？',
                   message: `${selected.email} 将立即失去当前激活权限。`,
                   label: '确认撤销',
                   action: () => patchBinding(selected.id, 'revoke')
-                })}><ShieldX size={15} />撤销权限</button>
+                })}><ShieldX size={15} />撤销权限</Button>
               ) : null}
               {selected.binding_status !== 'unbound' && selected.revoked_reason !== 'ACCOUNT_DELETED' ? (
-                <button className="admin-secondary-button danger" type="button" disabled={submitting} onClick={() => setConfirm({
+                <Button variant="secondary" className="danger" type="button" disabled={submitting} onClick={() => setConfirm({
                   title: '解绑这个邮箱？',
                   message: '绑定历史会保留，同时释放激活码的一次使用名额。',
                   label: '确认解绑',
                   action: () => unbind(selected.id)
-                })}><Unlink size={15} />解绑邮箱</button>
+                })}><Unlink size={15} />解绑邮箱</Button>
               ) : null}
               {['unbound', 'revoked', 'expired'].includes(selected.binding_status)
                 && selected.license_codes
                 && !['ACCOUNT_DISABLED', 'ACCOUNT_DELETED'].includes(selected.revoked_reason || '')
                 && !['disabled', 'revoked', 'expired'].includes(selected.license_codes.status) ? (
-                <button className="admin-primary-button" type="button" disabled={submitting} onClick={() => void patchBinding(selected.id, 'rebind')}><RotateCcw size={15} />重新绑定</button>
+                <Button variant="primary" type="button" disabled={submitting} onClick={() => void patchBinding(selected.id, 'rebind')}><RotateCcw size={15} />重新绑定</Button>
               ) : null}
             </div>
           </div>

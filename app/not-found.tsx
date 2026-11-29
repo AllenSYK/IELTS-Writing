@@ -9,8 +9,8 @@ export default function NotFound() {
           请检查链接是否正确，或返回首页继续操作。
         </p>
         <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
-          <a className="ui-primary-button" href="/dashboard">返回首页</a>
-          <a className="ui-secondary-button" href="/practice">开始写作</a>
+          <a className="ds-button ds-button--primary" href="/dashboard">返回首页</a>
+          <a className="ds-button ds-button--secondary" href="/practice">开始写作</a>
         </div>
       </section>
     </main>

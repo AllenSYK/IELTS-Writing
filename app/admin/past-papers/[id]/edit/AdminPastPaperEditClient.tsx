@@ -1,5 +1,6 @@
 'use client'
 
+import { Button, Input, Select, Textarea } from '@/components/ui/controls'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { AdminTableSkeleton, AdminError } from '@/components/admin/AdminUI'
@@ -208,8 +209,8 @@ export function AdminPastPaperEditClient({ questionId }: { questionId: string })
         description={`ID: ${question.id}`}
         actions={
           <div style={{ display: 'flex', gap: 8 }}>
-            <a className="admin-secondary-button" href="/admin/past-papers">返回列表</a>
-            <button className="admin-secondary-button" type="button" onClick={() => void fetchQuestion()}>刷新</button>
+            <a className="ds-button ds-button--secondary" href="/admin/past-papers">返回列表</a>
+            <Button variant="secondary" type="button" onClick={() => void fetchQuestion()}>刷新</Button>
           </div>
         }
       />
@@ -225,35 +226,35 @@ export function AdminPastPaperEditClient({ questionId }: { questionId: string })
       <section style={{ display: 'grid', gap: 20 }}>
         <FormSection title="基本信息">
           <Field label="题目标题">
-            <input value={question.title} onChange={(e) => update('title', e.target.value)} maxLength={500} />
+            <Input value={question.title} onChange={(e) => update('title', e.target.value)} maxLength={500} />
           </Field>
           <Field label="Task 类型">
-            <select value={question.taskType} onChange={(e) => update('taskType', e.target.value as PastPaperTaskType)}>
+            <Select value={question.taskType} onChange={(e) => update('taskType', e.target.value as PastPaperTaskType)}>
               {Object.entries(PastPaperTaskTypeLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
+            </Select>
           </Field>
           <Field label="题目正文">
-            <textarea value={question.questionText} onChange={(e) => update('questionText', e.target.value)} rows={8} maxLength={10000} />
+            <Textarea value={question.questionText} onChange={(e) => update('questionText', e.target.value)} rows={8} maxLength={10000} />
           </Field>
           <Field label="简短摘要">
-            <textarea value={question.summary} onChange={(e) => update('summary', e.target.value)} rows={3} maxLength={2000} />
+            <Textarea value={question.summary} onChange={(e) => update('summary', e.target.value)} rows={3} maxLength={2000} />
           </Field>
         </FormSection>
 
         <FormSection title="频率分类">
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <Field label="频率分类">
-              <select value={question.frequencyLevel} onChange={(e) => update('frequencyLevel', e.target.value as PastPaperFrequencyLevel)}>
+              <Select value={question.frequencyLevel} onChange={(e) => update('frequencyLevel', e.target.value as PastPaperFrequencyLevel)}>
                 {Object.entries(PastPaperFrequencyLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
+              </Select>
             </Field>
             <Field label="频率来源">
-              <select value={question.frequencySource} onChange={(e) => update('frequencySource', e.target.value)}>
+              <Select value={question.frequencySource} onChange={(e) => update('frequencySource', e.target.value)}>
                 <option value="admin">管理员设定</option>
                 <option value="ai_suggested">AI 建议</option>
                 <option value="imported">导入</option>
                 <option value="unknown">未分类</option>
-              </select>
+              </Select>
             </Field>
           </div>
           <p style={{ fontSize: 12, color: 'var(--on-surface-variant)', margin: 0 }}>
@@ -264,31 +265,31 @@ export function AdminPastPaperEditClient({ questionId }: { questionId: string })
         <FormSection title="来源信息">
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <Field label="来源类型">
-              <select value={question.sourceType} onChange={(e) => update('sourceType', e.target.value as PastPaperSourceType)}>
+              <Select value={question.sourceType} onChange={(e) => update('sourceType', e.target.value as PastPaperSourceType)}>
                 {Object.entries(PastPaperSourceTypeLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
+              </Select>
             </Field>
             <Field label="来源名称">
-              <input value={question.sourceName ?? ''} onChange={(e) => update('sourceName', e.target.value || null)} maxLength={200} placeholder="如 Cambridge IELTS 18" />
+              <Input value={question.sourceName ?? ''} onChange={(e) => update('sourceName', e.target.value || null)} maxLength={200} placeholder="如 Cambridge IELTS 18" />
             </Field>
             <Field label="来源年份">
-              <input type="number" value={question.sourceYear ?? ''} onChange={(e) => update('sourceYear', e.target.value ? Number(e.target.value) : null)} min={1990} max={2030} />
+              <Input type="number" value={question.sourceYear ?? ''} onChange={(e) => update('sourceYear', e.target.value ? Number(e.target.value) : null)} min={1990} max={2030} />
             </Field>
             <Field label="来源可信度">
-              <select value={question.sourceReliability} onChange={(e) => update('sourceReliability', e.target.value as SourceReliability)}>
+              <Select value={question.sourceReliability} onChange={(e) => update('sourceReliability', e.target.value as SourceReliability)}>
                 {Object.entries(ReliabilityLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
+              </Select>
             </Field>
           </div>
           <Field label="来源说明">
-            <textarea value={question.sourceNote ?? ''} onChange={(e) => update('sourceNote', e.target.value || null)} rows={2} maxLength={2000} />
+            <Textarea value={question.sourceNote ?? ''} onChange={(e) => update('sourceNote', e.target.value || null)} rows={2} maxLength={2000} />
           </Field>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <Field label="来源链接（仅管理员可见）">
-              <input value={question.sourceUrl ?? ''} onChange={(e) => update('sourceUrl', e.target.value || null)} maxLength={500} placeholder="https://" />
+              <Input value={question.sourceUrl ?? ''} onChange={(e) => update('sourceUrl', e.target.value || null)} maxLength={500} placeholder="https://" />
             </Field>
             <Field label="来源日期">
-              <input type="date" value={question.sourceDate ?? ''} onChange={(e) => update('sourceDate', e.target.value || null)} />
+              <Input type="date" value={question.sourceDate ?? ''} onChange={(e) => update('sourceDate', e.target.value || null)} />
             </Field>
           </div>
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
@@ -300,55 +301,55 @@ export function AdminPastPaperEditClient({ questionId }: { questionId: string })
         <FormSection title="考试信息">
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
             <Field label="考试日期">
-              <input type="date" value={question.examDate ?? ''} onChange={(e) => update('examDate', e.target.value || null)} />
+              <Input type="date" value={question.examDate ?? ''} onChange={(e) => update('examDate', e.target.value || null)} />
             </Field>
             <Field label="考试场次">
-              <select value={question.examSession} onChange={(e) => update('examSession', e.target.value as ExamSession)}>
+              <Select value={question.examSession} onChange={(e) => update('examSession', e.target.value as ExamSession)}>
                 {Object.entries(ExamSessionLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
+              </Select>
             </Field>
             <Field label="考试形式">
-              <select value={question.examMode} onChange={(e) => update('examMode', e.target.value as ExamMode)}>
+              <Select value={question.examMode} onChange={(e) => update('examMode', e.target.value as ExamMode)}>
                 {Object.entries(ExamModeLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
+              </Select>
             </Field>
             <Field label="具体时间">
-              <input value={question.examTimeLocal ?? ''} onChange={(e) => update('examTimeLocal', e.target.value || null)} maxLength={20} placeholder="如 09:00" />
+              <Input value={question.examTimeLocal ?? ''} onChange={(e) => update('examTimeLocal', e.target.value || null)} maxLength={20} placeholder="如 09:00" />
             </Field>
             <Field label="国家/地区">
-              <input value={question.examCountry ?? ''} onChange={(e) => update('examCountry', e.target.value || null)} maxLength={100} />
+              <Input value={question.examCountry ?? ''} onChange={(e) => update('examCountry', e.target.value || null)} maxLength={100} />
             </Field>
             <Field label="地区">
-              <input value={question.examRegion ?? ''} onChange={(e) => update('examRegion', e.target.value || null)} maxLength={100} />
+              <Input value={question.examRegion ?? ''} onChange={(e) => update('examRegion', e.target.value || null)} maxLength={100} />
             </Field>
             <Field label="城市">
-              <input value={question.examCity ?? ''} onChange={(e) => update('examCity', e.target.value || null)} maxLength={100} />
+              <Input value={question.examCity ?? ''} onChange={(e) => update('examCity', e.target.value || null)} maxLength={100} />
             </Field>
             <Field label="时区">
-              <input value={question.examTimezone ?? ''} onChange={(e) => update('examTimezone', e.target.value || null)} maxLength={50} placeholder="如 Asia/Shanghai" />
+              <Input value={question.examTimezone ?? ''} onChange={(e) => update('examTimezone', e.target.value || null)} maxLength={50} placeholder="如 Asia/Shanghai" />
             </Field>
           </div>
           <Field label="考点备注">
-            <input value={question.venueNote ?? ''} onChange={(e) => update('venueNote', e.target.value || null)} maxLength={500} />
+            <Input value={question.venueNote ?? ''} onChange={(e) => update('venueNote', e.target.value || null)} maxLength={500} />
           </Field>
         </FormSection>
 
         <FormSection title="题目完整度">
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <Field label="完整度">
-              <select value={question.completeness} onChange={(e) => update('completeness', e.target.value as QuestionCompleteness)}>
+              <Select value={question.completeness} onChange={(e) => update('completeness', e.target.value as QuestionCompleteness)}>
                 {Object.entries(CompletenessLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
+              </Select>
             </Field>
             <Field label="难度">
-              <select value={question.difficulty ?? ''} onChange={(e) => update('difficulty', (e.target.value || null) as PastPaperDifficulty | null)}>
+              <Select value={question.difficulty ?? ''} onChange={(e) => update('difficulty', (e.target.value || null) as PastPaperDifficulty | null)}>
                 <option value="">未设置</option>
                 {Object.entries(PastPaperDifficultyLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
+              </Select>
             </Field>
           </div>
           <Field label="缺失内容（每行一条）">
-            <textarea
+            <Textarea
               value={(question.missingFields ?? []).join('\n')}
               onChange={(e) => update('missingFields', e.target.value.split('\n').map(s => s.trim()).filter(Boolean))}
               rows={3}
@@ -356,7 +357,7 @@ export function AdminPastPaperEditClient({ questionId }: { questionId: string })
             />
           </Field>
           <Field label="不确定内容（每行一条）">
-            <textarea
+            <Textarea
               value={(question.uncertainties ?? []).join('\n')}
               onChange={(e) => update('uncertainties', e.target.value.split('\n').map(s => s.trim()).filter(Boolean))}
               rows={3}
@@ -393,20 +394,20 @@ export function AdminPastPaperEditClient({ questionId }: { questionId: string })
         {isTask2 && (
           <FormSection title="Task 2 专属字段">
             <Field label="题型">
-              <select value={question.task2QuestionType ?? ''} onChange={(e) => update('task2QuestionType', e.target.value || null)}>
+              <Select value={question.task2QuestionType ?? ''} onChange={(e) => update('task2QuestionType', e.target.value || null)}>
                 <option value="">未设置</option>
                 {Object.entries(Task2QuestionTypeLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
+              </Select>
             </Field>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <Field label="主主题">
-                <select value={question.primaryTopic ?? ''} onChange={(e) => update('primaryTopic', e.target.value || null)}>
+                <Select value={question.primaryTopic ?? ''} onChange={(e) => update('primaryTopic', e.target.value || null)}>
                   <option value="">未设置</option>
                   {Object.entries(PastPaperTopicLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
+                </Select>
               </Field>
               <Field label="关键词（逗号分隔）">
-                <input
+                <Input
                   value={question.keywords.join(', ')}
                   onChange={(e) => update('keywords', e.target.value.split(',').map(s => s.trim()).filter(Boolean))}
                   maxLength={500}
@@ -452,7 +453,7 @@ export function AdminPastPaperEditClient({ questionId }: { questionId: string })
             </div>
           </Field>
           <Field label="自定义标签（逗号分隔）">
-            <input
+            <Input
               value={question.tags.join(', ')}
               onChange={(e) => update('tags', e.target.value.split(',').map(s => s.trim()).filter(Boolean))}
               maxLength={500}
@@ -481,13 +482,13 @@ export function AdminPastPaperEditClient({ questionId }: { questionId: string })
             </label>
           </div>
           <Field label="排序权重">
-            <input type="number" value={question.sortWeight} onChange={(e) => update('sortWeight', Number(e.target.value))} min={-9999} max={9999} />
+            <Input type="number" value={question.sortWeight} onChange={(e) => update('sortWeight', Number(e.target.value))} min={-9999} max={9999} />
           </Field>
           <Field label="用户端说明">
-            <textarea value={question.userNote ?? ''} onChange={(e) => update('userNote', e.target.value || null)} rows={2} maxLength={2000} placeholder="向用户展示的额外说明" />
+            <Textarea value={question.userNote ?? ''} onChange={(e) => update('userNote', e.target.value || null)} rows={2} maxLength={2000} placeholder="向用户展示的额外说明" />
           </Field>
           <Field label="内部备注（仅管理员可见）">
-            <textarea value={question.internalNote ?? ''} onChange={(e) => update('internalNote', e.target.value || null)} rows={2} maxLength={5000} />
+            <Textarea value={question.internalNote ?? ''} onChange={(e) => update('internalNote', e.target.value || null)} rows={2} maxLength={5000} />
           </Field>
         </FormSection>
       </section>
@@ -500,17 +501,17 @@ export function AdminPastPaperEditClient({ questionId }: { questionId: string })
         background: 'var(--surface)', paddingTop: 16
       }}>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button
-            className="admin-primary-button"
+          <Button
+            variant="primary"
             type="button"
             disabled={saving || !dirty}
             onClick={() => void handleSave()}
           >
             {saving ? '正在保存…' : '保存修改'}
-          </button>
+          </Button>
           {question.status === 'published' && (
-            <button
-              className="admin-secondary-button"
+            <Button
+              variant="secondary"
               type="button"
               disabled={saving}
               onClick={() => {
@@ -518,11 +519,11 @@ export function AdminPastPaperEditClient({ questionId }: { questionId: string })
               }}
             >
               保存并下架
-            </button>
+            </Button>
           )}
           {question.status !== 'draft' && (
-            <button
-              className="admin-secondary-button"
+            <Button
+              variant="secondary"
               type="button"
               disabled={saving}
               onClick={() => {
@@ -530,10 +531,10 @@ export function AdminPastPaperEditClient({ questionId }: { questionId: string })
               }}
             >
               保存为草稿
-            </button>
+            </Button>
           )}
         </div>
-        <a className="admin-secondary-button" href="/admin/past-papers">取消</a>
+        <a className="ds-button ds-button--secondary" href="/admin/past-papers">取消</a>
       </div>
     </main>
   )

@@ -1,4 +1,4 @@
-import { GlassPanel } from '@/components/app-ui'
+import { Panel } from '@/components/ui/controls'
 import { LegalSections } from '@/components/legal/LegalSections'
 import { TermsSections, TermsEffectiveDate, TermsLastUpdatedDate } from '@/lib/legal-content'
 
@@ -16,9 +16,9 @@ export default function TermsPage() {
             </p>
           </div>
         </header>
-        <GlassPanel className="legal-card">
+        <Panel className="legal-card">
           <LegalSections sections={TermsSections} />
-        </GlassPanel>
+        </Panel>
       </section>
     </main>
   )

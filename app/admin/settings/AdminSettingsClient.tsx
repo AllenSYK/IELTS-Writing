@@ -1,5 +1,6 @@
 'use client'
 
+import { Button, Input, Select } from '@/components/ui/controls'
 import { FormEvent, useState } from 'react'
 import useSWR from 'swr'
 import useSWRMutation from 'swr/mutation'
@@ -90,7 +91,7 @@ export function AdminSettingsClient() {
     async (_: string, { arg }: { arg?: { expectedUpdatedAt?: string | null } }) => {
       // 前端验证
       const errors: Record<string, string> = {}
-      
+
       if (!settings.timezone || !isValidTimezone(settings.timezone)) {
         errors.timezone = '请选择有效的时区'
       }
@@ -103,7 +104,7 @@ export function AdminSettingsClient() {
       if (settings.expiringReminderDays < 1 || settings.expiringReminderDays > 365) {
         errors.expiringReminderDays = '提醒天数应在 1-365 之间'
       }
-      
+
       if (Object.keys(errors).length > 0) {
         setValidationErrors(errors)
         throw new Error('请检查输入项')
@@ -197,9 +198,9 @@ export function AdminSettingsClient() {
       />
 
       {error && !isLoading ? (
-        <AdminError 
-          message={error instanceof AdminApiError ? error.message : '无法加载设置。'} 
-          onRetry={() => mutate()} 
+        <AdminError
+          message={error instanceof AdminApiError ? error.message : '无法加载设置。'}
+          onRetry={() => mutate()}
         />
       ) : null}
 
@@ -213,16 +214,16 @@ export function AdminSettingsClient() {
             </div>
           </div>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            <button className="admin-primary-button" type="button" disabled={saving} onClick={() => void overwriteWithLocalEdits()}>
+            <Button variant="primary" type="button" disabled={saving} onClick={() => void overwriteWithLocalEdits()}>
               保留我的修改并覆盖
-            </button>
-            <button className="admin-secondary-button" type="button" disabled={saving} onClick={() => void reloadLatestSettings()}>
+            </Button>
+            <Button variant="secondary" type="button" disabled={saving} onClick={() => void reloadLatestSettings()}>
               放弃编辑并载入最新
-            </button>
+            </Button>
           </div>
         </section>
       ) : null}
-      
+
       {isLoading ? <AdminTableSkeleton columns={2} rows={6} /> : (
         <form className="admin-settings-layout" onSubmit={handleSave}>
           <section className="admin-panel">
@@ -230,7 +231,7 @@ export function AdminSettingsClient() {
               <span><KeyRound size={20} /></span>
               <div><h2>会员与历史权益</h2><p>新会员通过在线订阅、单次付款或免费试用开通。历史授权继续按原有效期保留；激活码生成和新绑定已停用。</p></div>
             </div>
-            <a className="admin-secondary-button" href="/admin/memberships">查看会员与试用记录</a>
+            <a className="ds-button ds-button--secondary" href="/admin/memberships">查看会员与试用记录</a>
           </section>
 
           <section className="admin-panel">
@@ -240,11 +241,11 @@ export function AdminSettingsClient() {
             </div>
             <label className="admin-field">
               <span>提前提醒天数</span>
-              <input 
-                type="number" 
-                min={1} 
-                max={365} 
-                value={settings.expiringReminderDays} 
+              <Input
+                type="number"
+                min={1}
+                max={365}
+                value={settings.expiringReminderDays}
                 onChange={(event) => updateSetting('expiringReminderDays', Number(event.target.value))}
                 aria-invalid={!!validationErrors.expiringReminderDays}
               />
@@ -262,37 +263,37 @@ export function AdminSettingsClient() {
             <div className="admin-form-grid">
               <label className="admin-field">
                 <span>每页数据量</span>
-                <select 
-                  value={settings.pageSize} 
+                <Select
+                  value={settings.pageSize}
                   onChange={(event) => updateSetting('pageSize', Number(event.target.value))}
                 >
                   <option value={25}>25 条</option>
                   <option value={50}>50 条</option>
                   <option value={100}>100 条</option>
                   <option value={200}>200 条</option>
-                </select>
+                </Select>
               </label>
               <label className="admin-field">
                 <span>日期格式</span>
-                <select 
-                  value={settings.dateFormat} 
+                <Select
+                  value={settings.dateFormat}
                   onChange={(event) => updateSetting('dateFormat', event.target.value)}
                 >
                   <option value="zh-CN">中文（2026/06/18）</option>
                   <option value="en-US">英文（06/18/2026）</option>
-                </select>
+                </Select>
               </label>
               <label className="admin-field full">
                 <span>时区</span>
-                <select 
-                  value={settings.timezone} 
+                <Select
+                  value={settings.timezone}
                   onChange={(event) => updateSetting('timezone', event.target.value)}
                   aria-invalid={!!validationErrors.timezone}
                 >
                   {COMMON_TIMEZONES.map(tz => (
                     <option key={tz.value} value={tz.value}>{tz.label}</option>
                   ))}
-                </select>
+                </Select>
                 {validationErrors.timezone && (
                   <small className="admin-field-error">{validationErrors.timezone}</small>
                 )}
@@ -308,14 +309,14 @@ export function AdminSettingsClient() {
                 <small>{updatedAt ? `上次保存：${formatAdminDate(updatedAt)}` : '尚未保存'}</small>
               </span>
             </div>
-            <button 
-              className="admin-primary-button" 
-              type="submit" 
+            <Button
+              variant="primary"
+              type="submit"
               disabled={saving || isLoading}
             >
               {saving ? <Loader2 className="admin-spin" size={16} /> : <Save size={16} />}
               {saving ? '正在保存' : '保存设置'}
-            </button>
+            </Button>
           </section>
         </form>
       )}

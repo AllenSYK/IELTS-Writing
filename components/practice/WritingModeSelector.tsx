@@ -3,8 +3,7 @@
 import Link from 'next/link'
 import { Upload } from 'lucide-react'
 import { useState, useSyncExternalStore, type ReactNode } from 'react'
-import { GlassPanel } from '@/components/app-ui'
-import { Button } from '@/components/ui/controls'
+import { Panel, Button } from '@/components/ui/controls'
 import { DraftManager } from '@/components/practice/DraftManager'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
@@ -101,10 +100,10 @@ export function WritingModeSelector({
   return (
     <>
       <div className={styles.entries}>
-        <Link className="ui-secondary-button" href="/practice/upload"><Upload size={16} aria-hidden />上传题目</Link>
+        <Link className="ds-button ds-button--secondary" href="/practice/upload"><Upload size={16} aria-hidden />上传题目</Link>
         <DraftManager initialOpen={initialDraftsOpen} initialTab={initialDraftTab} />
       </div>
-      <GlassPanel className={styles.panel}>
+      <Panel className={styles.panel}>
         <h2 className="ui-title-md" id="ai-practice-heading">AI 出题</h2>
         <form className={styles.form} aria-labelledby="ai-practice-heading" action={`/write/${activeMode}`} onSubmit={(event) => {
           event.preventDefault()
@@ -159,11 +158,11 @@ export function WritingModeSelector({
             <Button type="submit">开始练习</Button>
           </div>
         </form>
-      </GlassPanel>
+      </Panel>
       <CenteredDialog open={confirmOpen} title={`开始${mode?.title ?? ''}练习？`} onClose={() => setConfirmOpen(false)}
         footer={<>
           <Button variant="secondary" onClick={() => setConfirmOpen(false)}>取消</Button>
-          <Link className="ui-primary-button" href={href} prefetch={false}>确认开始</Link>
+          <Link className="ds-button ds-button--primary" href={href} prefetch={false}>确认开始</Link>
         </>}>
         <p>{mode?.minutes} · {mode?.words}</p>
         {activeMode !== 'task2' && <p>Task 1 · {Task1ChartLabels[selection.task1ChartType]}{task1Subtypes.length > 1 && ` · ${Task1SubtypeLabels[selection.task1Subtype]}`}</p>}

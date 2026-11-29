@@ -1,5 +1,6 @@
 'use client'
 
+import { Button, Input } from '@/components/ui/controls'
 import { FormEvent, useState } from 'react'
 import useSWR from 'swr'
 import useSWRMutation from 'swr/mutation'
@@ -273,15 +274,15 @@ function AdminModelsForm({ initialData, onSaved }: { initialData: ModelsResponse
 
   return (
     <>
-          <button
-            className="admin-secondary-button"
+          <Button
+            variant="secondary"
             type="button"
             disabled={busy || !keyReady}
             onClick={() => void testAllModels()}
           >
             {testing || testingAll ? <Loader2 className="admin-spin" size={16} /> : <Activity size={16} />}
             {testing || testingAll ? '正在测试' : '测试全部旧模型'}
-          </button>
+          </Button>
         <form className="admin-models-layout" onSubmit={handleSubmit}>
           <section className="admin-model-status-grid" aria-label="模型配置状态">
             <article className="admin-model-status-card">
@@ -324,7 +325,7 @@ function AdminModelsForm({ initialData, onSaved }: { initialData: ModelsResponse
             <div className="admin-form-grid">
               <label className="admin-field">
                 <span>服务商标识</span>
-                <input
+                <Input
                   value={settings.provider}
                   disabled={busy}
                   list="ai-provider-options"
@@ -341,7 +342,7 @@ function AdminModelsForm({ initialData, onSaved }: { initialData: ModelsResponse
               </label>
               <label className="admin-field">
                 <span>API Base URL</span>
-                <input
+                <Input
                   type="url"
                   value={settings.baseUrl}
                   disabled={busy}
@@ -353,7 +354,7 @@ function AdminModelsForm({ initialData, onSaved }: { initialData: ModelsResponse
               </label>
               <label className="admin-field full">
                 <span>API 密钥</span>
-                <input
+                <Input
                   type="password"
                   name="ai-api-key"
                   aria-label="API 密钥"
@@ -415,7 +416,7 @@ function AdminModelsForm({ initialData, onSaved }: { initialData: ModelsResponse
                       {testingSlot === field.key ? <Loader2 className="admin-spin" size={14} /> : <Activity size={14} />}
                       {testingSlot === field.key ? '测试中' : '测试'}
                     </button>
-                    <input
+                    <Input
                       value={settings[field.key]}
                       disabled={busy}
                       list="ai-model-options"
@@ -452,14 +453,14 @@ function AdminModelsForm({ initialData, onSaved }: { initialData: ModelsResponse
             </div>
             <div className="admin-model-save-actions">
               {dirty ? (
-                <button className="admin-secondary-button" type="button" disabled={busy} onClick={revertChanges}>
+                <Button variant="secondary" type="button" disabled={busy} onClick={revertChanges}>
                   撤销更改
-                </button>
+                </Button>
               ) : null}
-              <button className="admin-primary-button" type="submit" disabled={busy || !dirty}>
+              <Button variant="primary" type="submit" disabled={busy || !dirty}>
                 {saving ? <Loader2 className="admin-spin" size={16} /> : <Save size={16} />}
                 {saving ? '正在保存' : '保存并应用'}
-              </button>
+              </Button>
             </div>
           </section>
         </form>

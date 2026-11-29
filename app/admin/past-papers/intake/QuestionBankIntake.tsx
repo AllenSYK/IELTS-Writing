@@ -3,8 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import useSWR from 'swr'
-import { GlassPanel } from '@/components/app-ui'
-import { Button, Input, Textarea } from '@/components/ui/controls'
+import { Panel, Button, Input, Textarea } from '@/components/ui/controls'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
 import type { CanonicalQuestion } from '@/lib/question-bank/import'
 import type { WritingQuestion } from '@/lib/ielts-questions'
@@ -131,7 +130,7 @@ export function QuestionBankIntake() {
 
   return <div className={styles.layout}>
     <div role="status">{message || list.error?.message || active.error?.message}</div>
-    <GlassPanel className={styles.panel}>
+    <Panel className={styles.panel}>
       <h2 id="intake-heading">导入文件</h2>
       <form className={styles.form} aria-labelledby="intake-heading" method="POST" action={endpoint} encType="multipart/form-data" onSubmit={submitFile}>
         <label>
@@ -141,8 +140,8 @@ export function QuestionBankIntake() {
         <label className={styles.actions}><span><input name="similarity" type="checkbox" /> 查找文本相似题</span></label>
         <div><Button type="submit" busy={busy}>生成导入预览</Button></div>
       </form>
-    </GlassPanel>
-    <GlassPanel className={styles.panel}>
+    </Panel>
+    <Panel className={styles.panel}>
       <h2>导入批次</h2>
       <ul className={styles.rows} role="list">
         {list.data?.batches.map((item) => <li className={styles.actions} key={item.id}>
@@ -151,8 +150,8 @@ export function QuestionBankIntake() {
         </li>)}
       </ul>
       {list.data?.batches.length === 0 && <p>暂无导入批次。</p>}
-    </GlassPanel>
-    {batch && <GlassPanel className={styles.panel}>
+    </Panel>
+    {batch && <Panel className={styles.panel}>
       <h2>批次预览 · {batch.filename}</h2>
       <p>{batch.id} · {batchLabels[batch.state]}</p>
       <div className={styles.actions}>
@@ -193,8 +192,8 @@ export function QuestionBankIntake() {
           </details>
         </li>)}
       </ul>
-    </GlassPanel>}
-    <GlassPanel className={styles.panel}>
+    </Panel>}
+    <Panel className={styles.panel}>
       <h2>用户授权投稿</h2>
       <ul className={styles.rows} role="list">
         {list.data?.candidates.map((item) => <li className={styles.actions} key={item.id}>
@@ -218,7 +217,7 @@ export function QuestionBankIntake() {
           <Button type="submit" value="reject" variant="secondary" formNoValidate disabled={busy}>拒绝公共收录</Button>
         </div>
       </form>}
-    </GlassPanel>
+    </Panel>
     <div className={styles.actions}>
       <Button variant="secondary" disabled={page <= 1 || busy} onClick={() => setPage(page - 1)}>上一页</Button>
       <span>第 {page} 页</span>

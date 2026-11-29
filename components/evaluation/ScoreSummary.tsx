@@ -1,11 +1,10 @@
 'use client'
 
 import { useId, useState } from 'react'
-import { GlassPanel } from '@/components/app-ui'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
-import { Button } from '@/components/ui/controls'
+import { Panel, Button } from '@/components/ui/controls'
 import { TabList } from '@/components/ui/TabList'
-import { formatBand, type CriterionKey, type EssayEvaluation, type WritingRecord } from '@/lib/writing-records'
+import { scoreValue, type CriterionKey, type EssayEvaluation, type WritingRecord } from '@/lib/writing-records'
 import styles from './report.module.css'
 
 type CriterionSummary = {
@@ -30,14 +29,14 @@ export function ScoreSummary({
   const mockTabsId = useId()
   const [detail, setDetail] = useState<'overall' | CriterionKey | null>(null)
   const isMock = record.taskType === 'mock' && Boolean(record.components?.task1 || record.components?.task2)
-  const overall = formatBand(record.evaluation.overallBand || record.evaluation.bandEstimate)
+  const overall = scoreValue(record.evaluation.overallBand || record.evaluation.bandEstimate)?.toFixed(1) ?? '—'
   const summary = evaluation?.summary || evaluation?.overallFeedback
   const criterion = criteria.find((item) => item.key === detail)
   const steps = evaluation?.nextSteps?.length ? evaluation.nextSteps : evaluation?.suggestions
 
   return (
     <>
-      <GlassPanel className="score-summary-panel">
+      <Panel className="score-summary-panel">
         <div className={styles.overall}>
           <span>Overall</span>
           <strong className={isMock ? undefined : 'result-score-value'} data-writing-overall>{overall}</strong>
@@ -48,9 +47,8 @@ export function ScoreSummary({
             options={[{ value: 'task1', label: 'Task 1' }, { value: 'task2', label: 'Task 2' }]} />
         )}
         <div id={isMock ? `${mockTabsId}-panel` : undefined} role={isMock ? 'tabpanel' : undefined}
-          aria-labelledby={isMock ? `${mockTabsId}-tab-${mockTask}` : undefined}
-          tabIndex={isMock ? 0 : undefined}>
-        {isMock && <p className={styles.taskBand}>单项得分 <strong className="result-score-value">{formatBand(evaluation?.overallBand)}</strong></p>}
+          aria-labelledby={isMock ? `${mockTabsId}-tab-${mockTask}` : undefined}>
+        {isMock && <p className={styles.taskBand}>单项得分 <strong className="result-score-value">{scoreValue(evaluation?.overallBand)?.toFixed(1) ?? '—'}</strong></p>}
         {summary && (
           <div className={`score-summary-overview ${styles.overview}`}>
             <h3 className="result-comment-title">总体评价</h3>
@@ -61,20 +59,20 @@ export function ScoreSummary({
         {evaluation && (
           <div className="criteria-grid" aria-label="四项评分">
             {criteria.map((item) => (
-              <button key={item.key} className="criterion-card" type="button"
+              <Button variant="quiet" key={item.key} className="criterion-card"
                 aria-label={`${item.label} · ${item.score} · 评分详情`} onClick={() => setDetail(item.key)}>
                 <span className="criterion-card-label">{item.label}</span>
                 <strong className="criterion-card-score">{item.score}</strong>
                 <span className="criterion-card-abbr">{item.shortLabel}</span>
-              </button>
+              </Button>
             ))}
           </div>
         )}
         </div>
         <p className={styles.scoreNotice}>AI 批改采用平台模拟分档，仅供练习参考。<a href="/terms">服务条款</a></p>
-      </GlassPanel>
+      </Panel>
       <CenteredDialog open={detail !== null} title={criterion?.label ?? '总体评价'}
-        className={styles.detail} onClose={() => setDetail(null)}>
+        variant="detail" onClose={() => setDetail(null)}>
         {criterion ? (
           <div className="criteria-detail-body">
             <div className="criteria-detail-hero">

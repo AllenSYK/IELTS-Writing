@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent } from 'react'
 import useSWR from 'swr'
-import { Button } from '@/components/ui/controls'
+import { Input, Select, Button } from '@/components/ui/controls'
 import { fetchJson } from '@/lib/api/client'
 import { SkillsById } from '@/lib/skill-mastery/catalog'
 
@@ -73,9 +73,9 @@ export function FeatureReview() {
         setCursor(result.nextCursor ?? undefined)
         return `已扫描 ${result.processed} 题，${result.eligible} 题具备计算条件。${result.nextCursor ? '可继续扫描。' : '已到最后一页。'}`
       })}>{cursor ? '扫描下一批' : '批量计算特征'}</Button>
-      <label>审核状态 <select value={status} onChange={(event) => { setPage(1); setStatus(event.target.value) }}>
+      <label>审核状态 <Select value={status} onChange={(event) => { setPage(1); setStatus(event.target.value) }}>
         <option value="pending">待审核</option><option value="approved">已通过</option><option value="rejected">已拒绝</option>
-      </select></label>
+      </Select></label>
       {data?.items.length === 0 && <p>当前没有记录。</p>}
       <ul>
         {data?.items.map((item) => {
@@ -110,7 +110,7 @@ export function FeatureReview() {
       <p>新证据使用新版本。历史证据保留入账时的参数版本。</p>
       <form key={data.parameters.version} aria-labelledby="skill-parameters" method="post" action={endpoint} onSubmit={publish}>
         {fields.map(({ name, label, min, max }) => <p key={name}>
-          <label>{label} <input name={name} type="number" min={min} max={max} step="any" defaultValue={data.parameters[name]} required /></label>
+          <label>{label} <Input name={name} type="number" min={min} max={max} step="any" defaultValue={data.parameters[name]} required /></label>
         </p>)}
         <Button type="submit" busy={busy}>发布新参数版本</Button>
       </form>

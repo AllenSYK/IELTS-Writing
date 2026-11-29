@@ -1,5 +1,6 @@
 'use client'
 
+import { Input } from '@/components/ui/controls'
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, CheckCircle2, LockKeyhole, Mail, PencilLine, RotateCcw, Send, ShieldCheck } from 'lucide-react'
 import { PasswordVisibilityButton } from '@/components/auth/PasswordVisibilityButton'
@@ -389,7 +390,7 @@ export default function ForgotPasswordPage() {
                 <span>邮箱</span>
                 <div className="auth-input-shell">
                   <Mail size={18} aria-hidden="true" />
-                  <input
+                  <Input
                     ref={emailInputRef}
                     id="recovery-email"
                     name="email"
@@ -503,7 +504,7 @@ export default function ForgotPasswordPage() {
                 <span>新密码</span>
                 <div className="auth-input-shell">
                   <LockKeyhole size={18} aria-hidden="true" />
-                  <input
+                  <Input
                     ref={passwordInputRef}
                     id="recovery-password"
                     name="password"
@@ -523,7 +524,7 @@ export default function ForgotPasswordPage() {
 
               <label htmlFor="recovery-password-confirmation">
                 <span>确认新密码</span>
-                <input
+                <Input
                   id="recovery-password-confirmation"
                   name="passwordConfirmation"
                   type={showPassword ? 'text' : 'password'}

@@ -3,8 +3,8 @@
 import { useMemo } from 'react'
 import { useAuth } from '@/components/auth/UserSessionProvider'
 import { useRouteState } from '@/lib/use-route-state'
-import { GlassPanel, MaterialIcon } from '@/components/app-ui'
-import { Button, Calendar } from '@/components/ui/controls'
+import { Icon } from '@/components/app-ui'
+import { Panel, Button, Calendar } from '@/components/ui/controls'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
 import { getDateKeyInTimeZone } from '@/lib/date-utils'
 import type { StudyPlan, StudyPlanTask, StudyPlanTaskType } from '@/lib/study-plan-types'
@@ -73,7 +73,7 @@ export function MonthCalendar({ plan, currentMonth, onMonthChange, onSelectTask,
   const weekDays = ['日', '一', '二', '三', '四', '五', '六']
 
   return (
-    <GlassPanel className="study-calendar">
+    <Panel className="study-calendar">
       <Calendar label={monthLabel} onPrevious={prevMonth} onNext={nextMonth}
         actions={<Button variant="secondary" className="study-calendar-today" onClick={goToday}>今天</Button>}>
       <p className="study-calendar-hint">{plan.adaptiveThrough ? `任务已排到 ${plan.adaptiveThrough}，之后会自动补排。点击日期查看安排。` : '点击有任务的日期查看当天安排。'}</p>
@@ -117,7 +117,7 @@ export function MonthCalendar({ plan, currentMonth, onMonthChange, onSelectTask,
 
       <CalendarLegend />
       </Calendar>
-    </GlassPanel>
+    </Panel>
   )
 }
 
@@ -202,7 +202,7 @@ function CalendarDay({ day, dateKey, tasks, isToday, isPast, completedCount, tot
           <span className="study-calendar-minutes">{totalMinutes} 分钟</span>
         )}
         {completedCount === totalCount && totalCount > 0 && (
-          <MaterialIcon name="check_circle" size={12} />
+          <Icon name="check_circle" size={12} />
         )}
       </div>
 
@@ -260,7 +260,7 @@ function TaskMiniCard({ task, onSelect }: { task: StudyPlanTask; onSelect: () =>
           <span>{statusLabel}</span>
         </div>
       </div>
-      {task.status === 'completed' && <MaterialIcon name="check_circle" size={16} />}
+      {task.status === 'completed' && <Icon name="check_circle" size={16} />}
     </div>
   )
 }

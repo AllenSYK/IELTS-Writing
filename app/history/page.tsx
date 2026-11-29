@@ -1,11 +1,12 @@
 'use client'
 
+import { Button, Input, Select, Panel } from '@/components/ui/controls'
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { RefreshCw } from 'lucide-react'
 import { ConfirmDialog, EmptyState, useDebouncedValue, useToast } from '@/components/interaction-system'
 import { PageSkeleton } from '@/components/loading/PageSkeleton'
-import { GlassPanel, MaterialIcon } from '@/components/app-ui'
+import { Icon } from '@/components/app-ui'
 import { QuestionTypeLabels } from '@/lib/ielts-questions'
 import styles from './history.module.css'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
@@ -74,10 +75,10 @@ const HistoryCard = memo(function HistoryCard({ record, deleting, onDelete }: { 
         {criteria.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
       <div className={styles.actions}>
-        <Link className="ui-secondary-button" href={`/result?id=${record.id}`}>查看详情</Link>
+        <Link className="ds-button ds-button--secondary" href={`/result?id=${record.id}`}>查看详情</Link>
         <Link className={styles.pdf} href={`/result/print/${record.id}`} prefetch={false} aria-label={`导出 ${record.title} PDF`}>PDF</Link>
         <button className="danger-link history-delete" type="button" aria-label={`删除记录 ${record.title}`} disabled={deleting} onClick={() => onDelete(record)}>
-          <MaterialIcon name="delete" size={18} />
+          <Icon name="delete" size={18} />
         </button>
       </div>
     </li>
@@ -216,17 +217,17 @@ export default function HistoryPage() {
     return (
       <main className="ui-page" data-main-content tabIndex={-1}>
         <section className="history-main">
-          <GlassPanel level={2} className="empty-state" style={{ textAlign: 'center', padding: 48 }}>
-            <MaterialIcon name="error" size={48} />
+          <Panel className="empty-state" style={{ textAlign: 'center', padding: 48 }}>
+            <Icon name="error" size={48} />
             <h2 className="ui-title-headline" style={{ marginTop: 16 }}>历史记录加载失败</h2>
             <p className="ui-body" style={{ marginTop: 8, color: 'var(--on-surface-variant, #5a5f6a)' }}>
               {error.message || '网络异常或登录状态已过期，请重试。'}
             </p>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 16 }}>
-              <button className="ui-primary-button" type="button" onClick={handleRefresh}>重新加载</button>
-              <button className="ui-secondary-button" type="button" onClick={() => retryAuth()}>重新验证登录</button>
+              <Button variant="primary" type="button" onClick={handleRefresh}>重新加载</Button>
+              <Button variant="secondary" type="button" onClick={() => retryAuth()}>重新验证登录</Button>
             </div>
-          </GlassPanel>
+          </Panel>
         </section>
       </main>
     )
@@ -237,8 +238,8 @@ export default function HistoryPage() {
       <section className="history-main">
         <div className="history-toolbar">
           <label className="history-search">
-            <MaterialIcon name="search" size={18} />
-            <input
+            <Icon name="search" size={18} />
+            <Input
               data-search-input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -246,14 +247,14 @@ export default function HistoryPage() {
               aria-label="搜索历史记录"
             />
           </label>
-          <select className="filter-select" value={sortFilter} onChange={(event) => setSortFilter(event.target.value as SortFilter)} aria-label="排序方式">
+          <Select className="filter-select" value={sortFilter} onChange={(event) => setSortFilter(event.target.value as SortFilter)} aria-label="排序方式">
             <option value="newest">最新优先</option>
             <option value="oldest">最早优先</option>
             <option value="score-high">分数从高到低</option>
             <option value="score-low">分数从低到高</option>
-          </select>
-          <button
-            className="ui-secondary-button history-refresh-btn"
+          </Select>
+          <Button
+            variant="secondary" className="history-refresh-btn"
             type="button"
             onClick={handleRefresh}
             disabled={isRefreshing}
@@ -261,14 +262,14 @@ export default function HistoryPage() {
           >
             <RefreshCw size={16} className={isRefreshing ? 'is-spinning' : ''} />
             <span>{isRefreshing ? '刷新中…' : '刷新记录'}</span>
-          </button>
+          </Button>
           <span className="ui-label">{visibleRecords.length} / {records.length}</span>
         </div>
 
         <aside>
-          <GlassPanel className="history-filters">
+          <Panel className="history-filters">
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--primary)' }}>
-              <MaterialIcon name="tune" />
+              <Icon name="tune" />
               <h2 className="ui-title-md">筛选条件</h2>
             </div>
 
@@ -283,7 +284,7 @@ export default function HistoryPage() {
                   onClick={() => setTaskFilter(option.id)}
                 >
                   <span className="filter-box">
-                    {taskFilter === option.id ? <MaterialIcon name="check" size={14} /> : null}
+                    {taskFilter === option.id ? <Icon name="check" size={14} /> : null}
                   </span>
                   <span>{option.label}</span>
                 </button>
@@ -292,22 +293,22 @@ export default function HistoryPage() {
 
             <div className="filter-group">
               <h3 className="ui-label">时间范围</h3>
-              <select aria-label="时间范围" className="filter-select" value={rangeFilter} onChange={(event) => setRangeFilter(event.target.value as RangeFilter)}>
+              <Select aria-label="时间范围" className="filter-select" value={rangeFilter} onChange={(event) => setRangeFilter(event.target.value as RangeFilter)}>
                 <option value="7">最近 7 天</option>
                 <option value="30">最近 30 天</option>
                 <option value="year">今年</option>
                 <option value="all">全部时间</option>
-              </select>
+              </Select>
             </div>
 
             <div className="filter-group">
               <label className="ui-label" htmlFor="history-question-filter">题型</label>
-              <select id="history-question-filter" className="filter-select" value={questionFilter}
+              <Select id="history-question-filter" className="filter-select" value={questionFilter}
                 onChange={(event) => setQuestionFilter(event.target.value)}>
                 <option value="all">全部题型</option>
                 {Array.from(new Set(records.flatMap((record) => record.questionTypes ?? []))).filter((type) => type !== 'mock').sort()
                   .map((type) => <option key={type} value={type}>{QuestionTypeLabels[type as keyof typeof QuestionTypeLabels] ?? type}</option>)}
-              </select>
+              </Select>
             </div>
 
             <div className="filter-group">
@@ -326,7 +327,7 @@ export default function HistoryPage() {
                 ))}
               </div>
             </div>
-          </GlassPanel>
+          </Panel>
         </aside>
 
         <div className="history-list">

@@ -2,7 +2,7 @@
 
 import { Suspense } from 'react'
 import { AdaptiveWorkspace } from '@/components/adaptive-learning/Workspace'
-import { SegmentedControl } from '@/components/ui/controls'
+import { Button, Panel, SegmentedControl } from '@/components/ui/controls'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ErrorDistributionBars } from '@/components/analytics/ErrorDistributionBars'
 import { GoalStatusPanel } from '@/components/analytics/GoalStatusPanel'
@@ -10,7 +10,7 @@ import { IeltsRadarChart } from '@/components/analytics/IeltsRadarChart'
 import { PracticePlan } from '@/components/analytics/PracticePlan'
 import { ChartSkeleton } from '@/components/loading/ChartSkeleton'
 import { QuestionSkeleton } from '@/components/loading/QuestionSkeleton'
-import { GlassPanel, MaterialIcon } from '@/components/app-ui'
+import { Icon } from '@/components/app-ui'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
 import {
   buildErrorDistribution,
@@ -305,13 +305,13 @@ function AnalyticsContent() {
       <section className="analytics-main">
         {refreshing ? (
           <div style={{ position: 'fixed', top: 0, left: 0, right: 0, height: 2, zIndex: 9999, background: 'rgba(0,88,188,0.15)', overflow: 'hidden' }}>
-            <div style={{ height: '100%', width: '40%', background: '#0058bc', borderRadius: 1, animation: 'analytics-loading-slide 1.2s ease-in-out infinite' }} />
+            <div style={{ height: '100%', width: '40%', background: 'var(--ds-control-border)', borderRadius: 1, animation: 'analytics-loading-slide 1.2s ease-in-out infinite' }} />
           </div>
         ) : null}
 
         {fetchError && records.length > 0 ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderRadius: 8, background: 'rgba(186,26,26,0.06)', color: '#ba1a1a', fontSize: 13 }}>
-            <MaterialIcon name="warning" size={16} />
+            <Icon name="warning" size={16} />
             <span>{fetchError}</span>
           </div>
         ) : null}
@@ -322,31 +322,31 @@ function AnalyticsContent() {
         </header>
 
         {fetchError && records.length === 0 ? (
-          <GlassPanel className="analytics-empty-state">
-            <MaterialIcon name="cloud_off" size={30} />
+          <Panel className="analytics-empty-state">
+            <Icon name="cloud_off" size={30} />
             <h2 className="ui-title-md" role="alert">学习分析暂时无法加载</h2>
             <p className="ui-body-md">{fetchError}</p>
-            <button className="ui-primary-button" type="button" onClick={() => { if (userId) void loadAnalytics(userId) }}>重新加载</button>
-          </GlassPanel>
+            <Button variant="primary" type="button" onClick={() => { if (userId) void loadAnalytics(userId) }}>重新加载</Button>
+          </Panel>
         ) : scopedRecords.length === 0 ? (
-          <GlassPanel className="analytics-empty-state">
-            <span className="analytics-empty-icon"><MaterialIcon name="calendar_month" size={30} /></span>
+          <Panel className="analytics-empty-state">
+            <span className="analytics-empty-icon"><Icon name="calendar_month" size={30} /></span>
             <h2 className="ui-title-md" role="status">{isEmptyRange ? `${range === '7' ? '近 7 天' : '近 30 天'}暂无练习记录` : '还没有批改记录'}</h2>
             <p className="ui-body-md">{isEmptyRange ? `你已有 ${records.length} 条历史记录，可查看全部时间的成绩与趋势。` : '完成一篇作文批改后，这里会显示你的分数趋势、能力分析和练习建议。'}</p>
             <div className="analytics-empty-actions">
-              {isEmptyRange ? <button className="ui-primary-button" type="button" onClick={() => setRange('all')}>查看全部历史</button> : null}
-              <a className={isEmptyRange ? 'ui-secondary-button' : 'ui-primary-button'} href="/practice">开始写作练习<MaterialIcon name="arrow_forward" size={18} /></a>
+              {isEmptyRange ? <Button variant="primary" type="button" onClick={() => setRange('all')}>查看全部历史</Button> : null}
+              <a className={isEmptyRange ? 'ds-button ds-button--secondary' : 'ds-button ds-button--primary'} href="/practice">开始写作练习<Icon name="arrow_forward" size={18} /></a>
             </div>
-          </GlassPanel>
+          </Panel>
         ) : null}
 
         {scopedRecords.length > 0 ? (
           <>
             <section className="analytics-kpi-grid">
-              <GlassPanel className="analytics-card ui-hover-glow">
+              <Panel className="analytics-card">
                 <header>
                   <span className="ui-title-md">平均分数</span>
-                  <MaterialIcon name="trending_up" className="text-primary" />
+                  <Icon name="trending_up" className="text-primary" />
                 </header>
                 <div className="analytics-value">
                   <strong>{average === null ? '—' : average.toFixed(1)}</strong>
@@ -355,37 +355,37 @@ function AnalyticsContent() {
                   </span>
                   {manualAverageScore !== null ? <span className="ui-label">自报参考分 {manualAverageScore.toFixed(1)}</span> : null}
                 </div>
-              </GlassPanel>
+              </Panel>
 
-              <GlassPanel className="analytics-card ui-hover-glow">
+              <Panel className="analytics-card">
                 <header>
                   <span className="ui-title-md">批改次数</span>
-                  <MaterialIcon name="edit_document" className="text-primary" />
+                  <Icon name="edit_document" className="text-primary" />
                 </header>
                 <div className="analytics-value">
                   <strong>{scopedRecords.length}</strong>
                 </div>
-              </GlassPanel>
+              </Panel>
 
-              <GlassPanel className="analytics-card ui-hover-glow">
+              <Panel className="analytics-card">
                 <header>
                   <span className="ui-title-md">当前弱项</span>
-                  <MaterialIcon name="warning" className="text-error" />
+                  <Icon name="warning" className="text-error" />
                 </header>
                 <div className="analytics-value is-text">
                   <strong>{weakest ? weakest.shortLabel : '暂无'}</strong>
                   <span className="ui-label">{weakest ? weakest.label : isEmptyRange ? '当前时间范围内暂无数据' : '完成批改后生成'}</span>
                 </div>
-              </GlassPanel>
+              </Panel>
             </section>
 
-            <GlassPanel className="target-analytics-card ui-hover-glow">
+            <Panel className="target-analytics-card">
               <GoalStatusPanel records={scopedRecords} profile={profile}
                 emptyMessage={isEmptyRange ? '当前时间范围内暂无批改记录，可点击“查看全部历史”查看已有成绩。' : undefined} />
-            </GlassPanel>
+            </Panel>
 
             <section className="charts-grid">
-              <GlassPanel className="chart-card ui-hover-glow">
+              <Panel className="chart-card">
                 <h2 className="ui-title-md">IELTS 分数趋势{trend.points.length ? `（最近 ${trend.points.length} 次）` : ''}</h2>
                 <div className="line-chart">
                   {trend.line ? (
@@ -398,12 +398,12 @@ function AnalyticsContent() {
                       <svg preserveAspectRatio="none" viewBox="0 0 100 50">
                         <defs>
                           <linearGradient id="score-gradient" x1="0%" x2="0%" y1="0%" y2="100%">
-                            <stop offset="0%" stopColor="#0058bc" stopOpacity="0.22" />
-                            <stop offset="100%" stopColor="#0058bc" stopOpacity="0" />
+                            <stop offset="0%" stopColor="var(--ds-action)" stopOpacity="0.22" />
+                            <stop offset="100%" stopColor="var(--ds-action)" stopOpacity="0" />
                           </linearGradient>
                         </defs>
                         <path d={trend.fill} fill="url(#score-gradient)" />
-                        <path d={trend.line} fill="none" stroke="#0058bc" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
+                        <path d={trend.line} fill="none" stroke="var(--ds-action)" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
                         {trend.points.map((point, index) => (
                           <circle
                             key={`${point.x}-${point.y}`}
@@ -412,7 +412,7 @@ function AnalyticsContent() {
                             cy={point.y}
                             fill="#ffffff"
                             r="1.8"
-                            stroke="#0058bc"
+                            stroke="var(--ds-action)"
                             strokeWidth="0.5"
                             tabIndex={0}
                             role="img"
@@ -424,35 +424,35 @@ function AnalyticsContent() {
                       </svg>
                     </>
                   ) : (
-                    <GlassPanel className="empty-state">
+                    <Panel className="empty-state">
                       <p className="ui-body-md">{isEmptyRange ? '当前时间范围内暂无练习，切换到全部时间可查看历史趋势。' : '当前时间范围内暂无可显示的评分。'}</p>
-                    </GlassPanel>
+                    </Panel>
                   )}
 
                 </div>
-              </GlassPanel>
+              </Panel>
 
-              <GlassPanel className="chart-card radar-card ui-hover-glow">
+              <Panel className="chart-card radar-card">
                 <h2 className="ui-title-md">标准表现</h2>
                 <IeltsRadarChart metrics={radarMetrics} />
-              </GlassPanel>
+              </Panel>
             </section>
 
-            <GlassPanel className="chart-card ui-hover-glow">
+            <Panel className="chart-card">
               <h2 className="ui-title-md">错误分布</h2>
               <p className="ui-label">所选时段内，同篇作文的同一错误模式计一次。错题本的活跃数统计已收录且处于活跃状态的错误模式。</p>
               <ErrorDistributionBars items={errorDistribution} />
-            </GlassPanel>
+            </Panel>
 
-            <GlassPanel level={2} className="plan-card">
+            <Panel className="plan-card">
               <PracticePlan recommendations={recommendations} />
               {recommendations.length === 0 ? (
-                <a className="ui-secondary-button" href="/practice" style={{ marginTop: 18 }}>
+                <a className="ds-button ds-button--secondary" href="/practice" style={{ marginTop: 18 }}>
                   先完成一篇练习
-                  <MaterialIcon name="arrow_forward" size={16} />
+                  <Icon name="arrow_forward" size={16} />
                 </a>
               ) : null}
-            </GlassPanel>
+            </Panel>
           </>
         ) : null}
       </section>

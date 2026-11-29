@@ -1,6 +1,6 @@
 'use client'
 
-import { MaterialIcon } from '@/components/app-ui'
+import { Icon } from '@/components/app-ui'
 import type { PracticeRecommendation } from '@/lib/learning-analytics'
 
 export function PracticePlan({ recommendations }: { recommendations: PracticeRecommendation[] }) {
@@ -8,7 +8,7 @@ export function PracticePlan({ recommendations }: { recommendations: PracticeRec
     <section className="practice-plan" aria-label="个性化练习计划">
       <div className="practice-plan-header">
         <span className="plan-icon">
-          <MaterialIcon name="auto_awesome" size={30} />
+          <Icon name="auto_awesome" size={30} />
         </span>
         <div>
           <h2 className="ui-title-headline">个性化练习计划</h2>
@@ -44,21 +44,21 @@ export function PracticePlan({ recommendations }: { recommendations: PracticeRec
                     <dd>0%</dd>
                   </div>
                 </dl>
-                <a className="ui-primary-button" href={item.href}>
+                <a className="ds-button ds-button--primary" href={item.href}>
                   开始练习
-                  <MaterialIcon name="arrow_forward" size={16} />
+                  <Icon name="arrow_forward" size={16} />
                 </a>
               </article>
             ))}
           </div>
           <div className="next-step-box">
-            <MaterialIcon name="flag" size={18} />
+            <Icon name="flag" size={18} />
             <span>下一步建议：先完成错误最多的练习，再提交一篇同类型作文验证改进效果。</span>
           </div>
         </>
       ) : (
         <div className="practice-plan-empty">
-          <MaterialIcon name="assignment" size={24} />
+          <Icon name="assignment" size={24} />
           <p>完成更多作文批改后，系统会为你生成个性化练习计划。</p>
         </div>
       )}

@@ -1,7 +1,8 @@
 'use client'
 
+import { Button } from '@/components/ui/controls'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
-import { MaterialIcon } from '@/components/app-ui'
+import { Icon } from '@/components/app-ui'
 import type { SupportFaq } from '@/lib/support-feedback'
 
 export function FaqDialog({
@@ -28,24 +29,24 @@ export function FaqDialog({
       footer={
         <>
           {faq.actions.map((action) => action.kind === 'feedback' ? (
-            <button key={action.label} className="ui-primary-button" type="button" onClick={() => onUseFeedback(faq)}>
-              <MaterialIcon name="send" size={18} />
+            <Button key={action.label} variant="primary" type="button" onClick={() => onUseFeedback(faq)}>
+              <Icon name="send" size={18} />
               {action.label}
-            </button>
+            </Button>
           ) : action.href ? (
-            <a key={action.label} className="ui-secondary-button" href={action.href}>
+            <a key={action.label} className="ds-button ds-button--secondary" href={action.href}>
               {action.label}
             </a>
           ) : null)}
-          <button className="ui-secondary-button" type="button" onClick={onClose}>
+          <Button variant="secondary" type="button" onClick={onClose}>
             关闭
-          </button>
+          </Button>
         </>
       }
     >
       <div className="faq-dialog-title-row">
         <span className="faq-dialog-icon">
-          <MaterialIcon name="contact_support" size={22} />
+          <Icon name="contact_support" size={22} />
         </span>
         <span className="task-badge">{faq.category}</span>
       </div>

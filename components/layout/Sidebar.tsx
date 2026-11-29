@@ -32,11 +32,12 @@ export function SidebarLinks({ pathname, onNavigate }: { pathname: string; onNav
   function links(items: typeof mainItems) {
     return items.map((item) => {
       const { href, label, Icon } = item
-      return <Link key={href} href={href} prefetch={item.prefetch} className={`sidebar-link${active === href ? ' is-active' : ''}`}
+      const link = <Link key={href} href={href} prefetch={item.prefetch} className={`sidebar-link${active === href ? ' is-active' : ''}`}
         aria-current={active === href ? 'page' : undefined} onClick={onNavigate}>
-        <Icon size={18} aria-hidden="true" />
+        <Icon className="ui-nav-icon" size={18} aria-hidden="true" />
         <span>{label}</span>
       </Link>
+      return href === '/billing' ? <div className="sidebar-member-row" key={href}>{link}<SidebarQuota /></div> : link
     })
   }
 
@@ -45,7 +46,6 @@ export function SidebarLinks({ pathname, onNavigate }: { pathname: string; onNav
       <nav className="sidebar-nav" aria-label="主要页面" onKeyDown={handleRovingNavKeyDown}>{links(mainItems)}</nav>
       <div className="sidebar-bottom">
         <nav aria-label="帮助和会员" onKeyDown={handleRovingNavKeyDown}>{links(bottomItems)}</nav>
-        <SidebarQuota />
       </div>
     </>
   )

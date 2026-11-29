@@ -15,8 +15,8 @@ import {
   type KeyboardEvent,
   type ReactNode
 } from 'react'
-import { MaterialIcon } from '@/components/app-ui'
-import { Button } from '@/components/ui/controls'
+import { Icon } from '@/components/app-ui'
+import { Input, Button } from '@/components/ui/controls'
 import { Dialog } from '@/components/ui/overlays'
 export { EmptyState } from '@/components/ui/controls'
 
@@ -148,7 +148,7 @@ function ToastViewport({ toasts, dismissToast }: { toasts: Toast[]; dismissToast
       {toasts.map((toast) => (
         <div key={toast.id} className={`toast toast-${toast.kind}`} role={toast.kind === 'error' ? 'alert' : 'status'}>
           <span className="toast-icon" aria-hidden="true">
-            <MaterialIcon
+            <Icon
               name={
                 toast.kind === 'success'
                   ? 'check_circle'
@@ -173,7 +173,7 @@ function ToastViewport({ toasts, dismissToast }: { toasts: Toast[]; dismissToast
             </button>
           ) : null}
           <button className="toast-close" type="button" aria-label="关闭通知" onClick={() => dismissToast(toast.id)}>
-            <MaterialIcon name="close" size={16} />
+            <Icon name="close" size={16} />
           </button>
         </div>
       ))}
@@ -271,26 +271,22 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
   if (!open) return null
 
   return (
-    <div className="command-layer" role="presentation" onMouseDown={() => onOpenChange(false)}>
-      <div
-        className="command-palette"
-        role="dialog"
-        aria-modal="true"
-        aria-label="快速导航"
-        onMouseDown={(event) => event.stopPropagation()}
-      >
+    <Dialog open={open} title="快速导航" variant="form" onClose={() => onOpenChange(false)}>
         <div className="command-input-row">
-          <MaterialIcon name="search" size={20} />
-          <input
+          <Icon name="search" size={20} />
+          <Input
             ref={inputRef}
             value={query}
             onChange={(event) => {
               setQuery(event.target.value)
               setSelected(0)
             }}
+            autoFocus
+            role="combobox"
+            aria-expanded={true}
+            aria-label="快速导航搜索"
             onKeyDown={(event) => {
               if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
-              if (event.key === 'Escape') onOpenChange(false)
               if (event.key === 'ArrowDown') {
                 event.preventDefault()
                 setSelected((current) => Math.min(filtered.length - 1, current + 1))
@@ -324,7 +320,7 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
                 onClick={() => runAction(action)}
               >
                 <span className="command-icon">
-                  <MaterialIcon name={action.icon} size={20} />
+                  <Icon name={action.icon} size={20} />
                 </span>
                 <span>
                   <strong>{action.title}</strong>
@@ -335,13 +331,12 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
             ))
           ) : (
             <div className="command-empty">
-              <MaterialIcon name="search_off" size={22} />
+              <Icon name="search_off" size={22} />
               <span>没有匹配结果</span>
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </Dialog>
   )
 }
 
@@ -479,10 +474,10 @@ function OpenConfirmDialog({
   const variant = tone === 'danger' ? 'danger' : 'primary'
 
   return (
-    <Dialog open title={title} description={error ? undefined : message} className="ds-confirm" closeDisabled={busy} showClose={false}
+    <Dialog open title={title} description={error ? undefined : message} variant="confirmation" closeDisabled={busy} showClose={false}
       dismissOnBackdrop={tone !== 'danger'} onClose={onCancel}
       footer={<>
-        <Button variant="secondary" onClick={onCancel} disabled={busy}>{cancelLabel}</Button>
+        <Button variant="secondary" onClick={onCancel} disabled={busy} autoFocus={!verificationText}>{cancelLabel}</Button>
         <Button variant={variant} onClick={onConfirm} busy={busy}
           disabled={Boolean(verificationText) && verificationValue !== verificationText}>{confirmLabel}</Button>
       </>}>
@@ -490,7 +485,7 @@ function OpenConfirmDialog({
       {verificationText && <label className="confirm-verification">
         <span>{verificationLabel}</span>
         <strong>{verificationText}</strong>
-        <input className="ds-field" value={verificationValue} onChange={(event) => setVerificationValue(event.target.value)}
+        <Input className="ds-field" value={verificationValue} onChange={(event) => setVerificationValue(event.target.value)}
           autoComplete="off" spellCheck={false} autoFocus />
       </label>}
     </Dialog>
@@ -504,7 +499,7 @@ export function AsyncButton({
   success,
   error,
   disabledReason,
-  className = 'ui-primary-button',
+  className = '',
   onClick,
   type = 'button',
   disabled
@@ -533,7 +528,7 @@ export function AsyncButton({
       title={disabledReason}
     >
       <span className="async-button-content">
-        <MaterialIcon name={loading ? 'progress_activity' : success ? 'check_circle' : error ? 'error' : icon || 'arrow_forward'} size={18} />
+        <Icon name={loading ? 'progress_activity' : success ? 'check_circle' : error ? 'error' : icon || 'arrow_forward'} size={18} />
         <span>{children}</span>
       </span>
       {disabledReason ? (

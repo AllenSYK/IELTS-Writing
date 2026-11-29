@@ -1,5 +1,6 @@
 'use client'
 
+import { Input } from '@/components/ui/controls'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, MessageSquareText, Phone, RotateCcw, ShieldCheck } from 'lucide-react'
 import { AgreementConsent } from '@/components/auth/AgreementConsent'
@@ -134,7 +135,7 @@ export function PhoneOtpForm({ mode }: { mode: 'login' | 'register' }) {
 
         <label>
           <span>6 位验证码</span>
-          <input
+          <Input
             value={code}
             onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
             inputMode="numeric"
@@ -186,7 +187,7 @@ export function PhoneOtpForm({ mode }: { mode: 'login' | 'register' }) {
           <span className="phone-country-code">+86</span>
           <div className="auth-input-shell">
             <Phone size={18} aria-hidden="true" />
-            <input
+            <Input
               type="tel"
               value={phone}
               onChange={(event) => setPhone(event.target.value)}

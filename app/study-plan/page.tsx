@@ -1,5 +1,6 @@
 'use client'
 
+import { Button, Panel } from '@/components/ui/controls'
 import dynamic from 'next/dynamic'
 import { useSearchParams } from 'next/navigation'
 import { AdaptiveWorkspace } from '@/components/adaptive-learning/Workspace'
@@ -9,7 +10,7 @@ import { UserStorageSeparator } from '@/lib/user-storage'
 import { fetchJson } from '@/lib/api/client'
 import { Suspense, useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import useSWR from 'swr'
-import { GlassPanel, MaterialIcon } from '@/components/app-ui'
+import { Icon } from '@/components/app-ui'
 import { useToast } from '@/components/interaction-system'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
 import { PageSkeleton } from '@/components/loading/PageSkeleton'
@@ -762,16 +763,16 @@ function StudyPlanWorkspace({ userId }: { userId: string }) {
       <main className="ui-page" data-main-content tabIndex={-1}>
         <section className="study-plan-page">
           <StudyPlanHeader quota={quota} />
-          <GlassPanel style={styles.emptyCard}>
-            <MaterialIcon name="error" size={48} />
+          <Panel style={styles.emptyCard}>
+            <Icon name="error" size={48} />
             <h2 className="ui-title-headline" style={{ marginTop: 16 }}>加载失败</h2>
             <p className="ui-body-md" style={{ maxWidth: 400, margin: '8px auto' }}>
               {error?.status === 401 ? '请重新登录后再试。' : '学习规划加载失败，请稍后重试。'}
             </p>
-            <button className="ui-primary-button" type="button" style={{ marginTop: 16 }} onClick={() => { void mutate() }}>
+            <Button variant="primary" type="button" style={{ marginTop: 16 }} onClick={() => { void mutate() }}>
               重新加载
-            </button>
-          </GlassPanel>
+            </Button>
+          </Panel>
         </section>
       </main>
     )
@@ -783,18 +784,18 @@ function StudyPlanWorkspace({ userId }: { userId: string }) {
         <section className="study-plan-page">
           <StudyPlanHeader quota={quota} />
           {isJobFailed(state.activeJob) && (
-            <GlassPanel style={styles.failedBanner}>
-              <MaterialIcon name="error" size={20} />
+            <Panel style={styles.failedBanner}>
+              <Icon name="error" size={20} />
               <div style={{ flex: 1 }}>
                 <p className="ui-body-md">
                   {state.activeJob?.status === 'timed_out' ? '上次计划生成超时' : '上次计划生成失败'}
                 </p>
                 {state.activeJob?.errorMessage && <p className="ui-label">{state.activeJob.errorMessage}</p>}
               </div>
-              <button className="ui-primary-button" type="button" style={{ fontSize: 13, padding: '6px 12px' }} onClick={handleRetry}>
+              <Button variant="primary" type="button" style={{ fontSize: 13, padding: '6px 12px' }} onClick={handleRetry}>
                 重试
-              </button>
-            </GlassPanel>
+              </Button>
+            </Panel>
           )}
           <EmptyPlan onGenerate={() => setShowCreate(true)} />
           {showCreate && (
@@ -825,30 +826,30 @@ function StudyPlanWorkspace({ userId }: { userId: string }) {
         <StudyPlanHeader quota={quota} />
 
         {plan && !isGenerating && (examDatePassed || planEnded) ? (
-          <GlassPanel className="study-plan-notice">
+          <Panel className="study-plan-notice">
             <h2 role="status" className="ui-title-md">{examDatePassed ? '考试日期已过期，请更新目标' : '本轮学习计划已结束'}</h2>
             <p className="ui-body-md">当前日历保留了原计划；后续没有安排任务时会显示休息日。请更新考试日期和目标，再重新规划后续练习。</p>
             <div className="study-plan-notice-actions">
-              <button className="ui-primary-button" type="button" onClick={() => setShowSettings(true)}>更新考试日期与目标</button>
-              <button className="ui-secondary-button" type="button" disabled={quota?.remainingCount === 0 || isReplanning}
-                onClick={() => dispatch({ type: 'OPEN_REPLAN_SETUP' })}>重新规划</button>
+              <Button variant="primary" type="button" onClick={() => setShowSettings(true)}>更新考试日期与目标</Button>
+              <Button variant="secondary" type="button" disabled={quota?.remainingCount === 0 || isReplanning}
+                onClick={() => dispatch({ type: 'OPEN_REPLAN_SETUP' })}>重新规划</Button>
             </div>
-          </GlassPanel>
+          </Panel>
         ) : null}
 
         {showJobFailedBanner && (
-          <GlassPanel style={styles.failedBanner}>
-            <MaterialIcon name="error" size={20} />
+          <Panel style={styles.failedBanner}>
+            <Icon name="error" size={20} />
             <div style={{ flex: 1 }}>
               <p className="ui-body-md">
                 {state.activeJob?.status === 'timed_out' ? '上次计划生成超时' : '上次计划生成失败'}
               </p>
               {state.activeJob?.errorMessage && <p className="ui-label">{state.activeJob.errorMessage}</p>}
             </div>
-            <button className="ui-primary-button" type="button" style={{ fontSize: 13, padding: '6px 12px' }} onClick={handleRetry}>
+            <Button variant="primary" type="button" style={{ fontSize: 13, padding: '6px 12px' }} onClick={handleRetry}>
               重试
-            </button>
-          </GlassPanel>
+            </Button>
+          </Panel>
         )}
 
         {isReplanning && state.activeJob && (
@@ -856,9 +857,9 @@ function StudyPlanWorkspace({ userId }: { userId: string }) {
         )}
 
         {isLoadingPlan && (
-          <GlassPanel style={styles.progressCard}>
+          <Panel style={styles.progressCard}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <MaterialIcon name="check_circle" size={24} />
+              <Icon name="check_circle" size={24} />
               <div style={{ flex: 1 }}>
                 <h2 className="ui-title-md">学习计划已生成</h2>
                 <p className="ui-body-md">正在加载完整学习安排...</p>
@@ -867,7 +868,7 @@ function StudyPlanWorkspace({ userId }: { userId: string }) {
             <div style={styles.progressBar}>
               <div style={{ ...styles.progressFill, width: '100%', background: 'var(--success)' }} />
             </div>
-          </GlassPanel>
+          </Panel>
         )}
 
         {isGenerating && state.activeJob && (
@@ -940,11 +941,11 @@ function StudyPlanWorkspace({ userId }: { userId: string }) {
             onClose={() => setShowReplanSuggestion(null)}
             footer={
               <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                <button className="ui-secondary-button" type="button" onClick={() => setShowReplanSuggestion(null)}>
+                <Button variant="secondary" type="button" onClick={() => setShowReplanSuggestion(null)}>
                   暂不调整
-                </button>
-                <button
-                  className="ui-primary-button"
+                </Button>
+                <Button
+                  variant="primary"
                   type="button"
                   disabled={quota?.remainingCount === 0}
                   onClick={() => {
@@ -953,7 +954,7 @@ function StudyPlanWorkspace({ userId }: { userId: string }) {
                   }}
                 >
                   根据最新数据重新规划
-                </button>
+                </Button>
               </div>
             }
           >
@@ -983,7 +984,7 @@ function StudyPlanHeader({ quota }: { quota?: StudyPlanGenerationQuota }) {
       </div>
       {quota ? <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <span className="task-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-          <MaterialIcon name="event_repeat" size={14} />
+          <Icon name="event_repeat" size={14} />
           本月可调整：{quota.remainingCount}/{quota.limit} 次
         </span>
       </div> : null}
@@ -993,18 +994,18 @@ function StudyPlanHeader({ quota }: { quota?: StudyPlanGenerationQuota }) {
 
 function EmptyPlan({ onGenerate }: { onGenerate: () => void }) {
   return (
-    <GlassPanel style={styles.emptyCard}>
+    <Panel style={styles.emptyCard}>
       <div style={{ width: 64, height: 64, borderRadius: 20, background: 'var(--surface-container-low)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
-        <MaterialIcon name="school" size={36} />
+        <Icon name="school" size={36} />
       </div>
       <h2 className="ui-title-headline">准备开始你的雅思写作计划</h2>
       <p className="ui-body-md" style={{ maxWidth: 440, margin: '8px auto', color: 'var(--text-secondary)' }}>
         系统会根据你的目标分数、备考时间和真实写作表现，为整个备考周期安排训练、休息和模考。
       </p>
-      <button className="ui-primary-button" type="button" onClick={onGenerate} style={{ marginTop: 16, padding: '12px 32px', fontSize: 15 }}>
+      <Button variant="primary" type="button" onClick={onGenerate} style={{ marginTop: 16, padding: '12px 32px', fontSize: 15 }}>
         创建学习计划
-      </button>
+      </Button>
       <p className="ui-label" style={{ marginTop: 8, color: 'var(--text-secondary)' }}>预计用时 2 分钟</p>
-    </GlassPanel>
+    </Panel>
   )
 }

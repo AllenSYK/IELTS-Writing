@@ -2,14 +2,14 @@
   display: grid;
   justify-items: start;
   gap: var(--space-1);
-  padding-block: var(--space-2);
 }
 
 .overall strong {
   font-family: var(--font-editorial);
-  font-size: clamp(3rem, 1rem + 6vw, 5rem);
+  font-size: clamp(2.75rem, 1.5rem + 4vw, 4rem);
   font-weight: 500;
   line-height: 1;
+  color: var(--ds-ink);
   font-variant-numeric: lining-nums tabular-nums;
 }
 
@@ -28,17 +28,6 @@
   text-decoration: underline;
 }
 
-:global(dialog)[open].detail {
-  max-block-size: min(44rem, calc(100dvh - 2rem));
-  overscroll-behavior: contain;
-}
-
-.detail::backdrop,
-.annotation::backdrop {
-  overflow: hidden;
-  overscroll-behavior: contain;
-}
-
 .feedback {
   display: grid;
   gap: var(--space-3);
@@ -53,35 +42,12 @@
   padding-inline-start: 1.4em;
 }
 
-:global(dialog)[open].annotation {
-  inline-size: min(29rem, calc(100vw - 2rem));
-  transition: none;
-  overflow: hidden;
-  overscroll-behavior: contain;
-}
-
-@media (min-width: 721px) {
-  :global(dialog)[open].annotation[data-positioned] {
-    position: fixed;
-    inset: auto;
-    top: var(--annotation-top);
-    left: var(--annotation-left);
-    margin: 0;
-    translate: none;
-  }
-
-  @supports (position-area: block-end span-inline-end) and (position-try-fallbacks: flip-block) {
-    :global(dialog)[open].annotation[data-native-anchor] {
-      position-anchor: var(--annotation-anchor);
-      position-area: block-end span-inline-end;
-      position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
-      inset: auto;
-      position: fixed;
-      margin: 4px;
-      translate: none;
-      max-height: min(30rem, calc(100dvh - 2rem));
-    }
-  }
+.annotationPopover {
+  inline-size: min(26rem, calc(100vw - 2rem));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
 }
 
 .modelSettings {
@@ -109,13 +75,9 @@
 }
 
 .original :global(.annotation-mark):focus-visible {
-  outline: 2px solid var(--focus-color);
-  outline-offset: 3px;
-}
-
-.overall,
-.scoreNotice {
-  padding-inline: var(--space-4);
+  outline: none;
+  text-decoration-style: double;
+  text-decoration-thickness: 2px;
 }
 
 .taskBand {

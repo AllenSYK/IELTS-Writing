@@ -2,9 +2,8 @@
 
 import { useState } from 'react'
 import useSWR from 'swr'
-import { GlassPanel } from '@/components/app-ui'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
-import { Button } from '@/components/ui/controls'
+import { Panel, Button } from '@/components/ui/controls'
 import { feedbackStatusLabels, type FeedbackStatus } from '@/lib/feedback-thread'
 import { FeedbackThread } from './FeedbackThread'
 import styles from './feedback-thread.module.css'
@@ -34,7 +33,7 @@ function FeedbackList({ userId, refreshToken }: { userId: string; refreshToken: 
     [string, string, number], loadFeedback)
   const [expanded, setExpanded] = useState<string | null>(null)
 
-  return <GlassPanel className="settings-section">
+  return <Panel className="settings-section">
     <div className="settings-section-header">
       <h2 className="ui-title-md">我的反馈</h2>
       <Button variant="quiet" onClick={() => void mutate()} disabled={isValidating}>
@@ -58,5 +57,5 @@ function FeedbackList({ userId, refreshToken }: { userId: string; refreshToken: 
         </div>
       </li>)}
     </ul> : null}
-  </GlassPanel>
+  </Panel>
 }

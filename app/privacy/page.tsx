@@ -1,4 +1,4 @@
-import { GlassPanel } from '@/components/app-ui'
+import { Panel } from '@/components/ui/controls'
 import { LegalSections } from '@/components/legal/LegalSections'
 import { PrivacyEffectiveDate, PrivacySections } from '@/lib/legal-content'
 
@@ -16,9 +16,9 @@ export default function PrivacyPage() {
             </p>
           </div>
         </header>
-        <GlassPanel className="legal-card">
+        <Panel className="legal-card">
           <LegalSections sections={PrivacySections} />
-        </GlassPanel>
+        </Panel>
       </section>
     </main>
   )

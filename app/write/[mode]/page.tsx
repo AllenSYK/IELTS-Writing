@@ -10,8 +10,9 @@ import { useParams } from 'next/navigation'
 import { AsyncButton, ConfirmDialog, useDebouncedValue, useNetworkStatus, useToast } from '@/components/interaction-system'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
 import { PageSkeleton } from '@/components/loading/PageSkeleton'
-import { MaterialIcon } from '@/components/app-ui'
+import { Icon } from '@/components/app-ui'
 import { writingVisualContext } from '@/lib/assessment-visual-context'
+import { Button } from '@/components/ui/controls'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
 import { Task1Visual } from '@/components/task1/Task1Visual'
 import {
@@ -92,14 +93,6 @@ type SaveStatus = 'restoring' | 'idle' | 'saving' | 'saved' | 'offline' | 'error
 type SubmitStatus = 'idle' | 'saving' | 'submitting' | 'organizing' | 'success' | 'error'
 
 const mockTaskOrder: MockTaskType[] = ['task1', 'task2']
-const evaluationStages = [
-  '正在保存作文',
-  '正在请求评分',
-  '正在解析评分结果',
-  '初步评分已完成',
-  '正在补充详细批改',
-  '详细批改已完成'
-]
 const AI_EVALUATION_TIMEOUT_MS = 10 * 60 * 1000
 
 function normalizeMode(value: string | string[] | undefined): WritingTaskType {
@@ -229,28 +222,11 @@ const IsolatedTimer = memo(function IsolatedTimer({
     if (timeLeft === 0) onExpire()
   }, [timeLeft, onExpire])
 
-  const progress = 62.8 - (timeLeft / (durationMinutes * 60)) * 62.8
   const timerTone = timeLeft <= 60 ? 'timer-critical' : timeLeft <= 600 ? 'timer-warning' : ''
 
   return (
     <div className="exam-info-item">
-      <div className="mini-ring">
-        <svg viewBox="0 0 24 24">
-          <circle className="track" cx="12" cy="12" fill="transparent" r="10" strokeWidth="2" />
-          <circle
-            className="value"
-            cx="12"
-            cy="12"
-            fill="transparent"
-            r="10"
-            strokeDasharray="62.8"
-            strokeDashoffset={progress}
-            strokeLinecap="round"
-            strokeWidth="2"
-          />
-        </svg>
-        <MaterialIcon name="timer" filled />
-      </div>
+      <Icon name="timer" size={16} />
       <span className={`exam-timer ${timerTone}`} aria-live={timeLeft <= 60 ? 'assertive' : 'polite'}>
         {formatTime(timeLeft)}
       </span>
@@ -1443,12 +1419,12 @@ export default function WritePage() {
           <h1 id="question-load-title" className="ui-title-md">暂时无法加载题目</h1>
           <p role="alert">{questionLoadError}</p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            <button className="ui-primary-button" type="button" onClick={() => {
+            <Button variant="primary" type="button" onClick={() => {
               setQuestionLoadError('')
               setPromptGenerationNotice('')
               setQuestionLoadAttempt((attempt) => attempt + 1)
-            }}>重试</button>
-            <a className="ui-secondary-button" href={studyPlanTaskId ? '/study-plan' : '/practice'}>
+            }}>重试</Button>
+            <a className="ds-button ds-button--secondary" href={studyPlanTaskId ? '/study-plan' : '/practice'}>
               {studyPlanTaskId ? '返回学习计划' : '返回练习'}
             </a>
           </div>
@@ -1468,9 +1444,9 @@ export default function WritePage() {
   return (
     <main className="exam-page" data-main-content tabIndex={-1}>
       <header className="exam-topbar">
-        <div className="exam-brand-row">
+        <div className="exam-brand-row ui-inline-row">
           <span className="exam-ielts-mark">IELTS</span>
-          <span className="ui-body-md">|</span>
+
           <span className="ui-body-md">{mode === 'mock' ? `Mock · ${activeMockTask === 'task1' ? 'Task 1' : 'Task 2'}` : activeQuestion.taskType === 'task1' ? 'Task 1' : 'Task 2'}</span>
         </div>
 
@@ -1491,12 +1467,11 @@ export default function WritePage() {
               <span>/{wordTarget}</span>
             </span>
           </div>
-          {mode === 'mock' ? null : null}
         </div>
 
         <div className="exam-actions">
           <span className={`saved-state inline-status ${saveStatus === 'saved' ? 'success' : saveStatus === 'error' ? 'error' : ''}`} aria-live="polite">
-            <MaterialIcon
+            <Icon
               name={saveStatus === 'saving' ? 'sync' : saveStatus === 'offline' ? 'cloud_off' : saveStatus === 'error' ? 'sync_problem' : 'cloud_done'}
               size={16}
             />
@@ -1513,10 +1488,10 @@ export default function WritePage() {
           {draftSaveIssue?.full ? (
             <a className="exam-exit" href={`/practice?drafts=1&draftTab=${mode}`} target="_blank" rel="noopener noreferrer">管理草稿</a>
           ) : null}
-          <button className="exam-exit" type="button" onClick={() => setShowExitConfirm(true)}>
-            <MaterialIcon name="logout" size={16} />
+          <Button className="exam-exit" variant="quiet" onClick={() => setShowExitConfirm(true)}>
+            <Icon name="logout" size={16} />
             退出
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -1659,10 +1634,10 @@ export default function WritePage() {
 
         <section className="exam-right-pane">
           <div className="editor-toolbar">
-            <button className="spell-toggle" type="button" onClick={() => setSpellcheck((current) => !current)}>
-              <MaterialIcon name="spellcheck" size={18} />
+            <Button variant="quiet" aria-pressed={spellcheck} onClick={() => setSpellcheck((current) => !current)}>
+              <Icon name="spellcheck" size={18} />
               拼写检查：{spellcheck ? '开' : '关'}
-            </button>
+            </Button>
             {!userId ? <Link className="ds-button ds-button--secondary" href={loginHref} target="_blank"
               rel="noopener noreferrer">重新登录后提交</Link> : <AsyncButton
               className="submit-essay-button"
@@ -1681,7 +1656,7 @@ export default function WritePage() {
             {promptGenerationNotice ? (
               <div className="prompt-generation-notice" role="alert">
                 <div className="notice-icon">
-                  <MaterialIcon name="info" size={20} />
+                  <Icon name="info" size={20} />
                 </div>
                 <div className="notice-content">
                   <strong>题目生成提示</strong>
@@ -1718,29 +1693,12 @@ export default function WritePage() {
             />
             <div className="editor-footer" />
             {loading ? (
-              <section className="editor-progress-panel" role="status" aria-live="polite">
-                <div className="progress-header">
-                  <h2 className="ui-title-md">正在批改作文</h2>
-                  <button className="cancel-button" type="button" onClick={cancelEvaluation}>
-                    取消
-                  </button>
+              <section className="editor-progress-panel">
+                <div role="status">
+                  <strong>{stageIndex < 3 ? '正在批改作文' : '正在整理批改结果'}</strong>
+                  <span className="elapsed-time">已用时 {elapsedTime} 秒</span>
                 </div>
-                <ol className="stage-list">
-                  {evaluationStages.map((stage, index) => (
-                    <li key={stage} className={index < stageIndex ? 'is-done' : index === stageIndex ? 'is-active' : ''}>
-                      <span className="stage-dot" />
-                      <span>{stage}</span>
-                    </li>
-                  ))}
-                </ol>
-                <div className="progress-footer">
-                  <p className="ui-body-md" style={{ fontSize: 12, color: 'var(--on-surface-variant)' }}>
-                    {stageIndex < 3 ? '正在等待批改结果…' : '详细批改仍在处理，不影响初步评分展示'}
-                  </p>
-                  <p className="elapsed-time" style={{ fontSize: 12, color: 'var(--on-surface-variant)', marginTop: 4 }}>
-                    已用时：{elapsedTime} 秒
-                  </p>
-                </div>
+                <Button variant="quiet" onClick={cancelEvaluation}>取消</Button>
               </section>
             ) : null}
           </div>
@@ -1775,6 +1733,9 @@ export default function WritePage() {
 
       <CenteredDialog
         open={showExitConfirm}
+        variant="confirmation"
+        closeDisabled={isSavingBeforeExit}
+        showClose={false}
         title="退出当前写作？"
         description="保存草稿后返回练习页。"
         onClose={() => {
@@ -1784,23 +1745,23 @@ export default function WritePage() {
           }
         }}
         footer={<>
-          <button type="button" className="ui-secondary-button" autoFocus disabled={isSavingBeforeExit} onClick={() => {
+          <Button variant="secondary" autoFocus disabled={isSavingBeforeExit} onClick={() => {
             setShowExitConfirm(false)
             setExitSaveError('')
-          }}>继续写作</button>
-          {exitSaveError && draftSaveIssue?.localSaved ? <button type="button" className="ui-secondary-button" disabled={isSavingBeforeExit} onClick={() => {
+          }}>继续写作</Button>
+          {exitSaveError && draftSaveIssue?.localSaved ? <Button variant="secondary" disabled={isSavingBeforeExit} onClick={() => {
             confirmedExitRef.current = true
             window.location.assign(`/practice?drafts=1&draftTab=${mode}`)
-          }}>保存在此设备并退出</button> : null}
-          <button type="button" className="ui-primary-button" disabled={isSavingBeforeExit} onClick={() => void handleConfirmedExit()}>
+          }}>保存在此设备并退出</Button> : null}
+          <Button busy={isSavingBeforeExit} onClick={() => void handleConfirmedExit()}>
             {isSavingBeforeExit ? '保存中…' : exitSaveError ? '重试保存' : '保存并退出'}
-          </button>
+          </Button>
         </>}
       >
-        <div role="status">
-          {exitSaveError && <p className="ui-body-md">{exitSaveError}{draftSaveIssue?.localSaved ? ' 作文已保存在此设备，可从草稿记录继续。' : ''}</p>}
-        </div>
-        {draftSaveIssue?.full ? <a href={`/practice?drafts=1&draftTab=${mode}`} target="_blank" rel="noopener noreferrer">打开草稿管理（新标签页）</a> : null}
+        {exitSaveError ? <div role="status">
+          <p className="ui-body-md">{exitSaveError}{draftSaveIssue?.localSaved ? ' 作文已保存在此设备，可从草稿记录继续。' : ''}</p>
+          {draftSaveIssue?.full ? <a href={`/practice?drafts=1&draftTab=${mode}`} target="_blank" rel="noopener noreferrer">打开草稿管理（新标签页）</a> : null}
+        </div> : null}
       </CenteredDialog>
 
       <ConfirmDialog

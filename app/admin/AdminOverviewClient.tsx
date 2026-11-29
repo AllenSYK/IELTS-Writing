@@ -1,5 +1,6 @@
 'use client'
 
+import { Button } from '@/components/ui/controls'
 import useSWR from 'swr'
 import { ArrowRight, BrainCircuit, CreditCard, Download, Gift, KeyRound, Link2, Receipt, RefreshCw, TriangleAlert, UsersRound } from 'lucide-react'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
@@ -43,8 +44,8 @@ export function AdminOverviewClient() {
       <AdminPageHeader eyebrow="ADMIN OVERVIEW" title="管理中心" description="统一查看会员订阅、单次付款、试用与用户账号；每30秒刷新。"
         actions={<>
           <button className="admin-icon-button" type="button" aria-label="刷新总览" disabled={isValidating} onClick={() => void mutate()}><RefreshCw size={17} className={isValidating ? 'admin-spin' : ''} /></button>
-          <button className="admin-secondary-button" type="button" onClick={exportOverview} disabled={!data}><Download size={16} />导出数据</button>
-          <a className="admin-primary-button" href="/admin/memberships"><CreditCard size={16} />会员管理</a>
+          <Button variant="secondary" type="button" onClick={exportOverview} disabled={!data}><Download size={16} />导出数据</Button>
+          <a className="ds-button ds-button--primary" href="/admin/memberships"><CreditCard size={16} />会员管理</a>
         </>} />
       {error ? <AdminError message={error.message || '无法加载总览。'} onRetry={() => void mutate()} /> : null}
       <section className="admin-stat-grid admin-stat-grid-six" aria-label="关键数据">

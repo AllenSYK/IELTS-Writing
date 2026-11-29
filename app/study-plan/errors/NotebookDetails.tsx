@@ -1,5 +1,6 @@
 'use client'
 
+import { Button } from '@/components/ui/controls'
 import { useRef, useState } from 'react'
 import useSWR from 'swr'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
@@ -53,10 +54,10 @@ export function NotebookDetails({ pattern, recordId, userId, actions, onClose }:
       closeDisabled={generating} onClose={onClose}
       footer={reviewable && (
         <div className={styles.dialogActions}>
-          <button className="ui-secondary-button" type="button" disabled={generating} onClick={generate}>
+          <Button variant="secondary" type="button" disabled={generating} onClick={generate}>
             {generating ? '正在生成同类题…' : failure ? '重试生成同类题' : '生成同类专项练习'}
-          </button>
-          <button className="ui-primary-button" type="button" disabled={generating} onClick={() => actions.onStart(pattern)}>开始练习</button>
+          </Button>
+          <Button variant="primary" type="button" disabled={generating} onClick={() => actions.onStart(pattern)}>开始练习</Button>
         </div>
       )}
     >
@@ -100,7 +101,7 @@ function ExampleList({ endpoint, userId, label, filter }: {
       {error ? (
         <div className={styles.inline}>
           <p className={styles.failure} role="alert">例句加载失败。</p>
-          <button className="ui-secondary-button" type="button" onClick={() => void mutate()}>重试加载例句</button>
+          <Button variant="secondary" type="button" onClick={() => void mutate()}>重试加载例句</Button>
         </div>
       ) : isLoading ? <p role="status">正在加载例句…</p> : data && (
         <>
@@ -126,8 +127,8 @@ function ExampleList({ endpoint, userId, label, filter }: {
           </ul>
           {data.total > data.limit && (
             <div className={styles.pagination}>
-              <button className="ui-secondary-button" type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>上一页例句</button>
-              <button className="ui-secondary-button" type="button" disabled={page >= Math.ceil(data.total / data.limit)} onClick={() => setPage(page + 1)}>下一页例句</button>
+              <Button variant="secondary" type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>上一页例句</Button>
+              <Button variant="secondary" type="button" disabled={page >= Math.ceil(data.total / data.limit)} onClick={() => setPage(page + 1)}>下一页例句</Button>
             </div>
           )}
         </>

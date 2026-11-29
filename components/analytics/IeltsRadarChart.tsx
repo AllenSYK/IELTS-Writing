@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { MaterialIcon } from '@/components/app-ui'
+import { Icon } from '@/components/app-ui'
 import type { RadarMetric } from '@/lib/learning-analytics'
 import { formatBandNumber } from '@/lib/ielts-scoring'
 
@@ -42,7 +42,7 @@ export function IeltsRadarChart({ metrics }: { metrics: RadarMetric[] }) {
   if (!hasData) {
     return (
       <div className="radar-empty-state">
-        <MaterialIcon name="radar" size={28} />
+        <Icon name="radar" size={28} />
         <p>完成更多作文批改后，系统会用真实四项评分生成标准表现雷达图。</p>
       </div>
     )
@@ -94,7 +94,7 @@ export function IeltsRadarChart({ metrics }: { metrics: RadarMetric[] }) {
         <polygon
           points={pointsToString(geometry.current)}
           fill="url(#radar-current-fill)"
-          stroke="#0058bc"
+          stroke="var(--ds-action)"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth="2.5"
@@ -109,7 +109,7 @@ export function IeltsRadarChart({ metrics }: { metrics: RadarMetric[] }) {
               cy={point.y}
               r="5"
               fill="#ffffff"
-              stroke="#0058bc"
+              stroke="var(--ds-action)"
               strokeWidth="2"
               tabIndex={0}
               onFocus={() => setHovered(metric)}

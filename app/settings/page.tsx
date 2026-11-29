@@ -1,8 +1,8 @@
 'use client'
 
+import { Button, Input, Panel } from '@/components/ui/controls'
 import { useState } from 'react'
 import useSWR, { useSWRConfig } from 'swr'
-import { GlassPanel } from '@/components/app-ui'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
 import { clearUserLearningBrowserState } from '@/lib/user-storage'
@@ -84,10 +84,10 @@ export default function SettingsPage() {
     <main className="ui-page" data-main-content tabIndex={-1}>
       <section className="result-main">
         <h1 className="ui-title-display">账号设置</h1>
-        <GlassPanel level={2} className="empty-state">
+        <Panel className="empty-state">
           <h2 className="ui-title-headline">隐私与学习数据</h2>
           <p>查看授权状态，管理跨境传输同意及学习记录。<a href="/privacy">查看隐私政策</a></p>
-          {error ? <p role="alert">{error.message} <button className="ui-secondary-button" type="button" onClick={() => void mutate()}>重试</button></p> : null}
+          {error ? <p role="alert">{error.message} <Button variant="secondary" type="button" onClick={() => void mutate()}>重试</Button></p> : null}
           {!data && !error ? <p role="status">正在读取授权状态…</p> : null}
           {data ? (
             <ul>
@@ -103,21 +103,21 @@ export default function SettingsPage() {
             </ul>
           ) : null}
           <div className="result-actions-row">
-            {data ? <button className="ui-secondary-button" type="button" onClick={() => open(granted ? 'withdraw' : 'grant')}>
+            {data ? <Button variant="secondary" type="button" onClick={() => open(granted ? 'withdraw' : 'grant')}>
               {granted ? '撤回跨境传输同意' : '同意跨境传输'}
-            </button> : null}
-            <button className="ui-secondary-button" type="button" disabled={!userId} onClick={() => open('delete')}>{confirmation}</button>
+            </Button> : null}
+            <Button variant="secondary" type="button" disabled={!userId} onClick={() => open('delete')}>{confirmation}</Button>
           </div>
           <p role="status">{message}</p>
-        </GlassPanel>
+        </Panel>
       </section>
       <CenteredDialog
         open={action !== null}
         title={action === 'delete' ? '确认删除学习记录' : action === 'withdraw' ? '确认撤回跨境传输同意' : '确认跨境传输同意'}
         onClose={() => { if (!busy) open(null) }}
         footer={<>
-          <button autoFocus className="ui-secondary-button" type="button" disabled={busy} onClick={() => open(null)}>取消</button>
-          <button className={action === 'delete' ? 'danger-action-button' : 'ui-primary-button'} type="button"
+          <Button autoFocus variant="secondary" type="button" disabled={busy} onClick={() => open(null)}>取消</Button>
+          <button className={action === 'delete' ? 'danger-action-button' : 'ds-button ds-button--primary'} type="button"
             disabled={busy || (action === 'delete' && typed !== confirmation)} onClick={() => void confirm()}>
             {busy ? '处理中…' : action === 'delete' ? '确认永久删除' : '确认'}
           </button>
@@ -125,7 +125,7 @@ export default function SettingsPage() {
       >
         {action === 'delete' ? <>
           <p>此操作会删除作文、批改报告、云端草稿、上传题目和图片、错题本及学习规划，删除后无法恢复。</p>
-          <label>输入「{confirmation}」以确认<input className="ui-input" value={typed} onChange={(event) => setTyped(event.target.value)} /></label>
+          <label>输入「{confirmation}」以确认<Input className="ui-input" value={typed} onChange={(event) => setTyped(event.target.value)} /></label>
         </> : action === 'withdraw' ? (
           <p>撤回后，云端保存、AI 批改和依赖 AI 的功能可能受限。你可随时在此页重新授权。</p>
         ) : (

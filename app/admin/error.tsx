@@ -1,5 +1,6 @@
 'use client'
 
+import { Button } from '@/components/ui/controls'
 import { useEffect, useState } from 'react'
 import { AlertTriangle, RefreshCw, Home, ChevronDown, ChevronUp } from 'lucide-react'
 
@@ -97,33 +98,33 @@ export default function AdminError({ error, reset }: AdminErrorProps) {
 
         <div className="admin-error-actions">
           {!is401 && (
-            <button type="button"
+            <Button type="button"
               onClick={handleReset}
               disabled={isResetting}
-              className="admin-primary-button"
+              variant="primary"
             >
               <RefreshCw size={16} className={isResetting ? 'admin-spin' : ''} />
               {isResetting ? '重试中...' : '重试'}
-            </button>
+            </Button>
           )}
           
           {!is401 && !is403 && (
-            <button type="button"
+            <Button type="button"
               onClick={() => window.location.assign('/admin')}
-              className="admin-secondary-button"
+              variant="secondary"
             >
               <Home size={16} />
               返回管理首页
-            </button>
+            </Button>
           )}
 
           {is401 && (
-            <button type="button"
+            <Button type="button"
               onClick={() => window.location.assign('/login?returnTo=/admin')}
-              className="admin-primary-button"
+              variant="primary"
             >
               重新登录
-            </button>
+            </Button>
           )}
         </div>
 

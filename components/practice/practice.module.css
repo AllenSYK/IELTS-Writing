@@ -31,7 +31,7 @@
 .task {
   min-inline-size: 0;
   align-content: start;
-  border-block-start: 1px solid var(--outline-variant);
+  border-block-start: 1px solid var(--ds-border);
   padding-block-start: var(--space-4, 16px);
 }
 
@@ -60,7 +60,7 @@
   inline-size: fit-content;
   cursor: pointer;
   padding-block: 0.4rem;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
 }
 
 .choice {
@@ -80,13 +80,13 @@
 .choice span {
   display: block;
   padding: 0.45rem 0.75rem;
-  border: 1px solid var(--outline-variant);
+  border: 1px solid var(--ds-border);
   border-radius: 999px;
   line-height: 1.35;
 }
 
 .choice input:checked + span {
-  background: var(--surface-container-high);
+  background: var(--ds-hover);
   border-color: currentColor;
   font-weight: 650;
 }
@@ -97,18 +97,18 @@
 }
 
 .actions {
-  border-block-start: 1px solid var(--outline-variant);
+  border-block-start: 1px solid var(--ds-border);
   padding-block-start: var(--space-4, 16px);
 }
 
 .actions span {
   margin-inline-end: auto;
-  color: var(--on-surface-variant);
+  color: var(--ds-muted);
 }
 
 .dropzone {
   padding: var(--space-4, 16px);
-  border: 1px dashed var(--outline-variant);
+  border: 1px dashed var(--ds-border);
   border-radius: var(--radius-md, 12px);
 }
 

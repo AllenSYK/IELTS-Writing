@@ -1,7 +1,7 @@
 'use client'
 
 import type { CSSProperties } from 'react'
-import { MaterialIcon } from '@/components/app-ui'
+import { Icon } from '@/components/app-ui'
 import { buildGoalStatus } from '@/lib/learning-analytics'
 import { formatBandNumber } from '@/lib/ielts-scoring'
 import type { UserProfile } from '@/lib/user-profile'
@@ -74,7 +74,7 @@ export function GoalStatusPanel({
             </div>
           </dl>
           <div className="goal-focus-box">
-            <MaterialIcon name="target" size={18} />
+            <Icon name="target" size={18} />
             <span>
               {status.focusDimensions.length > 0
                 ? `预计还需要提高：${status.focusDimensions.join('、')}`
@@ -84,7 +84,7 @@ export function GoalStatusPanel({
         </>
       ) : (
         <div className="goal-empty-state">
-          <MaterialIcon name="insights" size={22} />
+          <Icon name="insights" size={22} />
           <p>{emptyMessage || '完成一次真实批改后，这里会显示当前平均分、距离目标和本周完成情况。'}</p>
         </div>
       )}

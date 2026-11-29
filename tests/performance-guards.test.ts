@@ -16,13 +16,12 @@ async function readTsxTree(relativeRoot: string) {
   )
 }
 
-test('web fonts use compressed sources without changing the declared families or weights', async () => {
+test('Inter uses compressed sources and retired symbol fonts do not load', async () => {
   const css = await readFile(new URL('../app/globals.css', import.meta.url), 'utf8')
 
   assert.match(css, /font-family:\s*"Inter"/)
-  assert.match(css, /font-family:\s*"Material Symbols Outlined"/)
   assert.match(css, /inter-400\.woff2/)
-  assert.match(css, /material-symbols-outlined-400\.woff2/)
+  assert.doesNotMatch(css, /material-symbols-outlined-400\.woff2/)
   assert.doesNotMatch(css, /url\("\/fonts\/[^"]+\.ttf"\)/)
 })
 

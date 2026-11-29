@@ -10,26 +10,26 @@ export const styles: Record<string, CSSProperties> = {
     padding: 24,
     borderRadius: 28,
     marginBottom: 24,
-    background: 'var(--surface-container-high)',
-    border: '1px solid var(--glass-border-1)'
+    background: 'var(--ds-hover)',
+    border: '1px solid var(--ds-border)'
   },
   replanBanner: {
     padding: 20,
     borderRadius: 20,
     marginBottom: 24,
-    background: 'var(--surface-container-high)',
-    border: '1px solid var(--glass-border-1)'
+    background: 'var(--ds-hover)',
+    border: '1px solid var(--ds-border)'
   },
   progressBar: {
     height: 6,
     borderRadius: 3,
-    background: 'var(--surface-container-low)',
+    background: 'var(--ds-sidebar)',
     overflow: 'hidden'
   },
   progressFill: {
     height: '100%',
     borderRadius: 3,
-    background: 'var(--primary)',
+    background: 'var(--ds-action)',
     transition: 'width 0.3s ease'
   },
   failedBanner: {
@@ -52,7 +52,7 @@ export const styles: Record<string, CSSProperties> = {
   overviewItem: {
     padding: '10px 12px',
     borderRadius: 14,
-    background: 'var(--surface-container-low)',
+    background: 'var(--ds-sidebar)',
     display: 'flex',
     flexDirection: 'column',
     gap: 2
@@ -76,7 +76,7 @@ export const styles: Record<string, CSSProperties> = {
   calendarWeekDay: {
     textAlign: 'center',
     fontSize: 13,
-    color: 'var(--text-secondary)',
+    color: 'var(--ds-muted)',
     padding: '4px 0',
     fontWeight: 600
   },
@@ -127,7 +127,7 @@ export const styles: Record<string, CSSProperties> = {
   },
   calendarMinutes: {
     fontSize: 12,
-    color: 'var(--text-secondary)',
+    color: 'var(--ds-muted)',
     lineHeight: 1,
     marginTop: 'auto'
   },
@@ -137,7 +137,7 @@ export const styles: Record<string, CSSProperties> = {
     flexWrap: 'wrap',
     marginTop: 12,
     paddingTop: 12,
-    borderTop: '1px solid var(--glass-border-1)'
+    borderTop: '1px solid var(--ds-border)'
   },
   todayCard: {
     padding: 20,
@@ -149,7 +149,7 @@ export const styles: Record<string, CSSProperties> = {
     alignItems: 'center',
     padding: '10px 14px',
     borderRadius: 14,
-    background: 'var(--surface-container-low)',
+    background: 'var(--ds-sidebar)',
     gap: 8
   },
   taskMiniCard: {
@@ -158,7 +158,7 @@ export const styles: Record<string, CSSProperties> = {
     gap: 8,
     padding: '8px 12px',
     borderRadius: 12,
-    background: 'var(--surface-container-low)',
+    background: 'var(--ds-sidebar)',
     cursor: 'pointer'
   },
   bottomActions: {

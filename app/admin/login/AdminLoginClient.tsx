@@ -1,5 +1,6 @@
 'use client'
 
+import { Button, Input } from '@/components/ui/controls'
 import Link from 'next/link'
 import { FormEvent, useState } from 'react'
 import {
@@ -144,7 +145,7 @@ export function AdminLoginClient({
                 <span>管理员邮箱</span>
                 <div className="auth-input-shell">
                   <Mail size={18} aria-hidden="true" />
-                  <input
+                  <Input
                     type="email"
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
@@ -159,7 +160,7 @@ export function AdminLoginClient({
                 <span>密码</span>
                 <div className="auth-input-shell">
                   <LockKeyhole size={18} aria-hidden="true" />
-                  <input
+                  <Input
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
@@ -180,10 +181,10 @@ export function AdminLoginClient({
 
               {error ? <p className="auth-error" role="alert">{error}</p> : null}
 
-              <button className="ui-primary-button auth-submit auth-main-button" type="submit" disabled={loading}>
+              <Button variant="primary" className="auth-submit auth-main-button" type="submit" disabled={loading}>
                 {loading ? <Loader2 className="admin-spin" size={18} /> : <LogIn size={18} />}
                 {loading ? '正在验证管理员身份' : '登录管理后台'}
-              </button>
+              </Button>
             </form>
           </>
         )}
@@ -192,12 +193,12 @@ export function AdminLoginClient({
 
         <div className="admin-login-actions">
           {isNotAdmin ? (
-            <button className="ui-primary-button" type="button" onClick={switchAccount} disabled={switching}>
+            <Button variant="primary" type="button" onClick={switchAccount} disabled={switching}>
               {switching ? <Loader2 className="admin-spin" size={17} /> : <LogOut size={17} />}
               {switching ? '正在退出当前账号' : '退出并切换管理员账号'}
-            </button>
+            </Button>
           ) : null}
-          <Link className="ui-secondary-button" href="/">
+          <Link className="ds-button ds-button--secondary" href="/">
             <ArrowLeft size={17} aria-hidden="true" />
             返回首页
           </Link>

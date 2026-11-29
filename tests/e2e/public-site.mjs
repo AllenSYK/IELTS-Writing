@@ -91,7 +91,7 @@ try {
   for (const text of ['雅思写作 AI 批改', '从写作到批改', '常见问题']) {
     assert.ok(await staticPage.getByRole('heading', { name: new RegExp(text) }).first().isVisible(), `no-JS heading: ${text}`)
   }
-  assert.ok(await staticPage.getByRole('textbox', { name: '示例作文（只读）' }).isVisible())
+  assert.ok(await staticPage.getByRole('region', { name: '示例作文' }).isVisible())
   await staticPage.getByText('AI 批改会提供什么反馈？', { exact: true }).click()
   assert.ok(await staticPage.getByText(/每篇作答可查看模拟总分/).isVisible())
   assert.equal(await staticPage.locator('a[href^="/resources"]').count(), 0)

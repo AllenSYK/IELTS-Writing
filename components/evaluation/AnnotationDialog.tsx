@@ -1,10 +1,12 @@
 'use client'
 
-import { useId, useLayoutEffect, type RefObject } from 'react'
+import { useCallback, useId, useSyncExternalStore, type RefObject } from 'react'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
-import { Button } from '@/components/ui/controls'
+import { AnchoredPopover } from '@/components/ui/AnchoredPopover'
+import { Button, IconButton } from '@/components/ui/controls'
+import { X } from 'lucide-react'
 import styles from './report.module.css'
-import { MaterialIcon } from '@/components/app-ui'
+import { Icon } from '@/components/app-ui'
 import { isResolvedAnnotation } from '@/lib/essay-annotations'
 import {
   EssayAnnotationCriterionLabels,
@@ -30,6 +32,15 @@ type AnnotationActions = {
   onAcceptAllRequest: () => void
 }
 
+const desktop = '(min-width: 721px)'
+function subscribeToWidth(notify: () => void) {
+  const query = window.matchMedia(desktop)
+  query.addEventListener('change', notify)
+  return () => query.removeEventListener('change', notify)
+}
+const isDesktop = () => window.matchMedia(desktop).matches
+const isMobileOnServer = () => false
+
 export function AnnotationDialog({ annotation, anchorRef, overlapIds, annotations, originalEssay, actions, onClose, onSelect }: {
   annotation: EssayAnnotation | null
   anchorRef: RefObject<HTMLButtonElement | null>
@@ -41,71 +52,17 @@ export function AnnotationDialog({ annotation, anchorRef, overlapIds, annotation
   onSelect: (annotationId: string) => void
 }) {
   const dialogId = useId()
+  const wide = useSyncExternalStore(subscribeToWidth, isDesktop, isMobileOnServer)
   const annotationId = annotation?.id
-  useLayoutEffect(() => {
+  const getAnchor = useCallback(() => {
     const trigger = anchorRef.current
-    const dialog = document.getElementById(dialogId)
-    if (!annotationId || !trigger || !dialog) return
-    const anchor = trigger.dataset.annotationIds?.split(' ').includes(annotationId)
-      ? trigger
-      : trigger.closest('.annotated-essay')?.querySelector<HTMLElement>(
-        `[data-annotation-ids~="${CSS.escape(annotationId)}"]`
-      )
-    if (!anchor) return
-
-    const anchorName = `--annotation-${dialogId.replace(/[^a-zA-Z0-9_-]/g, '')}`
-    const native = CSS.supports('position-area: block-end span-inline-end') &&
-      CSS.supports('position-try-fallbacks: flip-block')
-    function position() {
-      if (!anchor?.isConnected || !dialog) return
-      const rect = anchor.getBoundingClientRect()
-      const { clientHeight: height, clientWidth: width } = document.documentElement
-      const gap = 12
-      const above = rect.top - 2 * gap
-      const below = height - rect.bottom - 2 * gap
-      const usable = width >= 721 && rect.bottom > 0 && rect.top < height && Math.max(above, below) >= 200
-      dialog.removeAttribute('data-positioned')
-      dialog.style.removeProperty('translate')
-      dialog.style.removeProperty('max-height')
-      dialog.style.removeProperty('margin')
-      dialog.toggleAttribute('data-native-anchor', usable && native)
-      if (!usable) return
-      const blockSize = Math.min(Math.max(above, below), 480)
-      dialog.style.translate = 'none'
-      dialog.style.maxHeight = `${blockSize}px`
-      if (native) {
-        const panel = dialog.getBoundingClientRect()
-        const fits = panel.top >= gap && panel.left >= gap
-          && panel.bottom <= height - gap && panel.right <= width - gap
-        const coversAnchor = panel.top < rect.bottom && panel.bottom > rect.top
-          && panel.left < rect.right && panel.right > rect.left
-        if (fits && !coversAnchor) return
-        dialog.removeAttribute('data-native-anchor')
-      }
-      dialog.setAttribute('data-positioned', '')
-      dialog.style.margin = '0'
-      const flip = below < 480 && above > below
-      dialog.style.setProperty('--annotation-top', `${flip ? rect.top - Math.min(dialog.offsetHeight, blockSize) - gap : rect.bottom + gap}px`)
-      dialog.style.setProperty('--annotation-left', `${Math.max(gap, Math.min(rect.left, width - dialog.offsetWidth - gap))}px`)
-    }
-    anchor.style.setProperty('anchor-name', anchorName)
-    dialog.style.setProperty('--annotation-anchor', anchorName)
-    position()
-    window.addEventListener('resize', position)
-    window.addEventListener('scroll', position, true)
-    return () => {
-      anchor.style.removeProperty('anchor-name')
-      dialog.removeAttribute('data-positioned')
-      dialog.removeAttribute('data-native-anchor')
-      dialog.style.removeProperty('translate')
-      dialog.style.removeProperty('max-height')
-      dialog.style.removeProperty('margin')
-      window.removeEventListener('resize', position)
-      window.removeEventListener('scroll', position, true)
-    }
-  }, [anchorRef, annotationId, dialogId])
-
-  if (!annotation) return <CenteredDialog id={dialogId} open={false} title="原文批注" onClose={onClose}><span /></CenteredDialog>
+    if (!trigger || !annotationId) return null
+    if (trigger.dataset.annotationIds?.split(' ').includes(annotationId)) return trigger
+    return trigger.closest('.annotated-essay')?.querySelector<HTMLButtonElement>(
+      `[data-annotation-ids~="${CSS.escape(annotationId)}"]`
+    ) ?? trigger
+  }, [anchorRef, annotationId])
+  if (!annotation) return null
 
   const currentIndex = Math.max(0, annotations.findIndex((item) => item.id === annotation.id))
   const accepted = actions?.acceptedIds.has(annotation.id)
@@ -121,38 +78,18 @@ export function AnnotationDialog({ annotation, anchorRef, overlapIds, annotation
     onSelect(annotations[nextIndex].id)
   }
 
-  return (
-    <CenteredDialog
-      id={dialogId}
-      open
-      triggerRef={anchorRef}
-      title="原文批注"
-      description={`第 ${currentIndex + 1} / ${annotations.length} 个问题`}
-      className={`annotation-dialog ${styles.annotation}`}
-      bodyClassName="annotation-dialog-body"
-      onClose={onClose}
-      footer={annotations.length > 1 && (
-        <div className="annotation-dialog-actions">
-          <button className="ui-secondary-button" type="button" onClick={() => move(-1)}>
-            <MaterialIcon name="arrow_back" size={17} />
-            上一个
-          </button>
-          <button className="ui-secondary-button" type="button" onClick={() => move(1)}>
-            下一个
-            <MaterialIcon name="arrow_forward" size={17} />
-          </button>
-        </div>
-      )}
-    >
-      <div className="annotation-inspector-top">
-        <span className={`annotation-type-chip annotation-${annotation.category}`}>
-          {EssayAnnotationLabels[annotation.category]}
-        </span>
-        <span className={`severity-chip severity-${annotation.severity}`}>
-          {SeverityLabels[annotation.severity]}
-        </span>
-      </div>
-
+  const pagination = annotations.length > 1 && (
+    <div className="annotation-dialog-actions">
+      <Button variant="secondary" onClick={() => move(-1)}>
+        <Icon name="arrow_back" size={16} />上一个
+      </Button>
+      <Button variant="secondary" onClick={() => move(1)}>
+        下一个<Icon name="arrow_forward" size={16} />
+      </Button>
+    </div>
+  )
+  const description = `第 ${currentIndex + 1} / ${annotations.length} 个问题`
+  const content = <>
       {overlaps.length > 1 && (
         <div aria-label="同一位置的问题">
           {overlaps.map((item, index) => (
@@ -192,30 +129,49 @@ export function AnnotationDialog({ annotation, anchorRef, overlapIds, annotation
 
       {actions && <>
       <div className="annotation-action-grid">
-        <button className="ui-primary-button" type="button" onClick={() => actions.onAccept(annotation)} disabled={!canAccept}>
-          <MaterialIcon name={accepted ? 'check_circle' : 'done'} size={17} />
+        <Button variant="primary" type="button" onClick={() => actions.onAccept(annotation)} disabled={!canAccept}>
+          <Icon name={accepted ? 'check_circle' : 'done'} size={17} />
           {accepted ? '已应用' : '应用修改'}
-        </button>
-        <button className="ui-secondary-button" type="button" onClick={() => actions.onIgnore(annotation)} disabled={ignored || accepted}>
-          <MaterialIcon name="visibility_off" size={17} />
+        </Button>
+        <Button variant="secondary" type="button" onClick={() => actions.onIgnore(annotation)} disabled={ignored || accepted}>
+          <Icon name="visibility_off" size={17} />
           {ignored ? '已忽略' : '忽略'}
-        </button>
-        <a className="ui-secondary-button" href={actions.practiceHref}>错题专项</a>
-        <button className="ui-secondary-button" type="button" onClick={actions.onUndo} disabled={!actions.canUndo}>
-          <MaterialIcon name="undo" size={17} />
+        </Button>
+        <a className="ds-button ds-button--secondary" href={actions.practiceHref}>错题专项</a>
+        <Button variant="secondary" type="button" onClick={actions.onUndo} disabled={!actions.canUndo}>
+          <Icon name="undo" size={17} />
           撤销
-        </button>
-        <button className="ui-secondary-button" type="button" onClick={actions.onResetAll} disabled={!actions.canUndo}>
-          <MaterialIcon name="restart_alt" size={17} />
+        </Button>
+        <Button variant="secondary" type="button" onClick={actions.onResetAll} disabled={!actions.canUndo}>
+          <Icon name="restart_alt" size={17} />
           重置全部
-        </button>
+        </Button>
       </div>
 
       <button className="annotation-accept-all" type="button" onClick={actions.onAcceptAllRequest}>
-        <MaterialIcon name="done_all" size={17} />
+        <Icon name="done_all" size={17} />
         接受当前筛选下的全部可替换建议
       </button>
       </>}
-    </CenteredDialog>
-  )
+  </>
+
+  if (wide) {
+    return <AnchoredPopover id={dialogId} role="dialog" aria-labelledby={`${dialogId}-title`}
+      getAnchor={getAnchor} onDismiss={onClose} focusOnOpen className={styles.annotationPopover}>
+      <header className="centered-dialog-header">
+        <div><h2 className="ui-title-md" id={`${dialogId}-title`}>原文批注</h2><p>{description}</p></div>
+        <IconButton label="关闭" data-popover-initial="" onClick={() => {
+          onClose()
+          getAnchor()?.focus({ preventScroll: true })
+        }}><X size={18} aria-hidden="true" /></IconButton>
+      </header>
+      <div className="centered-dialog-body">{content}</div>
+      {pagination}
+    </AnchoredPopover>
+  }
+
+  return <CenteredDialog id={dialogId} open variant="detail" title="原文批注" description={description}
+    triggerRef={anchorRef} bodyClassName="annotation-dialog-body" onClose={onClose} footer={pagination}>
+    {content}
+  </CenteredDialog>
 }

@@ -1,9 +1,10 @@
 'use client'
 
+import { Button, Select, Panel } from '@/components/ui/controls'
 import { useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
 import { useRouteState } from '@/lib/use-route-state'
-import { GlassPanel, MaterialIcon } from '@/components/app-ui'
+import { Icon } from '@/components/app-ui'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
 import { canPractice, errorPatternTitle, notebookDate } from './notebook-format'
 import { NotebookDetails, type NotebookDetailActions } from './NotebookDetails'
@@ -168,11 +169,11 @@ function ErrorNotebook({ userId, recordId, onClearScope }: { userId: string; rec
   return (
     <NotebookFrame>
       <header className={styles.header}>
-        <a className="ui-secondary-button" href={recordId ? `/study-plan/errors/skills?record=${encodeURIComponent(recordId)}` : '/study-plan/errors/skills'}>写作专项与错题复习</a>
+        <a className="ds-button ds-button--secondary" href={recordId ? `/study-plan/errors/skills?record=${encodeURIComponent(recordId)}` : '/study-plan/errors/skills'}>写作专项与错题复习</a>
         {recordId ? (
           <div className={styles.scope}>
             <a href={`/result?id=${encodeURIComponent(recordId)}`}>{overview?.recordTitle || '查看本篇批改报告'}</a>
-            <button type="button" className="ui-secondary-button" onClick={onClearScope}>查看全部错题</button>
+            <Button type="button" variant="secondary" onClick={onClearScope}>查看全部错题</Button>
           </div>
         ) : null}
         <div className={styles.stats}>
@@ -186,47 +187,47 @@ function ErrorNotebook({ userId, recordId, onClearScope }: { userId: string; rec
           {overviewError && (
             <div className={styles.inline}>
               <span role="alert">学习统计加载失败。</span>
-              <button type="button" className="ui-secondary-button" onClick={() => void refreshOverview()}>重试统计</button>
+              <Button type="button" variant="secondary" onClick={() => void refreshOverview()}>重试统计</Button>
             </div>
           )}
           {!!overview?.due && (
-            <button className="ui-primary-button" type="button" onClick={startToday} disabled={queueLoading}>
-              <MaterialIcon name="play_arrow" size={18} />
+            <Button variant="primary" type="button" onClick={startToday} disabled={queueLoading}>
+              <Icon name="play_arrow" size={18} />
               {queueLoading ? '正在加载复习…' : '开始今日复习'}
-            </button>
+            </Button>
           )}
         </div>
         {queueError && <p role="status">{queueError}</p>}
       </header>
 
-      <GlassPanel className={styles.filters}>
+      <Panel className={styles.filters}>
         <div className={styles.filter}>
           <label htmlFor="notebook-filter-start">分类</label>
-          <select id="notebook-filter-start" ref={categoryFilter} value={category} onChange={(event) => changeCategory(event.target.value)}>
+          <Select id="notebook-filter-start" ref={categoryFilter} value={category} onChange={(event) => changeCategory(event.target.value)}>
             <option value="">全部分类</option>
             {Object.entries(ErrorCategoryGroups).map(([group, categories]) => (
               <optgroup key={group} label={ErrorCategoryGroupLabels[group]}>
                 {categories.map((item) => <option key={item} value={item}>{ErrorCategoryLabels[item]}</option>)}
               </optgroup>
             ))}
-          </select>
+          </Select>
         </div>
         <div className={styles.filter}>
           <label htmlFor="notebook-filter-status">状态</label>
-          <select id="notebook-filter-status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1) }}>
+          <Select id="notebook-filter-status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1) }}>
             <option value="">全部状态</option>
             {Object.entries(ErrorPatternStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
+          </Select>
         </div>
         <div className={styles.filter}>
           <label htmlFor="notebook-filter-sort">排序</label>
-          <select id="notebook-filter-sort" value={sort} onChange={(event) => { setSort(event.target.value); setPage(1) }}>
+          <Select id="notebook-filter-sort" value={sort} onChange={(event) => { setSort(event.target.value); setPage(1) }}>
             <option value="recent">最近出现</option>
             <option value="count">出现作文数</option>
             <option value="mastery">掌握度</option>
-          </select>
+          </Select>
         </div>
-      </GlassPanel>
+      </Panel>
 
       <div className={styles.utilities}>
         {!recordId && <HistoryAnalysis userId={userId} onAnalyzed={refresh} />}
@@ -241,18 +242,18 @@ function ErrorNotebook({ userId, recordId, onClearScope }: { userId: string; rec
       {archiveError && <p className={styles.failure} role="alert">{archiveError}</p>}
 
       <section className={styles.results} aria-label="错题列表" aria-busy={isLoading}>
-        {isLoading ? <GlassPanel className={styles.empty}><p role="status">正在加载错题…</p></GlassPanel>
+        {isLoading ? <Panel className={styles.empty}><p role="status">正在加载错题…</p></Panel>
           : error ? (
-            <GlassPanel className={styles.empty}>
+            <Panel className={styles.empty}>
               <h2 className="ui-title-md" aria-live="assertive">错题加载失败</h2>
-              <button className="ui-secondary-button" type="button" onClick={() => void mutate()}>重新加载</button>
-            </GlassPanel>
+              <Button variant="secondary" type="button" onClick={() => void mutate()}>重新加载</Button>
+            </Panel>
           ) : results.length === 0 ? (
-            <GlassPanel className={styles.empty}>
+            <Panel className={styles.empty}>
               {filtersActive ? (
                 <>
                   <h2 className="ui-title-md" aria-live="polite">没有符合条件的错题</h2>
-                  <button className="ui-secondary-button" type="button" onClick={clearFilters}>清除筛选</button>
+                  <Button variant="secondary" type="button" onClick={clearFilters}>清除筛选</Button>
                 </>
               ) : (
                 <>
@@ -260,12 +261,12 @@ function ErrorNotebook({ userId, recordId, onClearScope }: { userId: string; rec
                   <p className="ui-body-md">{recordId
                     ? '可以返回批改报告确认本篇的收录状态。'
                     : '可在批改报告中收录错题，也可在这里分析待处理的历史作文。'}</p>
-                  <a className="ui-secondary-button" href={recordId ? `/result?id=${encodeURIComponent(recordId)}` : '/history'}>
+                  <a className="ds-button ds-button--secondary" href={recordId ? `/result?id=${encodeURIComponent(recordId)}` : '/history'}>
                     {recordId ? '返回批改报告' : '查看写作历史'}
                   </a>
                 </>
               )}
-            </GlassPanel>
+            </Panel>
           ) : results.map((pattern) => (
             <PatternCard key={pattern.id} pattern={pattern} onDetails={() => showDetails(pattern)}
               onPractice={() => startPractice(pattern)} onArchive={() => void archive(pattern)} archiving={archiving === pattern.id} />
@@ -274,9 +275,9 @@ function ErrorNotebook({ userId, recordId, onClearScope }: { userId: string; rec
 
       {!error && pagination && pagination > 1 ? (
         <nav className={styles.pagination} aria-label="错题分页">
-          <button className="ui-secondary-button" type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>上一页</button>
+          <Button variant="secondary" type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>上一页</Button>
           <span>第 {page} 页，共 {pagination} 页</span>
-          <button className="ui-secondary-button" type="button" disabled={page >= pagination} onClick={() => setPage(page + 1)}>下一页</button>
+          <Button variant="secondary" type="button" disabled={page >= pagination} onClick={() => setPage(page + 1)}>下一页</Button>
         </nav>
       ) : null}
 
@@ -305,7 +306,7 @@ function PatternCard({ pattern, onDetails, onPractice, onArchive, archiving }: {
   const canReview = canPractice(pattern)
 
   return (
-    <GlassPanel className={`error-pattern-card ${styles.card}`}>
+    <Panel className={`error-pattern-card ${styles.card}`}>
       <div className={styles.cardBody}>
         <div className={styles.cardTitle}>
           <h2 className="ui-title-md">{title}</h2>
@@ -323,14 +324,14 @@ function PatternCard({ pattern, onDetails, onPractice, onArchive, archiving }: {
         </div>
       </div>
       <div className={styles.actions}>
-        {canReview && <button className="ui-primary-button" type="button" onClick={onPractice}>开始练习</button>}
-        <button type="button" className="ui-secondary-button" onClick={onDetails}>查看解析</button>
+        {canReview && <Button variant="primary" type="button" onClick={onPractice}>开始练习</Button>}
+        <Button type="button" variant="secondary" onClick={onDetails}>查看解析</Button>
         {pattern.sourceRecordId && <a className={styles.textAction} href={`/result?id=${pattern.sourceRecordId}`}>查看来源</a>}
         <button className={styles.textAction} type="button" disabled={archiving} onClick={onArchive}>
           {archiving ? '更新中…' : pattern.status === 'archived' ? '恢复' : '归档'}
         </button>
       </div>
-    </GlassPanel>
+    </Panel>
   )
 }
 
@@ -376,11 +377,11 @@ function HistoryAnalysis({ userId, onAnalyzed }: { userId: string; onAnalyzed: (
         {failure && <p className={styles.failure} role="alert">{failure}</p>}
         {message && <p className="ui-body-md" role="status">{message}</p>}
         {error ? (
-          <button className="ui-secondary-button" type="button" onClick={() => void mutate()}>重试读取进度</button>
+          <Button variant="secondary" type="button" onClick={() => void mutate()}>重试读取进度</Button>
         ) : remaining > 0 && (
-          <button className="ui-secondary-button" type="button" disabled={busy} onClick={analyze}>
+          <Button variant="secondary" type="button" disabled={busy} onClick={analyze}>
             {busy ? '正在分析…' : failure ? '重试分析' : '分析历史作文'}
-          </button>
+          </Button>
         )}
       </div>
     </details>

@@ -1,8 +1,9 @@
 'use client'
 
+import { Button } from '@/components/ui/controls'
 import { useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
-import { MaterialIcon } from '@/components/app-ui'
+import { Icon } from '@/components/app-ui'
 import { notebookFetcher, notebookJson, notebookRequest } from '@/lib/error-notebook-client'
 import type { ErrorCollectionStatus } from '@/lib/error-notebook-types'
 import styles from './ReportErrorCollection.module.css'
@@ -54,19 +55,19 @@ export function ReportErrorCollection({ recordId, userId }: { recordId: string; 
     <div className={styles.collection}>
       <span className={styles.label} role="status">{label}</span>
       {status === 'collected' && (
-        <a className="ui-secondary-button" href={`/study-plan/errors?record=${encodeURIComponent(recordId)}`}>
-          <MaterialIcon name="bookmarks" size={18} />
+        <a className="ds-button ds-button--secondary" href={`/study-plan/errors?record=${encodeURIComponent(recordId)}`}>
+          <Icon name="bookmarks" size={18} />
           查看本篇错题
         </a>
       )}
       {!hasResult && (saving || status === 'pending' || failedCollection) && (
-        <button className="ui-secondary-button" type="button" onClick={collect} disabled={saving}>
-          <MaterialIcon name="bookmark_add" size={18} />
+        <Button variant="secondary" type="button" onClick={collect} disabled={saving}>
+          <Icon name="bookmark_add" size={18} />
           {saving ? '请稍候' : failedCollection ? '重试收录' : '收录到错题本'}
-        </button>
+        </Button>
       )}
       {!data && error && (
-        <button className="ui-secondary-button" type="button" onClick={() => void mutate()}>重试读取</button>
+        <Button variant="secondary" type="button" onClick={() => void mutate()}>重试读取</Button>
       )}
     </div>
   )

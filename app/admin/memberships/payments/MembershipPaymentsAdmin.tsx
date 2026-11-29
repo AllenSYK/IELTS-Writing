@@ -1,5 +1,6 @@
 'use client'
 
+import { Button, Input, Select } from '@/components/ui/controls'
 import Link from 'next/link'
 import { useId, useState, type FormEvent } from 'react'
 import useSWR from 'swr'
@@ -93,7 +94,7 @@ function StatementForm({ order, onSaved }: { order: Order; onSaved: () => void }
   return <div className={styles.stack}>
     {proof && !proof.deleted_at ? <div className={styles.actions}>
       <a href={endpoint + '?proof=' + encodeURIComponent(order.id)} target="_blank" rel="noreferrer">打开凭证（新窗口）</a>
-      {proof.allow_ocr ? <button type="button" className="admin-secondary-button" onClick={() => void recognize()} disabled={busy}>识别截图</button> : null}
+      {proof.allow_ocr ? <Button type="button" variant="secondary" onClick={() => void recognize()} disabled={busy}>识别截图</Button> : null}
     </div> : null}
     {proof ? <p>用户填写的交易号 <code>{proof.transaction_id}</code></p> : null}
     {ocr ? <p>图片转录供参考：{[ocr.reference, ocr.amount, ocr.currency, ocr.date, ocr.time, ocr.memo].filter(Boolean).join(' · ') || '没有可识别字段'}</p> : null}
@@ -101,22 +102,22 @@ function StatementForm({ order, onSaved }: { order: Order; onSaved: () => void }
       <form method="post" action={endpoint} onSubmit={handleSubmit} aria-labelledby={id} className={styles.form}>
         <h3 id={id}>{refund ? '记录已完成退款' : '根据商户实际流水确认到账'}</h3>
         <div className={styles.adminFields}>
-          <label className={styles.field}>商户流水编号<input className="ui-input" name="statementReference" required maxLength={120} /></label>
-          {refund ? <label className={styles.field}>累计已退金额（元）<input className="ui-input" name="refund" inputMode="decimal" required /></label> : <>
-            <label className={styles.field}>流水渠道<select className="ui-input" name="channel" defaultValue="" required>
+          <label className={styles.field}>商户流水编号<Input className="ui-input" name="statementReference" required maxLength={120} /></label>
+          {refund ? <label className={styles.field}>累计已退金额（元）<Input className="ui-input" name="refund" inputMode="decimal" required /></label> : <>
+            <label className={styles.field}>流水渠道<Select className="ui-input" name="channel" defaultValue="" required>
               <option value="" disabled>选择流水渠道</option>{Object.entries(qrChannelNames).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select></label>
-            <label className={styles.field}>流水币种<select className="ui-input" name="currency" defaultValue="" required>
+            </Select></label>
+            <label className={styles.field}>流水币种<Select className="ui-input" name="currency" defaultValue="" required>
               <option value="" disabled>选择流水币种</option><option value="cny">人民币</option>
-            </select></label>
+            </Select></label>
             {fields.map(([name, label, type]) => <label className={styles.field} key={name}>{label}
-              <input className="ui-input" name={name} type={type} required step={type === 'datetime-local' ? 1 : undefined}
+              <Input className="ui-input" name={name} type={type} required step={type === 'datetime-local' ? 1 : undefined}
                 inputMode={name === 'amount' || name === 'fee' ? 'decimal' : undefined} />
             </label>)}
           </>}
         </div>
         <label className={styles.choice}><input type="checkbox" name="confirmed" required />我已登录收款商户并核对实际流水。</label>
-        <div><button type="submit" className="admin-primary-button" disabled={busy}>{refund ? '记录退款' : '确认到账'}</button></div>
+        <div><Button type="submit" variant="primary" disabled={busy}>{refund ? '记录退款' : '确认到账'}</Button></div>
       </form>
     ) : null}
     <p role="status">{message}</p>
@@ -153,11 +154,11 @@ export function MembershipPaymentsAdmin({ enabled }: { enabled: boolean }) {
     {!enabled ? <p>当前环境未开放测试付款。</p> : <>
       <section className={styles.section} aria-labelledby="payment-queue">
         <div className={styles.row}><h2 id="payment-queue">订单</h2>
-          <label className={styles.actions}>状态 <select className="ui-input" value={state} onChange={event => {
+          <label className={styles.actions}>状态 <Select className="ui-input" value={state} onChange={event => {
             setState(event.target.value as keyof typeof states); setPage(1); setSelectedOrder(null)
-          }}>{Object.entries(states).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          }}>{Object.entries(states).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select></label>
         </div>
-        {error ? <p role="alert">订单读取失败。 <button type="button" className="admin-secondary-button" onClick={() => void mutate()}>重试</button></p>
+        {error ? <p role="alert">订单读取失败。 <Button type="button" variant="secondary" onClick={() => void mutate()}>重试</Button></p>
           : !data ? <p>正在读取订单…</p> : !data.orders.length ? <p>没有符合条件的订单。</p> : null}
         <ul className={styles.list}>
           {data?.orders.map(order => <li className={styles.line} key={order.id}>
@@ -171,33 +172,33 @@ export function MembershipPaymentsAdmin({ enabled }: { enabled: boolean }) {
               结算币种 {order.settlement_currency?.toUpperCase() || '待核对'} · 净额 {order.settlement_minor ?? '—'} · 手续费 {order.settlement_fee_minor ?? '—'} · 换汇费 {order.conversion_fee_minor ?? '—'}（币种最小单位） · 汇率 {order.exchange_rate ?? '—'}
             </p> : null}
             <small className={styles.muted}>权益版本 <code>{order.policy_id}</code></small>
-            {order.method === 'qr' ? <div><button type="button" className="admin-secondary-button" aria-expanded={selectedOrder === order.id}
-              onClick={() => setSelectedOrder(selectedOrder === order.id ? null : order.id)}>{selectedOrder === order.id ? '收起核验' : '核验到账或退款'}</button></div> : null}
+            {order.method === 'qr' ? <div><Button type="button" variant="secondary" aria-expanded={selectedOrder === order.id}
+              onClick={() => setSelectedOrder(selectedOrder === order.id ? null : order.id)}>{selectedOrder === order.id ? '收起核验' : '核验到账或退款'}</Button></div> : null}
             {selectedOrder === order.id ? <StatementForm order={order} onSaved={() => { void mutate() }} /> : null}
           </li>)}
         </ul>
         {page > 1 || data?.hasMore ? <nav aria-label="审核订单分页" className={styles.actions}>
-          <button className="admin-secondary-button" type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>上一页</button>
+          <Button variant="secondary" type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>上一页</Button>
           <span>第 {page} 页</span>
-          <button className="admin-secondary-button" type="button" disabled={!data?.hasMore} onClick={() => setPage(page + 1)}>下一页</button>
+          <Button variant="secondary" type="button" disabled={!data?.hasMore} onClick={() => setPage(page + 1)}>下一页</Button>
         </nav> : null}
       </section>
       <section className={styles.section} aria-labelledby="payment-accounts">
         <h2 id="payment-accounts">测试商户二维码</h2>
         {data?.accounts.map(account => <div className={styles.row} key={account.id}>
           <p>{qrChannelNames[account.channel]} · {account.payee} · {account.account_reference}</p>
-          <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void save({ action: 'disable', channel: account.channel }, '收款方式已关闭。')}>停止新订单</button>
+          <Button type="button" variant="secondary" disabled={busy} onClick={() => void save({ action: 'disable', channel: account.channel }, '收款方式已关闭。')}>停止新订单</Button>
         </div>)}
         <form className={styles.form} method="post" action={endpoint} encType="multipart/form-data" aria-labelledby="payment-accounts"
           onSubmit={event => { event.preventDefault(); void save(new FormData(event.currentTarget), '已保存测试收款码。') }}>
           <div className={styles.adminFields}>
-            <label className={styles.field}>收款渠道<select className="ui-input" name="channel" required>{Object.entries(qrChannelNames).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-            <label className={styles.field}>商户显示名称<input className="ui-input" name="payee" required maxLength={120} /></label>
-            <label className={styles.field}>商户流水的收款账户标识<input className="ui-input" name="account" required maxLength={120} /></label>
+            <label className={styles.field}>收款渠道<Select className="ui-input" name="channel" required>{Object.entries(qrChannelNames).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select></label>
+            <label className={styles.field}>商户显示名称<Input className="ui-input" name="payee" required maxLength={120} /></label>
+            <label className={styles.field}>商户流水的收款账户标识<Input className="ui-input" name="account" required maxLength={120} /></label>
             <label className={styles.field}>二维码图片（最多 300 KB）<input type="file" name="image" accept="image/jpeg,image/png,image/webp" required /></label>
           </div>
           <label className={styles.choice}><input type="checkbox" name="confirmed" required />我已核对这是合规的测试商户收款码。</label>
-          <div><button type="submit" className="admin-primary-button" disabled={busy}>保存收款码</button></div>
+          <div><Button type="submit" variant="primary" disabled={busy}>保存收款码</Button></div>
         </form>
       </section>
       <section className={styles.section} aria-labelledby="marketing-settings">
@@ -210,11 +211,11 @@ export function MembershipPaymentsAdmin({ enabled }: { enabled: boolean }) {
             const fields = new FormData(event.currentTarget)
             void save({ action: 'settings', wallet: fields.get('wallet') || null, cap: Number(fields.get('cap')) }, '已保存邀请码预算设置。')
           }}>
-          <label className={styles.field}>营销预算<select className="ui-input" name="wallet" defaultValue={data.settings?.marketing_wallet_id || ''}>
+          <label className={styles.field}>营销预算<Select className="ui-input" name="wallet" defaultValue={data.settings?.marketing_wallet_id || ''}>
             <option value="">暂缓发放</option>{data.wallets.map(wallet => <option key={wallet.id} value={wallet.id}>{wallet.budget_cny} 元 · 已承诺 {wallet.committed_cny} 元 · {wallet.id.slice(0, 8)}</option>)}
-          </select></label>
-          <label className={styles.field}>每个会员周期最大奖励份数<input className="ui-input" name="cap" type="number" min="0" max="100" required defaultValue={data.settings?.referral_cap ?? 3} /></label>
-          <div><button type="submit" className="admin-primary-button" disabled={busy}>保存预算设置</button></div>
+          </Select></label>
+          <label className={styles.field}>每个会员周期最大奖励份数<Input className="ui-input" name="cap" type="number" min="0" max="100" required defaultValue={data.settings?.referral_cap ?? 3} /></label>
+          <div><Button type="submit" variant="primary" disabled={busy}>保存预算设置</Button></div>
         </form> : null}
       </section>
       <p role="status">{message}</p>

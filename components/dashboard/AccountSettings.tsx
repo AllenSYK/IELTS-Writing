@@ -1,7 +1,8 @@
 'use client'
 
+import { Button, Select } from '@/components/ui/controls'
 import { useCallback, useEffect, useState } from 'react'
-import { MaterialIcon } from '@/components/app-ui'
+import { Icon } from '@/components/app-ui'
 import { useUserProfile } from '@/stores/user-profile-store'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
 import { LogoutButton } from '@/app/dashboard/LogoutButton'
@@ -65,7 +66,7 @@ export function AccountSettings() {
       <div className="account-average-setting">
         <div className="account-average-copy">
           <span className="account-setting-icon">
-            <MaterialIcon name="monitoring" size={20} />
+            <Icon name="monitoring" size={20} />
           </span>
           <div>
             <strong>自报参考分</strong>
@@ -80,7 +81,7 @@ export function AccountSettings() {
         {editingAverage ? (
           <div className="account-average-editor">
             <label htmlFor="manual-average-score">参考分</label>
-            <select
+            <Select
               id="manual-average-score"
               value={averageInput}
               disabled={averageSaving}
@@ -93,11 +94,11 @@ export function AccountSettings() {
               {AVERAGE_SCORE_OPTIONS.map((score) => (
                 <option key={score} value={String(score)}>{score.toFixed(1)} 分</option>
               ))}
-            </select>
+            </Select>
             {averageError ? <span className="account-setting-error" role="alert">{averageError}</span> : null}
             <div className="account-average-actions">
-              <button
-                className="ui-secondary-button"
+              <Button
+                variant="secondary"
                 type="button"
                 disabled={averageSaving}
                 onClick={() => {
@@ -106,17 +107,17 @@ export function AccountSettings() {
                 }}
               >
                 取消
-              </button>
-              <button className="ui-primary-button" type="button" disabled={averageSaving} onClick={() => void saveAverage()}>
+              </Button>
+              <Button variant="primary" type="button" disabled={averageSaving} onClick={() => void saveAverage()}>
                 {averageSaving ? '同步中…' : '保存并同步'}
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
-          <button className="ui-secondary-button" type="button" onClick={startAverageEditing}>
-            <MaterialIcon name="tune" size={16} />
+          <Button variant="secondary" type="button" onClick={startAverageEditing}>
+            <Icon name="tune" size={16} />
             编辑参考分
-          </button>
+          </Button>
         )}
       </div>
 

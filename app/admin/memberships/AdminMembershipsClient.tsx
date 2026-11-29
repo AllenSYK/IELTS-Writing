@@ -1,5 +1,6 @@
 'use client'
 
+import { Button } from '@/components/ui/controls'
 import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import useSWR from 'swr'
@@ -34,7 +35,7 @@ export function AdminMembershipsClient() {
     <main className="admin-section" data-main-content tabIndex={-1}>
       <AdminPageHeader eyebrow="MEMBERSHIPS & BILLING" title="会员管理"
         description="查看自动续费订阅、30天单次付款和1天／3天试用记录。状态随已核实的支付记录更新。"
-        actions={<a className="admin-secondary-button" href="/admin/users">搜索用户账号</a>} />
+        actions={<a className="ds-button ds-button--secondary" href="/admin/users">搜索用户账号</a>} />
       <section className="admin-stat-grid" aria-label="会员记录统计">
         <AdminMetricCard label="订阅记录" value={stats?.subscriptions ?? '—'} helper="含试用、取消及历史订阅" icon={<CreditCard size={20} />} />
         <AdminMetricCard label="单次付款订单" value={stats?.payments ?? '—'} helper="已确认付款的30天会员订单" icon={<Receipt size={20} />} tone="green" />
@@ -73,9 +74,9 @@ export function AdminMembershipsClient() {
           </div>
         ) : !error ? <AdminEmpty title="暂无相关记录" message="已核实的订阅、付款和试用记录会显示在这里。可切换类型或查看全部用户。" /> : null}
         {data && data.total > 20 ? <div className="admin-pagination">
-          <button className="admin-secondary-button" type="button" disabled={page <= 1 || isValidating} onClick={() => setPage((current) => current - 1)}>上一页</button>
+          <Button variant="secondary" type="button" disabled={page <= 1 || isValidating} onClick={() => setPage((current) => current - 1)}>上一页</Button>
           <div>第 {page} / {totalPages} 页，共 {data.total} 条记录</div>
-          <button className="admin-secondary-button" type="button" disabled={page >= totalPages || isValidating} onClick={() => setPage((current) => current + 1)}>下一页</button>
+          <Button variant="secondary" type="button" disabled={page >= totalPages || isValidating} onClick={() => setPage((current) => current + 1)}>下一页</Button>
         </div> : null}
       </section>
     </main>

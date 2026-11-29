@@ -1,5 +1,6 @@
 'use client'
 
+import { Button, Textarea } from '@/components/ui/controls'
 import { useEffect, useId, useRef, useState } from 'react'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
 import { NotebookRequestError, notebookErrorMessage, notebookJson, notebookRequest } from '@/lib/error-notebook-client'
@@ -34,7 +35,7 @@ export function ErrorReviewSession({ questions, recordId, onSaved, onClose }: {
     const count = (kind: SavedKind | 'skipped') => results.filter((result) => result === kind).length
     return (
       <CenteredDialog open title="本轮复习总结" onClose={onClose}
-        footer={<button className="ui-primary-button" type="button" onClick={onClose}>完成</button>}>
+        footer={<Button variant="primary" type="button" onClick={onClose}>完成</Button>}>
         <div className={styles.detailBody}>
           <p>已保存 {results.length - count('skipped')} / {questions.length} 题{count('skipped') > 0 && `，跳过 ${count('skipped')} 题`}。</p>
           <ul className={styles.summary}>
@@ -180,31 +181,31 @@ function QuestionDialog({ question, recordId, position, total, onSaved, onNext, 
     : busy === 'saving' ? '正在保存复习进度…'
     : progress ? `复习已保存，掌握度 ${Math.round(progress.masteryLevel * 100)}%` : ''
   const footer = progress ? (
-    <button className="ui-primary-button" type="button" onClick={() => onNext(savedKind)}>{position < total ? '下一题' : '查看复习总结'}</button>
+    <Button variant="primary" type="button" onClick={() => onNext(savedKind)}>{position < total ? '下一题' : '查看复习总结'}</Button>
   ) : pendingSave ? (
-    <button className="ui-primary-button" type="button" disabled={!!busy} onClick={() => void run('saving', () => save(pendingSave))}>
+    <Button variant="primary" type="button" disabled={!!busy} onClick={() => void run('saving', () => save(pendingSave))}>
       {busy ? '保存中…' : '重试保存'}
-    </button>
+    </Button>
   ) : exercise ? (
     isKnowledge ? (
-      <button className="ui-primary-button" type="button" disabled={!!busy} onClick={() => void run('saving', () => save({ method: 'knowledge' }))}>
+      <Button variant="primary" type="button" disabled={!!busy} onClick={() => void run('saving', () => save({ method: 'knowledge' }))}>
         标记已回顾
-      </button>
+      </Button>
     ) : (
       <>
-        <button className="ui-secondary-button" type="button" disabled={!!busy} onClick={() => void run('saving', () => save({ method: 'self', result: 'incorrect' }))}>还需练习</button>
-        <button className="ui-primary-button" type="button" disabled={!!busy} onClick={() => void run('saving', () => save({ method: 'self', result: 'correct' }))}>我已理解</button>
+        <Button variant="secondary" type="button" disabled={!!busy} onClick={() => void run('saving', () => save({ method: 'self', result: 'incorrect' }))}>还需练习</Button>
+        <Button variant="primary" type="button" disabled={!!busy} onClick={() => void run('saving', () => save({ method: 'self', result: 'correct' }))}>我已理解</Button>
       </>
     )
   ) : (
     <>
-      <button className="ui-secondary-button" type="button" disabled={!!busy} onClick={() => onNext('skipped')}>跳过</button>
+      <Button variant="secondary" type="button" disabled={!!busy} onClick={() => onNext('skipped')}>跳过</Button>
       {isKnowledge ? (
-        <button className="ui-primary-button" type="button" disabled={!!busy} onClick={reveal}>查看专项解析</button>
+        <Button variant="primary" type="button" disabled={!!busy} onClick={reveal}>查看专项解析</Button>
       ) : (
-        <button className="ui-primary-button" type="submit" form={id + '-form'} disabled={!answer.trim() || !!busy}>
+        <Button variant="primary" type="submit" form={id + '-form'} disabled={!answer.trim() || !!busy}>
           {busy === 'grading' ? '判定中…' : failure ? '重新判定作答' : '提交答案'}
-        </button>
+        </Button>
       )}
     </>
   )
@@ -222,7 +223,7 @@ function QuestionDialog({ question, recordId, position, total, onSaved, onNext, 
         {!isKnowledge && !exercise && (
           <form id={id + '-form'} method="post" className={styles.answer} onSubmit={(event) => { event.preventDefault(); grade() }}>
             <label className="ui-label" htmlFor={id}>你的作答</label>
-            <textarea id={id} name="answer" ref={answerField} autoFocus rows={3} maxLength={2500} required
+            <Textarea id={id} name="answer" ref={answerField} autoFocus rows={3} maxLength={2500} required
               aria-describedby={id + '-instruction'} value={answer} onChange={(event) => setAnswer(event.target.value)}
               disabled={!!busy} />
             <button className={styles.textAction} type="button" disabled={!!busy} onClick={reveal}>查看参考答案并自评</button>

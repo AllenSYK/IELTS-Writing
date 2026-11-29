@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/controls'
 import { randomUUID } from 'node:crypto'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -54,7 +55,7 @@ export default async function EssayReviewPage({ searchParams }: {
             {essayReviewCheckoutEnabled() ? (
               <form action="/api/billing/essay-review" method="post" aria-labelledby="essay-review-title">
                 <input type="hidden" name="attempt" value={randomUUID()} />
-                <button type="submit" className="ui-primary-button"><CreditCard size={18} aria-hidden="true" />支付 {essayReviewPrice}</button>
+                <Button type="submit" variant="primary"><CreditCard size={18} aria-hidden="true" />支付 {essayReviewPrice}</Button>
               </form>
             ) : <p role="status">付款暂未开放，请稍后再试。</p>}
             <p className="essay-review-terms">由 Stripe 处理付款。<Link href="/terms">服务条款</Link></p>

@@ -94,8 +94,8 @@ export async function verifyModule09({ browser, appOrigin, cookie, adminCookie, 
     const calls = []
     home.on('request', request => { if (request.url().includes('/api/')) calls.push(request.url()) })
     await home.goto(appOrigin)
-    await home.getByRole('textbox', { name: '示例作文（只读）' }).waitFor()
-    assert.equal(await home.getByRole('textbox', { name: '示例作文（只读）' }).getAttribute('readonly'), '')
+    await home.getByRole('region', { name: '示例作文' }).waitFor()
+    assert.equal(await home.getByRole('textbox').count(), 0)
     await home.getByRole('tab', { name: '写作界面' }).focus()
     await home.keyboard.press('ArrowRight')
     await home.getByRole('tab', { name: '批改报告', selected: true }).waitFor()

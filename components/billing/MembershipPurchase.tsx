@@ -3,7 +3,8 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { Input } from '@/components/ui/controls'
+import { Check } from 'lucide-react'
+import { Button, Checkbox, Input, Radio } from '@/components/ui/controls'
 import { cnyAmount, membershipDate, membershipNames, qrChannelNames, type MembershipOffer, type MembershipTier, type QrChannel, type QrOrder } from '@/lib/billing/membership-offers'
 import { readMembershipResponse } from './membership-requests'
 import { stripePaymentUrl } from '@/lib/billing/client-navigation'
@@ -66,7 +67,7 @@ export function QrPaymentForm({ order, onSaved }: { order: QrOrder; onSaved: () 
       </label>
       <label className={styles.choice}><input type="checkbox" name="allowOcr" />同意用 AI 识别图片中的金额、时间和备注（选填）</label>
       <p className={styles.muted}>请遮盖无关财务信息。图片最多保留 30 天。</p>
-      <div><button className="ui-primary-button" type="submit" disabled={submitting}>提交凭证</button></div>
+      <div><Button variant="primary" type="submit" disabled={submitting}>提交凭证</Button></div>
     </form>
     <p role="status">{message}</p>
     {error ? <p className={styles.error} role="alert">{error}</p> : null}
@@ -89,7 +90,7 @@ export function MembershipPurchase({ offers, channels, stripeReady, signedIn, bl
 
   async function purchase(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (pending.current || !selected) return
+    if (pending.current || !selected || !enabled) return
     pending.current = true
     setBusy(true)
     setError('')
@@ -115,16 +116,19 @@ export function MembershipPurchase({ offers, channels, stripeReady, signedIn, bl
   if (qr) return <QrPaymentForm order={qr} onSaved={() => undefined} />
   return <div id="membership-checkout" className={styles.stack}>
     <form action="/api/billing/checkout" method="post" onSubmit={purchase} className={styles.form} aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`}>会员方案</h2>
-      <fieldset disabled={busy || !enabled}>
+      <h2 className="sr-only" id={`${id}-title`}>会员方案</h2>
+      <fieldset disabled={busy}>
         <legend>选择档位</legend>
         <div className={styles.options}>
           {Object.entries(membershipNames).map(([key, name]) => {
             const offer = offers.find(row => row.tier === key)
             return <label className={styles.option} key={key}>
-              <input type="radio" name="tier" value={key} checked={key === tier} disabled={!offer}
+              <Radio name="tier" value={key} checked={key === tier && Boolean(offer)} disabled={!offer}
                 onChange={() => { setTier(key as MembershipTier); requestId.current = '' }} />
-              <span><strong>{name}</strong><small>{offer ? `${cnyAmount(offer.amount_minor)} / 30 天` : '价格待发布'}</small></span>
+              <span className={styles.planName}>{name}</span>
+              <Check className={styles.planCheck} size={18} aria-hidden="true" />
+              <span className={styles.planPrice}>{offer ? cnyAmount(offer.amount_minor) : '价格待发布'}</span>
+              <span className={styles.planTerm}>30 天</span>
             </label>
           })}
         </div>
@@ -134,20 +138,20 @@ export function MembershipPurchase({ offers, channels, stripeReady, signedIn, bl
         <fieldset disabled={busy}>
           <legend>测试付款方式</legend>
           <div className={styles.actions}>
-            {stripeReady ? <label className={styles.choice}><input type="radio" name="method" value="stripe" checked={method === 'stripe'}
+            {stripeReady ? <label className={styles.choice}><Radio name="method" value="stripe" checked={method === 'stripe'}
               onChange={() => { setMethod('stripe'); requestId.current = '' }} />Stripe 收银台</label> : null}
             {channels.map(channel => <label className={styles.choice} key={channel}>
-              <input type="radio" name="method" value={channel} checked={method === channel}
+              <Radio name="method" value={channel} checked={method === channel}
                 onChange={() => { setMethod(channel); requestId.current = '' }} />{qrChannelNames[channel]}扫码
             </label>)}
           </div>
         </fieldset>
         {method !== 'stripe' && selected ? <p className={styles.muted}>扫码额外额度 {selected.qr_bonus_percent}%，以核验后的订单预算为准。</p> : null}
-        <label className={styles.choice}><input type="checkbox" name="termsConsent" required /><span>我同意<Link href="/terms" target="_blank">服务条款</Link>及<Link href="/privacy" target="_blank">隐私政策</Link>。</span></label>
-        <div><button type="submit" className="ui-primary-button" disabled={!selected || busy}>{busy ? '正在创建订单…' : method === 'stripe' ? '前往测试收银台' : '创建扫码订单'}</button></div>
+        <Checkbox className={styles.choice} name="termsConsent" required>我同意<Link href="/terms" target="_blank">服务条款</Link>及<Link href="/privacy" target="_blank">隐私政策</Link>。</Checkbox>
+        <div><Button type="submit" disabled={!selected} busy={busy}>{busy ? '正在创建订单…' : method === 'stripe' ? '前往测试收银台' : '创建扫码订单'}</Button></div>
       </> : null}
     </form>
-    {!signedIn ? <div><Link className="ui-primary-button" href="/login?next=%2Fpricing">登录账号</Link></div>
+    {!signedIn ? <div><Link className="ds-button ds-button--primary" href="/login?next=%2Fpricing">登录账号</Link></div>
       : blocked ? <p className={styles.muted}>如需处理账号状态，请<Link href="/support">联系支持</Link>。</p>
         : !enabled ? <p className={styles.muted}>测试付款当前关闭。</p> : null}
     {error ? <p className={styles.error} role="alert">{error}</p> : null}

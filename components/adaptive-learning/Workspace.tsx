@@ -3,14 +3,14 @@
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Check } from 'lucide-react'
 import useSWR from 'swr'
 import { useShareCards } from '@/components/sharing/ShareActions'
 import { trendCardFromAnalysis } from '@/lib/share-cards'
 import { useAuth } from '@/components/auth/UserSessionProvider'
 import { PageSkeleton } from '@/components/loading/PageSkeleton'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
-import { Button, IconButton } from '@/components/ui/controls'
+import { Input, Select, Button, Calendar } from '@/components/ui/controls'
 import { addDaysToDateKey } from '@/lib/date-utils'
 import { ApiError, fetchJson } from '@/lib/api/client'
 import { subscribeToBrowserRecovery } from '@/lib/browser-recovery'
@@ -140,13 +140,13 @@ function GoalDialog({ initial, today, timezone, triggerRef, onClose, onSaved }: 
     } catch (error) { setError(error instanceof Error ? error.message : '保存失败，请重试。') }
     finally { setBusy(false) }
   }
-  return <CenteredDialog open title="目标设置" triggerRef={triggerRef} closeDisabled={busy} onClose={onClose}>
+  return <CenteredDialog open variant="form" title="目标设置" triggerRef={triggerRef} closeDisabled={busy} onClose={onClose}>
     <form className={styles.form} onSubmit={(event) => void submit(event)}>
-      <label>Writing 目标分<select name="target" defaultValue={initial.target} required>
+      <label>Writing 目标分<Select name="target" defaultValue={initial.target} required>
         {Array.from({ length: 17 }, (_, index) => 1 + index / 2).map((band) => <option key={band} value={band}>{band.toFixed(1)}</option>)}
-      </select></label>
-      <label>考试日期（可选）<input type="date" name="examDate" min={today} defaultValue={initial.examDate ?? ''} /></label>
-      <label>每天学习时间（分钟）<input type="number" name="minutes" min={10} max={240} required defaultValue={initial.minutes} /></label>
+      </Select></label>
+      <label>考试日期（可选）<Input type="date" name="examDate" min={today} defaultValue={initial.examDate ?? ''} /></label>
+      <label>每天学习时间（分钟）<Input type="number" name="minutes" min={10} max={240} required defaultValue={initial.minutes} /></label>
       <fieldset><legend>每周学习日</legend><div className={styles.weekdays}>
         {Weekdays.map((label, index) => {
           const day = (index + 1) % 7
@@ -194,15 +194,9 @@ function PlanCalendar({ data, onMonth, onRefresh }: { data: Data; onMonth: (mont
     onMonth(month)
   }
   return <div className={styles.calendarLayout}>
-    <section aria-label="月历" className={styles.calendar}>
-      <div className={styles.sectionHeader}>
-        <h2>{MonthLabel.format(new Date(first))}</h2>
-        <div className={styles.actions}>
-          <IconButton label="上个月" onClick={() => go(shiftMonth(month, -1))}><ChevronLeft size={18} /></IconButton>
-          <Button variant="secondary" onClick={() => go(undefined)}>今天</Button>
-          <IconButton label="下个月" onClick={() => go(shiftMonth(month, 1))}><ChevronRight size={18} /></IconButton>
-        </div>
-      </div>
+    <Calendar className={styles.calendar} label={MonthLabel.format(new Date(first))}
+      onPrevious={() => go(shiftMonth(month, -1))} onNext={() => go(shiftMonth(month, 1))}
+      actions={<Button variant="secondary" onClick={() => go(undefined)}>今天</Button>}>
       <table>
         <caption className="sr-only">{MonthLabel.format(new Date(first))}学习日历</caption>
         <thead><tr>{Weekdays.map((name) => <th key={name} scope="col">{name}</th>)}</tr></thead>
@@ -225,7 +219,7 @@ function PlanCalendar({ data, onMonth, onRefresh }: { data: Data; onMonth: (mont
         })}</tr>)}</tbody>
       </table>
       <p className={styles.meta}>圆点表示有任务 · 对勾表示全部完成 · 休表示休息日</p>
-    </section>
+    </Calendar>
     <section className={styles.dayPanel} aria-labelledby="adaptive-day-heading">
       <div className={styles.sectionHeader}><h2 id="adaptive-day-heading">{DayLabel.format(new Date(selected))}</h2></div>
       {!list.length ? <p className={styles.meta}>{data.configured ? '这一天暂无学习任务。' : '设置目标和时间后，日历会安排学习任务。'}</p>
@@ -309,9 +303,9 @@ function LearningAnalysis({ data, selectedRange, onRange }: { data: Data; select
     <section className={styles.section} aria-labelledby="analysis-bands">
       <div className={styles.sectionHeader}>
         <h2 id="analysis-bands">写作分项</h2>
-        <label className={styles.range}>统计范围 <select value={selectedRange} onChange={(event) => onRange(event.target.value as Range)}>
+        <label className={styles.range}>统计范围 <Select value={selectedRange} onChange={(event) => onRange(event.target.value as Range)}>
           <option value="7">近 7 天</option><option value="14">近 14 天</option><option value="30">近 30 天</option><option value="all">全部</option>
-        </select></label>
+        </Select></label>
       </div>
       {range !== selectedRange && <p role="status">正在更新统计范围…</p>}
       <div className={styles.analysisGrid}>

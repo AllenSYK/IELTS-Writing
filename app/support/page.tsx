@@ -1,5 +1,6 @@
 'use client'
 
+import { Button, Input, Select, Textarea, Panel } from '@/components/ui/controls'
 import Link from 'next/link'
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { AsyncButton, useToast } from '@/components/interaction-system'
@@ -7,7 +8,7 @@ import { FaqDialog } from '@/components/support/FaqDialog'
 import { MyFeedbackList } from '@/components/support/MyFeedbackList'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
 import { SupportFeedbackLimits, SupportFeedbackSchema, supportFeedbackFieldErrors, type SupportFeedbackFieldErrors } from '@/lib/support-feedback-schema'
-import { GlassPanel, MaterialIcon } from '@/components/app-ui'
+import { Icon } from '@/components/app-ui'
 import {
   SupportFaqs,
   SupportFeedbackCategories,
@@ -166,13 +167,13 @@ export default function SupportPage() {
           <div>
             <p className="ui-body-md">先查看常见问题，或提交反馈让管理员在后台处理。</p>
           </div>
-          <a className="ui-primary-button" href={`mailto:${supportEmail}?subject=${encodeURIComponent('空与梦的雅思写作 使用反馈')}`}>
-            <MaterialIcon name="mail" size={18} />
+          <a className="ds-button ds-button--primary" href={`mailto:${supportEmail}?subject=${encodeURIComponent('空与梦的雅思写作 使用反馈')}`}>
+            <Icon name="mail" size={18} />
             联系开发者
           </a>
         </header>
 
-        <GlassPanel className="settings-section">
+        <Panel className="settings-section">
           <div className="settings-section-header">
             <h2 className="ui-title-md">常见问题</h2>
           </div>
@@ -180,16 +181,16 @@ export default function SupportPage() {
             {SupportFaqs.map((item) => (
               <li key={item.title}>
                 <button type="button" onClick={() => setSelectedFaq(item)}>
-                  <MaterialIcon name="help" size={18} />
+                  <Icon name="help" size={18} />
                   <span>{item.title}</span>
-                  <MaterialIcon name="chevron_right" size={18} />
+                  <Icon name="chevron_right" size={18} />
                 </button>
               </li>
             ))}
           </ul>
-        </GlassPanel>
+        </Panel>
 
-        <GlassPanel className="settings-section">
+        <Panel className="settings-section">
           <form ref={feedbackRef} className="feedback-form" onSubmit={submitFeedback} noValidate>
             <div className="settings-section-header">
               <h2 className="ui-title-md">提交反馈</h2>
@@ -198,24 +199,24 @@ export default function SupportPage() {
             <div className="profile-form-grid">
               <label className="field">
                 <span>问题类型</span>
-                <select disabled={submitting} value={issueType} onChange={(event) => { setIssueType(normalizeSupportFeedbackCategory(event.target.value)); clearSubmitState() }}>
+                <Select disabled={submitting} value={issueType} onChange={(event) => { setIssueType(normalizeSupportFeedbackCategory(event.target.value)); clearSubmitState() }}>
                   {SupportFeedbackCategories.map((item) => <option key={item}>{item}</option>)}
-                </select>
+                </Select>
               </label>
               <label className="field">
                 <span>联系邮箱（可选）</span>
-                <input type="email" autoComplete="email" name="contactEmail" aria-label="联系邮箱（可选）" disabled={submitting} value={contactEmail} onChange={(event) => { setContactEmail(event.target.value); clearSubmitState() }} placeholder="name@example.com" inputMode="email" aria-invalid={Boolean(fieldErrors.contactEmail)} aria-describedby={fieldErrors.contactEmail ? 'feedback-email-error' : undefined} />
+                <Input type="email" autoComplete="email" name="contactEmail" aria-label="联系邮箱（可选）" disabled={submitting} value={contactEmail} onChange={(event) => { setContactEmail(event.target.value); clearSubmitState() }} placeholder="name@example.com" inputMode="email" aria-invalid={Boolean(fieldErrors.contactEmail)} aria-describedby={fieldErrors.contactEmail ? 'feedback-email-error' : undefined} />
                 {fieldErrors.contactEmail ? <small id="feedback-email-error" className="field-error">{fieldErrors.contactEmail}</small> : null}
               </label>
               <label className="field profile-field-wide">
                 <span>问题标题</span>
-                <input name="subject" aria-label="问题标题" disabled={submitting} required minLength={2} value={subject} onChange={(event) => { setSubject(event.target.value); clearSubmitState() }} placeholder="用一句话说明问题（至少 2 个字）" maxLength={SupportFeedbackLimits.subject} aria-invalid={Boolean(fieldErrors.subject)} aria-describedby={fieldErrors.subject ? 'feedback-subject-error' : 'feedback-subject-hint'} />
+                <Input name="subject" aria-label="问题标题" disabled={submitting} required minLength={2} value={subject} onChange={(event) => { setSubject(event.target.value); clearSubmitState() }} placeholder="用一句话说明问题（至少 2 个字）" maxLength={SupportFeedbackLimits.subject} aria-invalid={Boolean(fieldErrors.subject)} aria-describedby={fieldErrors.subject ? 'feedback-subject-error' : 'feedback-subject-hint'} />
                 <small id="feedback-subject-hint" className="field-hint">至少 2 个字 · {subject.trim().length}/{SupportFeedbackLimits.subject}</small>
                 {fieldErrors.subject ? <small id="feedback-subject-error" className="field-error">{fieldErrors.subject}</small> : null}
               </label>
               <label className="field profile-field-wide">
                 <span>问题描述</span>
-                <textarea name="message" aria-label="问题描述" disabled={submitting} required minLength={10} maxLength={SupportFeedbackLimits.message} value={description} rows={5} onChange={(event) => { setDescription(event.target.value); clearSubmitState() }} placeholder="请描述发生了什么、你正在使用哪个页面、是否有错误提示（至少 10 个字）。" aria-invalid={Boolean(fieldErrors.message)} aria-describedby={fieldErrors.message ? 'feedback-message-error' : 'feedback-message-hint'} />
+                <Textarea name="message" aria-label="问题描述" disabled={submitting} required minLength={10} maxLength={SupportFeedbackLimits.message} value={description} rows={5} onChange={(event) => { setDescription(event.target.value); clearSubmitState() }} placeholder="请描述发生了什么、你正在使用哪个页面、是否有错误提示（至少 10 个字）。" aria-invalid={Boolean(fieldErrors.message)} aria-describedby={fieldErrors.message ? 'feedback-message-error' : 'feedback-message-hint'} />
                 <small id="feedback-message-hint" className="field-hint">至少 10 个字 · {description.trim().length}/{SupportFeedbackLimits.message}</small>
                 {fieldErrors.message ? <small id="feedback-message-error" className="field-error">{fieldErrors.message}</small> : null}
               </label>
@@ -238,7 +239,7 @@ export default function SupportPage() {
               </AsyncButton>
             </div>
           </form>
-        </GlassPanel>
+        </Panel>
 
         <MyFeedbackList refreshToken={feedbackListToken} />
 
@@ -248,7 +249,7 @@ export default function SupportPage() {
         </nav>
 
         <div className="support-grid">
-          <GlassPanel className="settings-section">
+          <Panel className="settings-section">
             <div className="settings-section-header">
               <h2 className="ui-title-md">联系开发者</h2>
             </div>
@@ -256,9 +257,9 @@ export default function SupportPage() {
               <div><dt>联系邮箱</dt><dd><a href={`mailto:${supportEmail}`}>{supportEmail}</a></dd></div>
               <div><dt>官方网站</dt><dd><a href={siteUrl}>{siteUrl}</a></dd></div>
             </dl>
-          </GlassPanel>
+          </Panel>
 
-          <GlassPanel className="settings-section">
+          <Panel className="settings-section">
             <div className="settings-section-header">
               <h2 className="ui-title-md">应用信息</h2>
             </div>
@@ -267,11 +268,11 @@ export default function SupportPage() {
               <div><dt>系统平台</dt><dd>{diagnostics.platform}</dd></div>
               <div><dt>最近错误码</dt><dd>{diagnostics.recentErrorCode}</dd></div>
             </dl>
-            <button className="ui-secondary-button" type="button" onClick={() => copyText('诊断信息', diagnosticsText)}>
-              <MaterialIcon name="content_copy" size={18} />
+            <Button variant="secondary" type="button" onClick={() => copyText('诊断信息', diagnosticsText)}>
+              <Icon name="content_copy" size={18} />
               复制脱敏诊断信息
-            </button>
-          </GlassPanel>
+            </Button>
+          </Panel>
         </div>
       </section>
 

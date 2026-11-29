@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { Suspense, useState, type ReactNode } from 'react'
+import { Suspense, useRef, useState, type ReactNode } from 'react'
 import { AdminDataProvider } from './AdminDataProvider'
 import { AdminHeader } from './AdminHeader'
 import { AdminRouteSkeleton } from './AdminRouteSkeleton'
@@ -16,6 +16,7 @@ export function AdminLayoutClient({
 }) {
   const pathname = usePathname()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const menuRef = useRef<HTMLButtonElement>(null)
   const isLogin = pathname === '/admin/login'
 
   if (isLogin) return <>{children}</>
@@ -23,9 +24,9 @@ export function AdminLayoutClient({
   return (
     <AdminDataProvider>
       <div className="admin-workspace">
-        <AdminSidebar open={sidebarOpen} adminEmail={adminEmail} onClose={() => setSidebarOpen(false)} />
+        <AdminSidebar open={sidebarOpen} adminEmail={adminEmail} triggerRef={menuRef} onClose={() => setSidebarOpen(false)} />
         <section className="admin-main-panel">
-          <AdminHeader adminEmail={adminEmail} onMenu={() => setSidebarOpen(true)} />
+          <AdminHeader adminEmail={adminEmail} menuRef={menuRef} menuOpen={sidebarOpen} onMenu={() => setSidebarOpen(true)} />
           <div className="admin-main-content">
             <Suspense fallback={<AdminRouteSkeleton />}>
               {children}

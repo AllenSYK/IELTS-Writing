@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import { useRef, useState, type FormEvent } from 'react'
 import { Task1Visual } from '@/components/task1/Task1Visual'
-import { Button } from '@/components/ui/controls'
+import { Input, Select, Textarea, Button } from '@/components/ui/controls'
 import type { RecognizedQuestion } from '@/lib/question-bank/private-upload'
 import { buildUploadedWritingQuestion, UploadMaxBytes } from '@/lib/uploaded-writing-task'
 import styles from './practice.module.css'
@@ -103,7 +103,7 @@ export function UploadedTaskPanel() {
           )}
           <label className="custom-task-editor">
             <span>题目正文</span>
-            <textarea name="questionText" required minLength={20} maxLength={16_000} rows={8} defaultValue={preview.question.questionText} />
+            <Textarea name="questionText" required minLength={20} maxLength={16_000} rows={8} defaultValue={preview.question.questionText} />
           </label>
           {preview.question.taskType !== 'task2' && preview.question.visuals.length > 0 && (
             <details>
@@ -128,7 +128,7 @@ export function UploadedTaskPanel() {
               </label>
               <label className="custom-task-editor">
                 <span>来源网址</span>
-                <input type="url" name="sourceUrl" maxLength={2048} disabled={!allowReview || busy} />
+                <Input type="url" name="sourceUrl" maxLength={2048} disabled={!allowReview || busy} />
               </label>
             </fieldset>
           </details>
@@ -171,15 +171,15 @@ export function UploadedTaskPanel() {
           ) : (
             <label className="custom-task-editor">
               <span>题目正文</span>
-              <textarea name="text" required disabled={busy} minLength={20} maxLength={16_000} rows={8} />
+              <Textarea name="text" required disabled={busy} minLength={20} maxLength={16_000} rows={8} />
             </label>
           )}
           {useText && <label className="custom-task-editor">
             <span>题目类型（Academic Task 1 请上传含图表的图片）</span>
-            <select name="taskType" disabled={busy}>
+            <Select name="taskType" disabled={busy}>
               <option value="task2">{taskLabels.task2}</option>
               <option value="task1_general_letter">{taskLabels.task1_general_letter}</option>
-            </select>
+            </Select>
           </label>}
           <div><Button type="submit" busy={busy}>{useText ? '校验题目' : '识别题目'}</Button></div>
         </form>

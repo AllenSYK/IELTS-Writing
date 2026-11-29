@@ -5,7 +5,7 @@ import { useId, useRef, useState, type FormEvent } from 'react'
 import useSWR from 'swr'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
 import { Task1Visual } from '@/components/task1/Task1Visual'
-import { Button } from '@/components/ui/controls'
+import { Input, Select, Textarea, Button } from '@/components/ui/controls'
 import { WritingSkills, SkillsById, type SkillId, type SkillTask } from '@/lib/skill-mastery/catalog'
 import type { DrillSession } from '@/lib/skill-mastery/drills'
 import type { ErrorGroup, ErrorOccurrence, SkillState, SkillWorkspaceData } from '@/lib/skill-mastery/workspace-types'
@@ -118,10 +118,10 @@ function WorkspaceContent({ userId, record, initialAttempt, initialSkill, initia
       {data && <>
         <div className={styles.toolbar}>
           <label>显示范围
-            <select value={filter} onChange={(event) => setFilter(event.target.value)}>
+            <Select value={filter} onChange={(event) => setFilter(event.target.value)}>
               <option value="active">待巩固</option><option value="due">待复习</option>
               <option value="archived">已掌握归档</option><option value="all">全部</option>
-            </select>
+            </Select>
           </label>
           {review && <Button busy={busy} onClick={() => void start(review.skill_id, review.pattern_id, undefined, review.task_type ?? undefined)}>开始到期复习</Button>}
         </div>
@@ -146,14 +146,14 @@ function WorkspaceContent({ userId, record, initialAttempt, initialSkill, initia
       <h2>专项练习</h2>
       <div className={styles.toolbar}>
         <label>技能类别
-          <select value={kind} onChange={(event) => setKind(event.target.value as keyof typeof groups)}>
+          <Select value={kind} onChange={(event) => setKind(event.target.value as keyof typeof groups)}>
             {Object.entries(groups).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select>
+          </Select>
         </label>
         {kind === 'language' && <label>写作场景
-          <select value={languageTask} onChange={(event) => setLanguageTask(event.target.value as SkillTask)}>
+          <Select value={languageTask} onChange={(event) => setLanguageTask(event.target.value as SkillTask)}>
             <option value="task1">Task 1</option><option value="task2">Task 2</option>
-          </select>
+          </Select>
         </label>}
       </div>
       <ul className={styles.rows}>
@@ -286,9 +286,9 @@ function DrillForm({ value, heading, onUpdate, onNext, onExit, nextBusy }: {
         </div>)}
       </fieldset> : <label htmlFor={formId}>{exercise.instructions}
         {exercise.format === 'rewrite' || exercise.format === 'paragraph' ?
-          <textarea lang="en" name="answer" id={formId} rows={5} maxLength={5000} required
+          <Textarea lang="en" name="answer" id={formId} rows={5} maxLength={5000} required
             value={answer} onChange={(event) => setAnswer(event.target.value)} readOnly={pending || value.answer !== null} />
-          : <input lang="en" name="answer" id={formId} required maxLength={5000}
+          : <Input lang="en" name="answer" id={formId} required maxLength={5000}
             value={answer} onChange={(event) => setAnswer(event.target.value)} readOnly={pending || value.answer !== null} />}
       </label>}
       <div className={styles.links}>

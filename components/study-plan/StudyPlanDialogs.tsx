@@ -1,7 +1,8 @@
 'use client'
 
+import { Button, Input, Select, Textarea, Panel } from '@/components/ui/controls'
 import { useState } from 'react'
-import { GlassPanel, MaterialIcon } from '@/components/app-ui'
+import { Icon } from '@/components/app-ui'
 import { useToast } from '@/components/interaction-system'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
 import { studyPlanWindow } from '@/lib/study-plan-window'
@@ -88,9 +89,9 @@ function PlannerDayAndTargetSettings({ form, onChange }: {
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
           {(['task1Target', 'task2Target'] as const).map(key => (
             <label key={key}>{key === 'task1Target' ? 'Task 1' : 'Task 2'}{' '}
-              <select value={form[key]} onChange={e => onChange({ [key]: Number(e.target.value) })}>
+              <Select value={form[key]} onChange={e => onChange({ [key]: Number(e.target.value) })}>
                 {[5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9].map(band => <option key={band} value={band}>{band}</option>)}
-              </select>
+              </Select>
             </label>
           ))}
         </div>
@@ -153,10 +154,10 @@ export function CreatePlanWizard({ profile, diagnosis, onGenerate, onClose }: {
       onClose={onClose}
       footer={
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <button className="ui-secondary-button" type="button" disabled={submitting} onClick={onClose}>取消</button>
-          <button className="ui-primary-button" type="button" disabled={submitting} onClick={() => { setSubmitting(true); onGenerate({ ...form, examDate: form.examDate || null }) }}>
+          <Button variant="secondary" type="button" disabled={submitting} onClick={onClose}>取消</Button>
+          <Button variant="primary" type="button" disabled={submitting} onClick={() => { setSubmitting(true); onGenerate({ ...form, examDate: form.examDate || null }) }}>
             {submitting ? '正在启动…' : '后台生成'}
-          </button>
+          </Button>
         </div>
       }
     >
@@ -170,7 +171,7 @@ export function CreatePlanWizard({ profile, diagnosis, onGenerate, onClose }: {
           <OptionGrid options={[5.5, 6, 6.5, 7, 7.5, 8].map((v) => ({ value: v, label: String(v) }))} value={form.overallTarget} onChange={(v) => setForm({ ...form, overallTarget: v as number })} />
         </FieldGroup>
         <FieldGroup label="考试日期">
-          <input type="date" value={form.examDate} min={getDateKeyInTimeZone(new Date(), profile?.timezone)} onChange={(e) => setForm({ ...form, examDate: e.target.value })} style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid var(--glass-border-1)', maxWidth: 200 }} />
+          <Input type="date" value={form.examDate} min={getDateKeyInTimeZone(new Date(), profile?.timezone)} onChange={(e) => setForm({ ...form, examDate: e.target.value })} style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid var(--glass-border-1)', maxWidth: 200 }} />
         </FieldGroup>
         <FieldGroup label="每周学习天数">
           <OptionGrid options={[3, 4, 5, 6, 7].map((v) => ({ value: v, label: `${v} 天` }))} value={form.sessionsPerWeek} onChange={(v) => setForm({ ...form, sessionsPerWeek: v as number })} />
@@ -221,7 +222,7 @@ export function CreatePlanWizard({ profile, diagnosis, onGenerate, onClose }: {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ fontSize: 12, minWidth: 70, color: 'var(--text-secondary)' }}>AI 智能出题</span>
               <div style={{ flex: 1, height: 4, borderRadius: 2, background: 'var(--surface-container-low)', position: 'relative' }}>
-                <div style={{ position: 'absolute', right: 0, top: 0, height: '100%', width: `${form.aiGeneratedRatio}%`, borderRadius: 2, background: 'linear-gradient(90deg, #8b5cf6, #6366f1)' }} />
+                <div style={{ position: 'absolute', right: 0, top: 0, height: '100%', width: `${form.aiGeneratedRatio}%`, borderRadius: 2, background: 'var(--ds-action)' }} />
               </div>
               <span style={{ fontSize: 13, fontWeight: 600, minWidth: 36, textAlign: 'right' }}>{form.aiGeneratedRatio}%</span>
             </div>
@@ -286,10 +287,10 @@ export function ReplanSetupDialog({ profile, diagnosis, planId, onGenerate, onCa
       onClose={onCancel}
       footer={
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <button className="ui-secondary-button" type="button" disabled={submitting} onClick={onCancel}>取消</button>
-          <button className="ui-primary-button" type="button" disabled={submitting} onClick={() => { setSubmitting(true); onGenerate({ ...form, examDate: form.examDate || null, sourcePlanId: planId }) }}>
+          <Button variant="secondary" type="button" disabled={submitting} onClick={onCancel}>取消</Button>
+          <Button variant="primary" type="button" disabled={submitting} onClick={() => { setSubmitting(true); onGenerate({ ...form, examDate: form.examDate || null, sourcePlanId: planId }) }}>
             {submitting ? '正在启动…' : '后台重新生成'}
-          </button>
+          </Button>
         </div>
       }
     >
@@ -303,7 +304,7 @@ export function ReplanSetupDialog({ profile, diagnosis, planId, onGenerate, onCa
           <OptionGrid options={[5.5, 6, 6.5, 7, 7.5, 8].map((v) => ({ value: v, label: String(v) }))} value={form.overallTarget} onChange={(v) => setForm({ ...form, overallTarget: v as number })} />
         </FieldGroup>
         <FieldGroup label="考试日期">
-          <input type="date" value={form.examDate} min={getDateKeyInTimeZone(new Date(), profile?.timezone)} onChange={(e) => setForm({ ...form, examDate: e.target.value })} style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid var(--glass-border-1)', maxWidth: 200 }} />
+          <Input type="date" value={form.examDate} min={getDateKeyInTimeZone(new Date(), profile?.timezone)} onChange={(e) => setForm({ ...form, examDate: e.target.value })} style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid var(--glass-border-1)', maxWidth: 200 }} />
         </FieldGroup>
         <FieldGroup label="每周学习天数">
           <OptionGrid options={[3, 4, 5, 6, 7].map((v) => ({ value: v, label: `${v} 天` }))} value={form.sessionsPerWeek} onChange={(v) => setForm({ ...form, sessionsPerWeek: v as number })} />
@@ -353,7 +354,7 @@ export function ReplanSetupDialog({ profile, diagnosis, planId, onGenerate, onCa
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
             <span style={{ fontSize: 12, minWidth: 50, color: 'var(--text-secondary)' }}>AI</span>
             <div style={{ flex: 1, height: 4, borderRadius: 2, background: 'var(--surface-container-low)' }}>
-              <div style={{ height: '100%', width: `${form.aiGeneratedRatio}%`, borderRadius: 2, background: 'linear-gradient(90deg, #8b5cf6, #6366f1)' }} />
+              <div style={{ height: '100%', width: `${form.aiGeneratedRatio}%`, borderRadius: 2, background: 'var(--ds-action)' }} />
             </div>
             <span style={{ fontSize: 13, fontWeight: 600, minWidth: 36, textAlign: 'right' }}>{form.aiGeneratedRatio}%</span>
           </div>
@@ -442,10 +443,10 @@ export function SettingsDialog({ profile, onClose, mutate }: {
       onClose={onClose}
       footer={
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <button className="ui-secondary-button" type="button" onClick={onClose}>取消</button>
-          <button className="ui-primary-button" type="button" disabled={saving} onClick={handleSave}>
+          <Button variant="secondary" type="button" onClick={onClose}>取消</Button>
+          <Button variant="primary" type="button" disabled={saving} onClick={handleSave}>
             {saving ? '保存中...' : '保存'}
-          </button>
+          </Button>
         </div>
       }
     >
@@ -455,7 +456,7 @@ export function SettingsDialog({ profile, onClose, mutate }: {
           <OptionGrid options={[5.5, 6, 6.5, 7, 7.5, 8].map((v) => ({ value: v, label: String(v) }))} value={form.overallTarget} onChange={(v) => setForm({ ...form, overallTarget: v as number })} />
         </FieldGroup>
         <FieldGroup label="考试日期">
-          <input type="date" value={form.examDate} min={getDateKeyInTimeZone(new Date(), profile?.timezone)} onChange={(e) => setForm({ ...form, examDate: e.target.value })} style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid var(--glass-border-1)', maxWidth: 200 }} />
+          <Input type="date" value={form.examDate} min={getDateKeyInTimeZone(new Date(), profile?.timezone)} onChange={(e) => setForm({ ...form, examDate: e.target.value })} style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid var(--glass-border-1)', maxWidth: 200 }} />
         </FieldGroup>
         <FieldGroup label="每周学习天数">
           <OptionGrid options={[3, 4, 5, 6, 7].map((v) => ({ value: v, label: `${v} 天` }))} value={form.sessionsPerWeek} onChange={(v) => setForm({ ...form, sessionsPerWeek: v as number })} />
@@ -476,27 +477,27 @@ export function SettingsDialog({ profile, onClose, mutate }: {
           <summary>专项训练与自动调整</summary>
           <div style={{ display: 'grid', gap: 8, marginTop: 8 }}>
             <label>作文修改频率{' '}
-              <select value={form.rewriteFrequency} onChange={event => setForm({ ...form, rewriteFrequency: event.target.value })}>
+              <Select value={form.rewriteFrequency} onChange={event => setForm({ ...form, rewriteFrequency: event.target.value })}>
                 <option value="auto_low">根据重复错误安排</option>
                 <option value="none">不单独安排</option>
                 <option value="weekly_1">每周最多一次</option>
                 <option value="weekly_2">每周最多两次</option>
-              </select>
+              </Select>
             </label>
             <label>模考频率{' '}
-              <select value={form.mockFrequency} disabled={!form.includeFullTests || !form.allowTimedPractice}
+              <Select value={form.mockFrequency} disabled={!form.includeFullTests || !form.allowTimedPractice}
                 onChange={event => setForm({ ...form, mockFrequency: event.target.value })}>
                 <option value="auto_sprint">考前一周</option>
                 <option value="none">不安排</option>
                 <option value="biweekly">每两周一次</option>
                 <option value="weekly">每周一次</option>
-              </select>
+              </Select>
             </label>
             <span className="ui-label">完整模考需要有至少 60 分钟的学习日。</span>
             <label>自动调整灵敏度{' '}
-              <select value={form.adjustmentSensitivity} onChange={event => setForm({ ...form, adjustmentSensitivity: event.target.value })}>
+              <Select value={form.adjustmentSensitivity} onChange={event => setForm({ ...form, adjustmentSensitivity: event.target.value })}>
                 <option value="conservative">保守</option><option value="standard">标准</option><option value="active">积极</option>
-              </select>
+              </Select>
             </label>
             <label><input type="checkbox" checked={form.useErrorNotebook}
               onChange={event => setForm({ ...form, useErrorNotebook: event.target.checked })} /> 把重复错题纳入训练</label>
@@ -536,7 +537,7 @@ export function SettingsDialog({ profile, onClose, mutate }: {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
             <span style={{ fontSize: 12, minWidth: 50, color: 'var(--text-secondary)' }}>AI</span>
             <div style={{ flex: 1, height: 4, borderRadius: 2, background: 'var(--surface-container-low)' }}>
-              <div style={{ height: '100%', width: `${form.aiGeneratedRatio}%`, borderRadius: 2, background: 'linear-gradient(90deg, #8b5cf6, #6366f1)' }} />
+              <div style={{ height: '100%', width: `${form.aiGeneratedRatio}%`, borderRadius: 2, background: 'var(--ds-action)' }} />
             </div>
             <span style={{ fontSize: 13, fontWeight: 600, minWidth: 36, textAlign: 'right' }}>{form.aiGeneratedRatio}%</span>
           </div>
@@ -598,17 +599,17 @@ export function TaskDetailDialog({ task, onClose, onMutate }: {
       footer={
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
           {active && (
-            <button className="ui-secondary-button" type="button" disabled={savingTask} onClick={() => void updateTask('/skip', { reason }, '已跳过')}>跳过</button>
+            <Button variant="secondary" type="button" disabled={savingTask} onClick={() => void updateTask('/skip', { reason }, '已跳过')}>跳过</Button>
           )}
           {active && !writable && (
-            <button className="ui-primary-button" type="button" disabled={savingTask || exerciseResponse.trim().length < 8}
-              onClick={() => void updateTask('', { exerciseResponse }, '练习已完成', 'PATCH')}>提交练习</button>
+            <Button variant="primary" type="button" disabled={savingTask || exerciseResponse.trim().length < 8}
+              onClick={() => void updateTask('', { exerciseResponse }, '练习已完成', 'PATCH')}>提交练习</Button>
           )}
           {task.status === 'completed' && task.writingRecordId && (
-            <a className="ui-primary-button" href={`/result?id=${task.writingRecordId}`}>查看结果</a>
+            <a className="ds-button ds-button--primary" href={`/result?id=${task.writingRecordId}`}>查看结果</a>
           )}
           {active && writingHref && (
-            <a className="ui-primary-button" href={writingHref}>开始写作</a>
+            <a className="ds-button ds-button--primary" href={writingHref}>开始写作</a>
           )}
         </div>
       }
@@ -624,14 +625,14 @@ export function TaskDetailDialog({ task, onClose, onMutate }: {
             fontSize: 11,
             padding: '2px 8px',
             borderRadius: 6,
-            background: isAi ? 'linear-gradient(135deg, #8b5cf6, #6366f1)' : 'var(--primary-container)',
+            background: isAi ? 'var(--ds-action)' : 'var(--ds-muted)',
             color: isAi ? '#fff' : 'var(--on-primary-container)',
             fontWeight: 600,
             display: 'inline-flex',
             alignItems: 'center',
             gap: 4
           }}>
-            <MaterialIcon name={isAi ? 'auto_awesome' : 'menu_book'} size={12} />
+            <Icon name={isAi ? 'auto_awesome' : 'menu_book'} size={12} />
             {task.taskType === 'full_test' && task.assignedSourceCounts
               ? `题库 ${task.assignedSourceCounts.bank} · AI ${task.assignedSourceCounts.ai}` : sourceLabel}
           </span>}
@@ -641,23 +642,23 @@ export function TaskDetailDialog({ task, onClose, onMutate }: {
         {active && !writable && (
           <label className="ui-body-md" style={{ display: 'grid', gap: 6 }}>
             练习记录：写下修改后的句子、段落或复盘要点
-            <textarea value={exerciseResponse} onChange={e => setExerciseResponse(e.target.value)} rows={4} maxLength={4000} />
+            <Textarea value={exerciseResponse} onChange={e => setExerciseResponse(e.target.value)} rows={4} maxLength={4000} />
           </label>
         )}
         {active && (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
             <label className="ui-body-md">跳过原因{' '}
-              <select value={reason} onChange={event => setReason(event.target.value)}>
+              <Select value={reason} onChange={event => setReason(event.target.value)}>
                 {Object.entries(SkipReasonLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-              </select>
+              </Select>
             </label>
             {task.status === 'pending' && (
               <label className="ui-body-md">改到{' '}
-                <input type="date" value={newDate} onChange={event => setNewDate(event.target.value)} />
+                <Input type="date" value={newDate} onChange={event => setNewDate(event.target.value)} />
               </label>
             )}
-            {newDate && task.status === 'pending' && <button className="ui-secondary-button" type="button" disabled={savingTask}
-              onClick={() => void updateTask('/reschedule', { newDate }, '已改期')}>保存日期</button>}
+            {newDate && task.status === 'pending' && <Button variant="secondary" type="button" disabled={savingTask}
+              onClick={() => void updateTask('/reschedule', { newDate }, '已改期')}>保存日期</Button>}
           </div>
         )}
         {missingBankQuestion && (
@@ -686,9 +687,9 @@ export function TaskDetailDialog({ task, onClose, onMutate }: {
 
 export function ReplanProgressBanner({ job }: { job: { status: string; progress: number; stage?: string | null; message?: string | null; currentStep: string | null } }) {
   return (
-    <GlassPanel style={styles.replanBanner}>
+    <Panel style={styles.replanBanner}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-        <MaterialIcon name="autorenew" size={20} />
+        <Icon name="autorenew" size={20} />
         <div style={{ flex: 1 }}>
           <h2 className="ui-title-md">正在重新生成学习计划</h2>
           <p className="ui-body-md">{job.message || job.stage || '处理中...'}</p>
@@ -698,15 +699,15 @@ export function ReplanProgressBanner({ job }: { job: { status: string; progress:
       <div style={styles.progressBar}>
         <div style={{ ...styles.progressFill, width: `${job.progress}%` }} />
       </div>
-    </GlassPanel>
+    </Panel>
   )
 }
 
 export function GenerationProgressCard({ job }: { job: { status: string; progress: number; stage?: string | null; message?: string | null; currentStep: string | null } }) {
   return (
-    <GlassPanel style={styles.progressCard}>
+    <Panel style={styles.progressCard}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-        <MaterialIcon name="auto_awesome" size={24} />
+        <Icon name="auto_awesome" size={24} />
         <div style={{ flex: 1 }}>
           <h2 className="ui-title-md">正在生成学习计划</h2>
           <p className="ui-body-md">{job.message || job.stage || '准备中...'}</p>
@@ -716,7 +717,7 @@ export function GenerationProgressCard({ job }: { job: { status: string; progres
       <div style={styles.progressBar}>
         <div style={{ ...styles.progressFill, width: `${job.progress}%` }} />
       </div>
-    </GlassPanel>
+    </Panel>
   )
 }
 
@@ -776,7 +777,7 @@ export function PlanOverview({ plan, profile, onRefreshAnalysis, isAnalysisRefre
   }
 
   return (
-    <GlassPanel className="study-plan-overview">
+    <Panel className="study-plan-overview">
       <div className="study-plan-overview-header">
         <div>
           {sourceRecordCount > 0 && (
@@ -786,16 +787,16 @@ export function PlanOverview({ plan, profile, onRefreshAnalysis, isAnalysisRefre
             </p>
           )}
         </div>
-        <button
-          className="ui-secondary-button"
+        <Button
+          variant="secondary"
           type="button"
           onClick={onRefreshAnalysis}
           disabled={isAnalysisRefreshing}
           style={{ fontSize: 12, padding: '5px 12px', display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}
         >
-          <MaterialIcon name={isAnalysisRefreshing ? 'sync' : 'refresh'} size={16} />
+          <Icon name={isAnalysisRefreshing ? 'sync' : 'refresh'} size={16} />
           {isAnalysisRefreshing ? `正在更新 ${analysisRefreshProgress}%` : '刷新学习数据'}
-        </button>
+        </Button>
       </div>
 
       <div className="study-plan-overview-grid">
@@ -833,14 +834,14 @@ export function PlanOverview({ plan, profile, onRefreshAnalysis, isAnalysisRefre
         const trend = plan.diagnosis?.taskAbilities?.[mode]?.trend7
         return trend == null ? null : <p key={mode} className="ui-body-md">{mode === 'task1' ? 'Task 1' : 'Task 2'} 近七日估计变化：{trend > 0 ? '+' : ''}{trend.toFixed(1)}</p>
       })}
-    </GlassPanel>
+    </Panel>
   )
 }
 
 function OverviewItem({ icon, label, value }: { icon: string; label: string; value: string }) {
   return (
     <div className="study-plan-overview-item">
-      <MaterialIcon name={icon} size={18} />
+      <Icon name={icon} size={18} />
       <span className="ui-label">{label}</span>
       <strong>{value}</strong>
     </div>
@@ -851,7 +852,7 @@ export function TodayTasks({ tasks, onSelectTask }: { tasks: StudyPlanTask[]; on
   if (tasks.length === 0) return null
 
   return (
-    <GlassPanel style={styles.todayCard}>
+    <Panel style={styles.todayCard}>
       <h2 className="ui-title-md" style={{ marginBottom: 12 }}>今日任务</h2>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {[...tasks].sort((a, b) => Number(a.status === 'completed') - Number(b.status === 'completed') || a.priority - b.priority).map((task) => {
@@ -868,7 +869,7 @@ export function TodayTasks({ tasks, onSelectTask }: { tasks: StudyPlanTask[]; on
               onKeyDown={(e) => { if (e.key === 'Enter') onSelectTask(task) }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
-                <MaterialIcon name={isCompleted ? 'check_circle' : 'radio_button_unchecked'} size={18} />
+                <Icon name={isCompleted ? 'check_circle' : 'radio_button_unchecked'} size={18} />
                 <span style={{ fontSize: 14, textDecoration: isCompleted ? 'line-through' : undefined }}>{title}</span>
               </div>
               <span className="ui-label">{task.estimatedMinutes}分钟</span>
@@ -876,7 +877,7 @@ export function TodayTasks({ tasks, onSelectTask }: { tasks: StudyPlanTask[]; on
           )
         })}
       </div>
-    </GlassPanel>
+    </Panel>
   )
 }
 
@@ -887,14 +888,14 @@ export function BottomActions({ quota, onReplan, onSettings }: {
 }) {
   return (
     <div className="study-plan-bottom-actions">
-      <button className="ui-secondary-button" type="button" onClick={onSettings}>
-        <MaterialIcon name="settings" size={16} />
+      <Button variant="secondary" type="button" onClick={onSettings}>
+        <Icon name="settings" size={16} />
         调整计划
-      </button>
-      <button className="ui-secondary-button" type="button" onClick={onReplan}>
-        <MaterialIcon name="autorenew" size={16} />
+      </Button>
+      <Button variant="secondary" type="button" onClick={onReplan}>
+        <Icon name="autorenew" size={16} />
         重新规划
-      </button>
+      </Button>
       {quota && (
         <span className="ui-label">本月已调整 {quota.usedCount}/{quota.limit} 次</span>
       )}

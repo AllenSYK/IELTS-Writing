@@ -1,11 +1,17 @@
 'use client'
 
-import { FormEvent, useState } from 'react'
+import { IconButton, Input } from '@/components/ui/controls'
+import { FormEvent, useState, type RefObject } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { BrainCircuit, Menu, CreditCard, Search, X } from 'lucide-react'
 import { getAdminRouteMeta } from '@/lib/admin/admin-routes'
 
-export function AdminHeader({ adminEmail, onMenu }: { adminEmail?: string; onMenu: () => void }) {
+export function AdminHeader({ adminEmail, menuRef, menuOpen, onMenu }: {
+  adminEmail?: string
+  menuRef: RefObject<HTMLButtonElement | null>
+  menuOpen: boolean
+  onMenu: () => void
+}) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const urlSearch = searchParams.get('search') || ''
@@ -44,9 +50,10 @@ export function AdminHeader({ adminEmail, onMenu }: { adminEmail?: string; onMen
   return (
     <header className="admin-topbar">
       <div className="admin-topbar-title">
-        <button className="admin-icon-button admin-mobile-menu" type="button" aria-label="打开导航" onClick={onMenu}>
-          <Menu size={19} aria-hidden="true" />
-        </button>
+        <IconButton ref={menuRef} className="admin-mobile-menu" label="打开导航"
+          aria-expanded={menuOpen} aria-controls="admin-mobile-navigation" onClick={onMenu}>
+          <Menu size={18} aria-hidden="true" />
+        </IconButton>
         <div>
           <span>{meta.eyebrow}</span>
           <strong>{meta.title}</strong>
@@ -56,7 +63,7 @@ export function AdminHeader({ adminEmail, onMenu }: { adminEmail?: string; onMen
       {meta.search && (
         <form className="admin-global-search" role="search" onSubmit={submitSearch}>
           <Search size={17} aria-hidden="true" />
-          <input
+          <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             onCompositionStart={() => setIsComposing(true)}
@@ -79,14 +86,14 @@ export function AdminHeader({ adminEmail, onMenu }: { adminEmail?: string; onMen
 
       <div className="admin-topbar-actions">
         <a
-          className={`admin-secondary-button admin-header-models ${pathname.startsWith('/admin/models') ? 'is-active' : ''}`}
+          className={`ds-button ds-button--secondary admin-header-models ${pathname.startsWith('/admin/models') ? 'is-active' : ''}`}
           href="/admin/models"
           aria-current={pathname.startsWith('/admin/models') ? 'page' : undefined}
         >
           <BrainCircuit size={17} aria-hidden="true" />
           <span>模型配置</span>
         </a>
-        <a className="admin-primary-button admin-header-create" href="/admin/memberships">
+        <a className="ds-button ds-button--primary admin-header-create" href="/admin/memberships">
           <CreditCard size={17} aria-hidden="true" />
           <span>会员管理</span>
         </a>

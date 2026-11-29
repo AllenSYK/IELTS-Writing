@@ -37,7 +37,7 @@
   padding: 10px 14px;
   border: 1px solid var(--glass-border-1);
   border-radius: 14px;
-  background: var(--surface-container-low);
+  background: var(--ds-sidebar);
 }
 
 .stats dl {
@@ -95,15 +95,15 @@
   padding: 4px 8px;
   border: 1px solid var(--glass-border-1);
   border-radius: 8px;
-  background: var(--surface-container-low);
-  color: var(--on-surface);
+  background: var(--ds-sidebar);
+  color: var(--ds-ink);
   font: inherit;
 }
 
 .disclosure {
   border: 1px solid var(--glass-border-1);
   border-radius: 14px;
-  background: var(--surface-container-low);
+  background: var(--ds-sidebar);
 }
 
 .disclosure summary {
@@ -150,7 +150,7 @@
 .state {
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--surface-container-high);
+  background: var(--ds-hover);
   color: var(--text-secondary);
   font-size: 12px;
   font-weight: 650;
@@ -162,7 +162,7 @@
 
 .state[data-state="consolidating"],
 .state[data-state="improving"] {
-  color: var(--primary);
+  color: var(--ds-action);
 }
 
 .original,
@@ -189,7 +189,7 @@
   padding: 2px 5px;
   border: 0;
   background: transparent;
-  color: var(--primary);
+  color: var(--ds-action);
   font: inherit;
   font-size: 13px;
   text-align: start;
@@ -241,7 +241,7 @@
   margin: 0;
   padding: 10px 12px;
   border-radius: 12px;
-  background: var(--surface-container-low);
+  background: var(--ds-sidebar);
 }
 
 .reference {
@@ -258,15 +258,15 @@
   padding: 8px 10px;
   border: 1px solid var(--glass-border-1);
   border-radius: 10px;
-  background: var(--surface-container-low);
-  color: var(--on-surface);
+  background: var(--ds-sidebar);
+  color: var(--ds-ink);
   font: inherit;
   font-size: 16px;
-  resize: vertical;
+  resize: none;
 }
 
 .answer textarea:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--ds-action);
   outline-offset: 2px;
 }
 
@@ -277,7 +277,7 @@ dialog.reviewDialog:modal {
 }
 
 .feedback {
-  color: var(--primary);
+  color: var(--ds-action);
   font-size: 14px;
   font-weight: 650;
 }

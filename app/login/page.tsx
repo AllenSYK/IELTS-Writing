@@ -1,5 +1,6 @@
 'use client'
 
+import { Input } from '@/components/ui/controls'
 import { FormEvent, useEffect, useState } from 'react'
 import { LockKeyhole, LogIn, Mail } from 'lucide-react'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
@@ -120,7 +121,7 @@ export default function LoginPage() {
             <span>邮箱</span>
             <div className="auth-input-shell">
               <Mail size={18} aria-hidden="true" />
-              <input
+              <Input
                 type="email"
                 id="login-email"
                 name="email"
@@ -139,7 +140,7 @@ export default function LoginPage() {
             <span>密码</span>
             <div className="auth-input-shell">
               <LockKeyhole size={18} aria-hidden="true" />
-              <input
+              <Input
                 id="login-password"
                 name="password"
                 type={showPassword ? 'text' : 'password'}

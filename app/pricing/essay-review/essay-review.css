@@ -24,14 +24,14 @@
   justify-items: start;
   gap: 1rem;
   padding: clamp(1.25rem, 5vw, 2.5rem);
-  border: 1px solid var(--outline-variant);
+  border: 1px solid var(--ds-border);
   border-radius: 1.5rem;
-  background: var(--surface);
+  background: var(--ds-canvas);
 }
 
 .essay-review-card :is(h1, h2, p) { margin: 0; }
 .essay-review-card p { color: var(--text-secondary); line-height: 1.65; }
-.essay-review-card .ui-primary-button { min-height: 3rem; font-size: 1rem; }
+.essay-review-card .ds-button--primary { min-height: 3rem; font-size: 1rem; }
 .essay-review-price strong { color: var(--text-primary); font-size: 2.25rem; }
 .essay-review-reference { overflow-wrap: anywhere; min-width: 0; }
 .essay-review-terms { font-size: .875rem; }

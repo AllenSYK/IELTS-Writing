@@ -1,5 +1,6 @@
 'use client'
 
+import { Button, Input, Select, Textarea } from '@/components/ui/controls'
 import { useState } from 'react'
 import Link from 'next/link'
 import useSWR from 'swr'
@@ -138,10 +139,10 @@ export function AdminPastPapersClient() {
       <AdminPageHeader eyebrow="PAST PAPERS" title="真题题库" description="管理 IELTS 真题、AI 分析和发布。"
         actions={
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <Link className="admin-secondary-button" href="/admin/past-papers/intake">题库导入与审核</Link>
-            <button className="admin-secondary-button" type="button" onClick={() => setShowImport(true)}>导入机经</button>
-            <button className="admin-secondary-button" type="button" onClick={() => setShowClassify(true)}>AI 一键自动分类</button>
-            <button className="admin-primary-button" type="button" onClick={() => setShowCreate(true)}>新增真题</button>
+            <Link className="ds-button ds-button--secondary" href="/admin/past-papers/intake">题库导入与审核</Link>
+            <Button variant="secondary" type="button" onClick={() => setShowImport(true)}>导入机经</Button>
+            <Button variant="secondary" type="button" onClick={() => setShowClassify(true)}>AI 一键自动分类</Button>
+            <Button variant="primary" type="button" onClick={() => setShowCreate(true)}>新增真题</Button>
           </div>
         }
       />
@@ -149,30 +150,30 @@ export function AdminPastPapersClient() {
       <div className="admin-filter-bar" role="search" aria-label="真题筛选">
         <label className="admin-select-field">
           <span>状态</span>
-          <select 
-            value={statusFilter} 
+          <Select
+            value={statusFilter}
             onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }}
             aria-label="按状态筛选"
           >
             <option value="">全部状态</option>
             {Object.entries(PastPaperStatusLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
+          </Select>
         </label>
         <label className="admin-select-field">
           <span>Task 类型</span>
-          <select
+          <Select
             value={taskTypeFilter}
             onChange={(e) => { setTaskTypeFilter(e.target.value); setPage(1) }}
             aria-label="按 Task 类型筛选"
           >
             <option value="">全部类型</option>
             {Object.entries(PastPaperTaskTypeLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
+          </Select>
         </label>
         {(statusFilter || taskTypeFilter || searchTerm) && (
-          <button 
-            className="admin-text-button" 
-            type="button" 
+          <button
+            className="admin-text-button"
+            type="button"
             onClick={() => {
               if (searchTerm) {
                 // 同时清掉顶部搜索框写入的 URL 搜索词
@@ -233,10 +234,10 @@ export function AdminPastPapersClient() {
                   <td>{formatAdminDate(item.createdAt)}</td>
                   <td>
                     <div style={{ display: 'flex', gap: 4 }}>
-                      <a className="admin-secondary-button" href={`/admin/past-papers/${item.id}/edit`}>编辑</a>
-                      {item.status !== 'published' && <button className="admin-secondary-button" type="button" disabled={Boolean(pendingId)} onClick={() => setStatusConfirm({ id: item.id, action: 'publish', title: item.title })}>发布</button>}
-                      {item.status === 'published' && <button className="admin-secondary-button" type="button" disabled={Boolean(pendingId)} onClick={() => setStatusConfirm({ id: item.id, action: 'unpublish', title: item.title })}>下架</button>}
-                      <button type="button" className="admin-secondary-button" onClick={() => setShowAnalyze(item.id)}>AI 分析</button>
+                      <a className="ds-button ds-button--secondary" href={`/admin/past-papers/${item.id}/edit`}>编辑</a>
+                      {item.status !== 'published' && <Button variant="secondary" type="button" disabled={Boolean(pendingId)} onClick={() => setStatusConfirm({ id: item.id, action: 'publish', title: item.title })}>发布</Button>}
+                      {item.status === 'published' && <Button variant="secondary" type="button" disabled={Boolean(pendingId)} onClick={() => setStatusConfirm({ id: item.id, action: 'unpublish', title: item.title })}>下架</Button>}
+                      <Button type="button" variant="secondary" onClick={() => setShowAnalyze(item.id)}>AI 分析</Button>
                     </div>
                   </td>
                 </tr>
@@ -248,9 +249,9 @@ export function AdminPastPapersClient() {
 
       {total > pageSize && (
         <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginTop: 16 }}>
-          <button type="button" className="admin-secondary-button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>上一页</button>
+          <Button type="button" variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>上一页</Button>
           <span style={{ alignSelf: 'center' }}>{page} / {Math.max(1, Math.ceil(total / pageSize))}</span>
-          <button type="button" className="admin-secondary-button" disabled={page >= Math.ceil(total / pageSize)} onClick={() => setPage((p) => p + 1)}>下一页</button>
+          <Button type="button" variant="secondary" disabled={page >= Math.ceil(total / pageSize)} onClick={() => setPage((p) => p + 1)}>下一页</Button>
         </div>
       )}
 
@@ -314,30 +315,30 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
       <section className="confirm-dialog" style={{ maxWidth: 500, width: '90%' }} onMouseDown={(e) => e.stopPropagation()}>
         <h2 className="ui-title-md">新增真题</h2>
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <label className="field"><span>标题</span><input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required /></label>
-          <label className="field"><span>题目文字</span><textarea value={form.questionText} onChange={(e) => setForm({ ...form, questionText: e.target.value })} rows={4} required /></label>
-          <label className="field"><span>摘要</span><input value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} /></label>
+          <label className="field"><span>标题</span><Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required /></label>
+          <label className="field"><span>题目文字</span><Textarea value={form.questionText} onChange={(e) => setForm({ ...form, questionText: e.target.value })} rows={4} required /></label>
+          <label className="field"><span>摘要</span><Input value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} /></label>
           <label className="field"><span>Task 类型</span>
-            <select value={form.taskType} onChange={(e) => setForm({ ...form, taskType: e.target.value })}>
+            <Select value={form.taskType} onChange={(e) => setForm({ ...form, taskType: e.target.value })}>
               {Object.entries(PastPaperTaskTypeLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
+            </Select>
           </label>
           <label className="field"><span>来源类型</span>
-            <select value={form.sourceType} onChange={(e) => setForm({ ...form, sourceType: e.target.value })}>
+            <Select value={form.sourceType} onChange={(e) => setForm({ ...form, sourceType: e.target.value })}>
               <option value="official">官方真题</option>
               <option value="published_collection">出版合集</option>
               <option value="recalled">考试回忆</option>
               <option value="curated">平台整理</option>
-            </select>
+            </Select>
           </label>
           <label className="field"><span>频率等级</span>
-            <select value={form.frequencyLevel} onChange={(e) => setForm({ ...form, frequencyLevel: e.target.value })}>
+            <Select value={form.frequencyLevel} onChange={(e) => setForm({ ...form, frequencyLevel: e.target.value })}>
               {Object.entries(PastPaperFrequencyLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
+            </Select>
           </label>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-            <button className="admin-secondary-button" type="button" onClick={onClose}>取消</button>
-            <button className="admin-primary-button" type="submit" disabled={saving}>{saving ? '创建中…' : '创建'}</button>
+            <Button variant="secondary" type="button" onClick={onClose}>取消</Button>
+            <Button variant="primary" type="submit" disabled={saving}>{saving ? '创建中…' : '创建'}</Button>
           </div>
         </form>
       </section>
@@ -364,19 +365,19 @@ function AnalyzeDialog({ questionId, onClose, onAnalyze }: { questionId: string;
       <section className="confirm-dialog" style={{ maxWidth: 500, width: '90%' }} onMouseDown={(e) => e.stopPropagation()}>
         <h2 className="ui-title-md">AI 分析</h2>
         <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-          <button type="button" className={mode === 'text' ? 'admin-primary-button' : 'admin-secondary-button'} onClick={() => setMode('text')}>文字分析</button>
-          <button type="button" className={mode === 'image' ? 'admin-primary-button' : 'admin-secondary-button'} onClick={() => setMode('image')}>图片分析</button>
+          <button type="button" className={mode === 'text' ? 'ds-button ds-button--primary' : 'ds-button ds-button--secondary'} onClick={() => setMode('text')}>文字分析</button>
+          <button type="button" className={mode === 'image' ? 'ds-button ds-button--primary' : 'ds-button ds-button--secondary'} onClick={() => setMode('image')}>图片分析</button>
         </div>
         {mode === 'text' ? (
-          <textarea value={rawText} onChange={(e) => setRawText(e.target.value)} rows={6} placeholder="粘贴题目文字..." style={{ width: '100%', padding: 8, borderRadius: 8 }} />
+          <Textarea value={rawText} onChange={(e) => setRawText(e.target.value)} rows={6} placeholder="粘贴题目文字..." style={{ width: '100%', padding: 8, borderRadius: 8 }} />
         ) : (
           <p className="ui-body-md">图片上传功能请使用管理员上传接口。</p>
         )}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 12 }}>
-          <button className="admin-secondary-button" type="button" onClick={onClose}>取消</button>
-          <button className="admin-primary-button" type="button" disabled={analyzing || (mode === 'text' && !rawText.trim())} onClick={handleAnalyze}>
+          <Button variant="secondary" type="button" onClick={onClose}>取消</Button>
+          <Button variant="primary" type="button" disabled={analyzing || (mode === 'text' && !rawText.trim())} onClick={handleAnalyze}>
             {analyzing ? '分析中…' : '开始分析'}
-          </button>
+          </Button>
         </div>
       </section>
     </div>
@@ -471,7 +472,7 @@ function ImportRecalledDialog({ onClose, onImported }: { onClose: () => void; on
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <label className="field">
               <span>原始机经文本</span>
-              <textarea
+              <Textarea
                 value={rawText}
                 onChange={(e) => setRawText(e.target.value)}
                 rows={12}
@@ -482,42 +483,42 @@ function ImportRecalledDialog({ onClose, onImported }: { onClose: () => void; on
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
               <label className="field" style={{ flex: '1 1 150px' }}>
                 <span>默认年份（未标注时使用）</span>
-                <select value={defaultYear} onChange={(e) => setDefaultYear(Number(e.target.value))}>
+                <Select value={defaultYear} onChange={(e) => setDefaultYear(Number(e.target.value))}>
                   {[2026, 2025, 2024, 2023].map(y => <option key={y} value={y}>{y}</option>)}
-                </select>
+                </Select>
               </label>
               <label className="field" style={{ flex: '1 1 150px' }}>
                 <span>默认地区</span>
-                <input value={defaultRegion} onChange={(e) => setDefaultRegion(e.target.value)} placeholder="如：中国大陆" />
+                <Input value={defaultRegion} onChange={(e) => setDefaultRegion(e.target.value)} placeholder="如：中国大陆" />
               </label>
               <label className="field" style={{ flex: '1 1 150px' }}>
                 <span>默认考试形式</span>
-                <select value={defaultMode} onChange={(e) => setDefaultMode(e.target.value as ExamMode)}>
+                <Select value={defaultMode} onChange={(e) => setDefaultMode(e.target.value as ExamMode)}>
                   {Object.entries(ExamModeLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
+                </Select>
               </label>
             </div>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-              <button className="admin-secondary-button" type="button" onClick={onClose}>取消</button>
-              <button className="admin-primary-button" type="button" disabled={analyzing || !rawText.trim()} onClick={handleAnalyze}>
+              <Button variant="secondary" type="button" onClick={onClose}>取消</Button>
+              <Button variant="primary" type="button" disabled={analyzing || !rawText.trim()} onClick={handleAnalyze}>
                 {analyzing ? 'AI 分析中…' : '开始分析'}
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-              <button className="admin-secondary-button" type="button" onClick={() => setStep('input')}>返回修改</button>
-              <button className="admin-secondary-button" type="button" onClick={toggleAll}>
+              <Button variant="secondary" type="button" onClick={() => setStep('input')}>返回修改</Button>
+              <Button variant="secondary" type="button" onClick={toggleAll}>
                 {previewRecords.every(r => r.selected) ? '取消全选' : '全选'}
-              </button>
+              </Button>
               <span style={{ fontSize: 13, color: 'var(--on-surface-variant)' }}>
                 已选 {previewRecords.filter(r => r.selected).length} / {previewRecords.length}
               </span>
-              <select value={confirmStatus} onChange={(e) => setConfirmStatus(e.target.value as 'draft' | 'review_pending')} style={{ marginLeft: 'auto', padding: '4px 8px', borderRadius: 6, fontSize: 13 }}>
+              <Select value={confirmStatus} onChange={(e) => setConfirmStatus(e.target.value as 'draft' | 'review_pending')} style={{ marginLeft: 'auto', padding: '4px 8px', borderRadius: 6, fontSize: 13 }}>
                 <option value="draft">保存为草稿</option>
                 <option value="review_pending">提交审核</option>
-              </select>
+              </Select>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 400, overflow: 'auto' }}>
@@ -533,10 +534,10 @@ function ImportRecalledDialog({ onClose, onImported }: { onClose: () => void; on
             </div>
 
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-              <button className="admin-secondary-button" type="button" onClick={onClose}>取消</button>
-              <button className="admin-primary-button" type="button" disabled={saving || previewRecords.filter(r => r.selected).length === 0} onClick={handleConfirm}>
+              <Button variant="secondary" type="button" onClick={onClose}>取消</Button>
+              <Button variant="primary" type="button" disabled={saving || previewRecords.filter(r => r.selected).length === 0} onClick={handleConfirm}>
                 {saving ? '保存中…' : `确认导入 (${previewRecords.filter(r => r.selected).length})`}
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -757,35 +758,35 @@ function ClassifyDialog({ onClose, onDone }: { onClose: () => void; onDone: () =
             </p>
             <label className="field">
               <span>处理范围</span>
-              <select value={scope} onChange={(e) => setScope(e.target.value as 'unclassified' | 'all')}>
+              <Select value={scope} onChange={(e) => setScope(e.target.value as 'unclassified' | 'all')}>
                 <option value="unclassified">仅未分类题目</option>
                 <option value="all">全部题目（不覆盖管理员手动值）</option>
-              </select>
+              </Select>
             </label>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-              <button className="admin-secondary-button" type="button" onClick={onClose}>取消</button>
-              <button className="admin-primary-button" type="button" disabled={analyzing} onClick={handleClassify}>
+              <Button variant="secondary" type="button" onClick={onClose}>取消</Button>
+              <Button variant="primary" type="button" disabled={analyzing} onClick={handleClassify}>
                 {analyzing ? 'AI 分析中…' : '开始分类'}
-              </button>
+              </Button>
             </div>
           </div>
         ) : results.length === 0 ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center', padding: 24 }}>
             <p style={{ fontSize: 14 }}>没有需要分类的题目。</p>
-            <button className="admin-primary-button" type="button" onClick={onDone}>完成</button>
+            <Button variant="primary" type="button" onClick={onDone}>完成</Button>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-              <button className="admin-secondary-button" type="button" onClick={() => { setResults(null); setSelected({}) }}>重新选择</button>
-              <button className="admin-secondary-button" type="button" onClick={toggleAll}>
+              <Button variant="secondary" type="button" onClick={() => { setResults(null); setSelected({}) }}>重新选择</Button>
+              <Button variant="secondary" type="button" onClick={toggleAll}>
                 {results.every((r) => selected[r.questionId]) ? '取消全选' : '全选'}
-              </button>
-              <button className="admin-secondary-button" type="button" onClick={() => {
+              </Button>
+              <Button variant="secondary" type="button" onClick={() => {
                 const next: Record<string, boolean> = {}
                 for (const r of results) next[r.questionId] = r.changed && r.suggestion.taskTypeConfidence >= 0.6
                 setSelected(next)
-              }}>仅高置信度</button>
+              }}>仅高置信度</Button>
               <span style={{ fontSize: 13, color: 'var(--on-surface-variant)' }}>
                 已选 {selectedCount} / {results.length}
               </span>
@@ -803,10 +804,10 @@ function ClassifyDialog({ onClose, onDone }: { onClose: () => void; onDone: () =
             </div>
 
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-              <button className="admin-secondary-button" type="button" onClick={onClose}>取消</button>
-              <button className="admin-primary-button" type="button" disabled={saving || selectedCount === 0} onClick={handleConfirm}>
+              <Button variant="secondary" type="button" onClick={onClose}>取消</Button>
+              <Button variant="primary" type="button" disabled={saving || selectedCount === 0} onClick={handleConfirm}>
                 {saving ? '保存中…' : `应用分类 (${selectedCount})`}
-              </button>
+              </Button>
             </div>
           </div>
         )}

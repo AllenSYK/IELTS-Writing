@@ -3,7 +3,6 @@
 import dynamic from 'next/dynamic'
 import { useId, useState } from 'react'
 import { TabList } from '@/components/ui/TabList'
-import { WritingTextArea } from '@/components/writing/WritingTextArea'
 import type { WritingRecord } from '@/lib/writing-record-types'
 import styles from '@/app/website.module.css'
 
@@ -22,7 +21,7 @@ export function WebsiteDemo({ record }: { record: WritingRecord }) {
       setView(next)
       if (next === 'report') setReportViewed(true)
     }} />
-    <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${view}`} tabIndex={0}>
+    <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${view}`}>
       {view === 'writing' ? <div className={styles.writing}>
         <div className={styles.prompt}>
           <p className={styles.taskLabel}>IELTS Writing Task 2</p>
@@ -31,7 +30,7 @@ export function WebsiteDemo({ record }: { record: WritingRecord }) {
           <p>建议用时 40 分钟 · 至少 250 词</p>
         </div>
         <div className={styles.document}>
-          <WritingTextArea value={record.essay} readOnly lang="en" aria-label="示例作文（只读）" />
+          <div className={styles.essay} role="region" tabIndex={0} lang="en" aria-label="示例作文">{record.essay}</div>
           <p>{record.wordCount} 词</p>
         </div>
       </div> : null}

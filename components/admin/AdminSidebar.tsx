@@ -1,5 +1,7 @@
 'use client'
 
+import { useSyncExternalStore, type RefObject } from 'react'
+import { Drawer } from '@/components/ui/overlays'
 import { usePathname } from 'next/navigation'
 import {
   BrainCircuit,
@@ -14,8 +16,7 @@ import {
   Activity,
   MessageSquareText,
   Settings,
-  UsersRound,
-  X
+  UsersRound
 } from 'lucide-react'
 import { BrandLogo } from '@/components/BrandLogo'
 import { BRAND_NAME } from '@/lib/brand'
@@ -52,37 +53,37 @@ const navigation = [
   }
 ]
 
+const drawerQuery = '(max-width: 1080px)'
+function subscribeToDrawerViewport(notify: () => void) {
+  const query = matchMedia(drawerQuery)
+  query.addEventListener('change', notify)
+  return () => query.removeEventListener('change', notify)
+}
+
 export function AdminSidebar({
   open,
   adminEmail,
+  triggerRef,
   onClose
 }: {
   open: boolean
   adminEmail?: string
+  triggerRef: RefObject<HTMLButtonElement | null>
   onClose: () => void
 }) {
   const pathname = usePathname()
 
-  return (
-    <>
-      <button
-        className={`admin-sidebar-backdrop ${open ? 'is-visible' : ''}`}
-        type="button"
-        aria-label="关闭导航"
-        onClick={onClose}
-      />
-      <aside className={`admin-sidebar ${open ? 'is-open' : ''}`} aria-label="管理后台导航">
+  const drawerViewport = useSyncExternalStore(subscribeToDrawerViewport, () => matchMedia(drawerQuery).matches, () => false)
+
+  const content = <>
         <div className="admin-sidebar-brand">
           <a className="admin-sidebar-brand-link" href="/admin" aria-label={`返回 ${BRAND_NAME} 管理中心`} title={BRAND_NAME}>
             <BrandLogo size="md" showName />
             <span className="admin-sidebar-context">管理中心</span>
           </a>
-          <button className="admin-icon-button admin-sidebar-close" type="button" aria-label="关闭导航" onClick={onClose}>
-            <X size={18} aria-hidden="true" />
-          </button>
         </div>
 
-        <nav className="admin-sidebar-nav">
+        <nav className="admin-sidebar-nav" aria-label="管理后台页面">
           {navigation.map((section) => (
             <div className="admin-sidebar-group" key={section.label}>
               <span className="admin-sidebar-group-label">{section.label}</span>
@@ -96,7 +97,7 @@ export function AdminSidebar({
                     href={item.href}
                     aria-current={active ? 'page' : undefined}
                   >
-                    <Icon size={19} aria-hidden="true" />
+                    <Icon className="ui-nav-icon" size={18} aria-hidden="true" />
                     <span>{item.label}</span>
                   </a>
                 )
@@ -123,7 +124,12 @@ export function AdminSidebar({
           </button>
           <AdminLogoutButton />
         </div>
-      </aside>
-    </>
-  )
+  </>
+
+  return <>
+    <aside className="admin-sidebar" aria-label="管理后台导航">{content}</aside>
+    <Drawer id="admin-mobile-navigation" title="管理后台导航" open={open && drawerViewport} triggerRef={triggerRef} onClose={onClose}>
+      {content}
+    </Drawer>
+  </>
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { Button, Input } from '@/components/ui/controls'
 import { MEMBERSHIP_SOURCE_LABELS, type AdminMembership } from '@/lib/admin/membership'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
@@ -226,7 +227,7 @@ export function AdminUsersClient() {
         <div className="admin-filter-bar admin-user-filter">
           <label className="admin-search-field">
             <Search size={17} />
-            <input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder="搜索邮箱或用户 ID" />
+            <Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder="搜索邮箱或用户 ID" />
           </label>
           <div className="admin-filter-tabs" role="tablist" aria-label="用户筛选">
             {[
@@ -302,9 +303,9 @@ export function AdminUsersClient() {
 
         {!focusedUserId && (usersData?.total || 0) > pageSize ? (
           <div className="admin-pagination">
-            <button className="admin-secondary-button" type="button" disabled={page <= 1 || isValidating} onClick={() => setPage((current) => Math.max(1, current - 1))}>上一页</button>
+            <Button variant="secondary" type="button" disabled={page <= 1 || isValidating} onClick={() => setPage((current) => Math.max(1, current - 1))}>上一页</Button>
             <div>第 {page} / {Math.max(1, Math.ceil((usersData?.total || 0) / pageSize))} 页，共 {usersData?.total || 0} 位用户</div>
-            <button className="admin-secondary-button" type="button" disabled={page >= Math.ceil((usersData?.total || 0) / pageSize) || isValidating} onClick={() => setPage((current) => current + 1)}>下一页</button>
+            <Button variant="secondary" type="button" disabled={page >= Math.ceil((usersData?.total || 0) / pageSize) || isValidating} onClick={() => setPage((current) => current + 1)}>下一页</Button>
           </div>
         ) : null}
       </section>
@@ -329,7 +330,7 @@ export function AdminUsersClient() {
                 </dl>
                 <section className="admin-binding-summary">
                   <div><span className="admin-list-icon"><KeyRound size={18} /></span><div><strong>会员、付款与试用</strong><p>试用机会：{detail.membership.trialState === 'used' ? '已使用' : detail.membership.trialState === 'reserved' ? '已预留，尚未开通' : '未领取'}；{detail.membership.autoRenew ? '自动续费中' : '不自动续费'}。</p></div></div>
-                  <a className="admin-primary-button" href={`/admin/memberships?userId=${selected.id}`}>查看会员记录</a>
+                  <a className="ds-button ds-button--primary" href={`/admin/memberships?userId=${selected.id}`}>查看会员记录</a>
                 </section>
                 <section>
                   <div className="admin-panel-heading">
@@ -344,13 +345,13 @@ export function AdminUsersClient() {
                         <p>{selected.isBound ? '套餐、账号到期时间和绑定状态请进入邮箱绑定页面查看。' : '当前账号尚无绑定关系。'}</p>
                       </div>
                     </div>
-                    <a className="admin-primary-button" href={`/admin/bindings?userId=${selected.id}`}>查看绑定历史</a>
+                    <a className="ds-button ds-button--primary" href={`/admin/bindings?userId=${selected.id}`}>查看绑定历史</a>
                   </section>
                 </section>
                 <section>
                   <div className="admin-panel-heading"><div><p className="admin-eyebrow">ACCOUNT CONTROL</p><h3>账号控制</h3></div></div>
                   <div className="admin-dialog-action-grid">
-                    <button className="admin-secondary-button" type="button" disabled={submitting || selected.id === usersData?.currentAdminId} onClick={() => setConfirm({
+                    <Button variant="secondary" type="button" disabled={submitting || selected.id === usersData?.currentAdminId} onClick={() => setConfirm({
                       title: selected.role === 'admin' ? '取消该账号的管理员权限？' : '授予该账号管理员权限？',
                       message: selected.role === 'admin'
                         ? '取消后，该账号将无法继续进入管理员系统。'
@@ -368,28 +369,28 @@ export function AdminUsersClient() {
                       )
                     })}>
                       <UserCog size={15} />{selected.role === 'admin' ? '取消管理员' : '设为管理员'}
-                    </button>
-                    <button className="admin-secondary-button" type="button" onClick={() => void updateUser(selected.id, { action: 'reset-password' }, '密码重置邮件已发送', true)}>
+                    </Button>
+                    <Button variant="secondary" type="button" onClick={() => void updateUser(selected.id, { action: 'reset-password' }, '密码重置邮件已发送', true)}>
                       <LockKeyhole size={15} />发送重置密码邮件
-                    </button>
+                    </Button>
                     {isBanned(selected) ? (
-                      <button className="admin-secondary-button" type="button" onClick={() => void updateUser(selected.id, { action: 'enable' }, '用户账号已启用')}><CheckCircle2 size={15} />启用账号</button>
+                      <Button variant="secondary" type="button" onClick={() => void updateUser(selected.id, { action: 'enable' }, '用户账号已启用')}><CheckCircle2 size={15} />启用账号</Button>
                     ) : (
-                      <button className="admin-secondary-button danger" type="button" disabled={submitting || selected.id === usersData?.currentAdminId} onClick={() => setConfirm({
+                      <Button variant="secondary" className="danger" type="button" disabled={submitting || selected.id === usersData?.currentAdminId} onClick={() => setConfirm({
                         title: '禁用这个用户账号？',
                         message: '用户将无法登录，直到管理员重新启用。',
                         label: '确认禁用',
                         verificationText: selected.accountLabel,
                         action: () => updateUser(selected.id, { action: 'disable', confirmation: selected.accountLabel }, '用户账号已禁用')
-                      })}><Ban size={15} />禁用账号</button>
+                      })}><Ban size={15} />禁用账号</Button>
                     )}
-                    <button className="admin-secondary-button danger" type="button" disabled={submitting || selected.role === 'admin' || selected.id === usersData?.currentAdminId} onClick={() => setConfirm({
+                    <Button variant="secondary" className="danger" type="button" disabled={submitting || selected.role === 'admin' || selected.id === usersData?.currentAdminId} onClick={() => setConfirm({
                       title: '删除这个用户账号？',
                       message: '账号将立即停用且无法恢复；业务数据、绑定历史和审计记录会保留。',
                       label: '确认删除账号',
                       verificationText: selected.accountLabel,
                       action: () => deleteUser(selected)
-                    })} title={selected.role === 'admin' ? '请先取消管理员角色' : '删除账号'}><Trash2 size={15} />删除用户</button>
+                    })} title={selected.role === 'admin' ? '请先取消管理员角色' : '删除账号'}><Trash2 size={15} />删除用户</Button>
                   </div>
                 </section>
               </>

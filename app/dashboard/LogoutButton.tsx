@@ -6,7 +6,7 @@ import { createSupabaseBrowserClient } from '@/lib/supabase/browser'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
 import { clearUserRouteMemoryCaches } from '@/lib/user-route-cache'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
-import { AuthSpinner } from '@/components/auth/AuthSubmitButton'
+import { Button } from '@/components/ui/controls'
 import { useToast } from '@/components/interaction-system'
 
 export function LogoutButton() {
@@ -39,27 +39,28 @@ export function LogoutButton() {
 
   return (
     <>
-      <button className="settings-logout-button" type="button" onClick={() => setConfirmOpen(true)} disabled={loading}>
-        {loading ? <AuthSpinner size={16} /> : <LogOut size={16} aria-hidden="true" />}
-        <span>{loading ? '正在退出' : '退出登录'}</span>
-      </button>
+      <Button variant="danger" onClick={() => setConfirmOpen(true)} busy={loading}>
+        {!loading && <LogOut size={16} aria-hidden="true" />}
+        {loading ? '正在退出' : '退出登录'}
+      </Button>
       <CenteredDialog
         open={confirmOpen}
         title="退出登录"
         description="确定要退出当前账号吗？"
-        className="logout-confirm-dialog"
+        variant="confirmation"
+        showClose={false}
+        closeDisabled={loading}
         onClose={() => {
           if (!loading) setConfirmOpen(false)
         }}
         footer={
           <>
-            <button className="ui-secondary-button" type="button" onClick={() => setConfirmOpen(false)} disabled={loading}>
+            <Button variant="secondary" autoFocus onClick={() => setConfirmOpen(false)} disabled={loading}>
               取消
-            </button>
-            <button className="settings-logout-confirm" type="button" onClick={() => void logout()} disabled={loading} aria-busy={loading || undefined}>
-              {loading ? <AuthSpinner size={16} /> : <LogOut size={16} aria-hidden="true" />}
-              <span>{loading ? '正在退出' : '退出登录'}</span>
-            </button>
+            </Button>
+            <Button variant="danger" onClick={() => void logout()} busy={loading}>
+              {loading ? '正在退出' : '退出登录'}
+            </Button>
           </>
         }
       >

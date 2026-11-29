@@ -8,17 +8,29 @@
   --space-8: 32px;
   --space-10: 40px;
   --space-12: 48px;
+  --control-sm: 32px;
+  --control-md: 36px;
+  --control-lg: 40px;
+  --control-touch: 44px;
+  --nav-row-height: 38px;
+  --nav-icon-size: 18px;
+  --nav-icon-gap: 10px;
+  --font-caption: 0.75rem;
+  --font-label: 0.8125rem;
+  --font-body: 0.875rem;
+  --font-body-lg: 0.9375rem;
+  --radius-popover: 12px;
   --radius-icon: 8px;
   --radius-button: 10px;
-  --radius-field: 12px;
+  --radius-field: var(--radius-button);
   --radius-overlay: 16px;
   --radius-surface: 20px;
   --font-ui: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   --font-editorial: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Songti SC", "Noto Serif CJK SC", SimSun, serif;
-  --motion-press: 90ms;
-  --motion-hover: 140ms;
-  --motion-overlay: 210ms;
-  --motion-slide: 280ms;
+  --motion-press: 100ms;
+  --motion-hover: 160ms;
+  --motion-overlay: 200ms;
+  --motion-slide: 260ms;
   --motion-curve: cubic-bezier(0.2, 0.75, 0.25, 1);
 }
 

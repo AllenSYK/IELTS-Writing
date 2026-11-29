@@ -1,5 +1,6 @@
 'use client'
 
+import { Button, Input, Select, Textarea } from '@/components/ui/controls'
 import { useMemo, useState } from 'react'
 import useSWR from 'swr'
 import { Eye, Loader2, RefreshCw, Search } from 'lucide-react'
@@ -133,7 +134,7 @@ export function AdminFeedbackClient() {
         <div className="admin-filter-bar">
           <label className="admin-search-field">
             <Search size={17} aria-hidden="true" />
-            <input
+            <Input
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value)
@@ -158,7 +159,7 @@ export function AdminFeedbackClient() {
               </button>
             ))}
           </div>
-          <select
+          <Select
             className="admin-field"
             style={{ width: 'auto', minWidth: 120 }}
             value={priority}
@@ -171,7 +172,7 @@ export function AdminFeedbackClient() {
             {priorityOptions.map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}
-          </select>
+          </Select>
           <button className="admin-icon-button" type="button" onClick={() => void mutate()} aria-label="刷新" title="刷新">
             <RefreshCw size={15} />
           </button>
@@ -220,13 +221,13 @@ export function AdminFeedbackClient() {
 
         {totalPages > 1 ? (
           <div className="admin-pagination" style={{ display: 'flex', justifyContent: 'center', gap: 8, marginTop: 16 }}>
-            <button className="admin-secondary-button" type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>
+            <Button variant="secondary" type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>
               上一页
-            </button>
+            </Button>
             <span style={{ alignSelf: 'center', fontSize: 13 }}>{page} / {totalPages}</span>
-            <button className="admin-secondary-button" type="button" disabled={page >= totalPages} onClick={() => setPage((value) => Math.min(totalPages, value + 1))}>
+            <Button variant="secondary" type="button" disabled={page >= totalPages} onClick={() => setPage((value) => Math.min(totalPages, value + 1))}>
               下一页
-            </button>
+            </Button>
           </div>
         ) : null}
       </section>
@@ -237,10 +238,10 @@ export function AdminFeedbackClient() {
         onClose={() => setSelected(null)}
         footer={
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-            <button className="admin-secondary-button" type="button" disabled={saving} onClick={() => void updateFeedback()}>
+            <Button variant="secondary" type="button" disabled={saving} onClick={() => void updateFeedback()}>
               {saving ? <Loader2 className="admin-spin" size={15} /> : null}
               保存内部备注
-            </button>
+            </Button>
           </div>
         }
       >
@@ -263,7 +264,7 @@ export function AdminFeedbackClient() {
             </section>
             <label className="admin-field">
               <span>处理记录（内部备注）</span>
-              <textarea
+              <Textarea
                 rows={3}
                 value={adminNote}
                 onChange={(event) => setAdminNote(event.target.value)}

@@ -1,6 +1,7 @@
 'use client'
 
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { Button } from '@/components/ui/controls'
 import { Loader2 } from 'lucide-react'
 
 export function AuthSpinner({ size = 18 }: { size?: number }) {
@@ -24,9 +25,9 @@ export function AuthSubmitButton({
   ...props
 }: AuthSubmitButtonProps) {
   return (
-    <button type="button"
+    <Button
       {...props}
-      className={`ui-primary-button auth-submit auth-main-button auth-submit-button ${className}`.trim()}
+      className={`auth-submit auth-main-button auth-submit-button ${className}`.trim()}
       disabled={Boolean(disabled || loading)}
       aria-busy={loading || undefined}
     >
@@ -34,6 +35,6 @@ export function AuthSubmitButton({
         {loading ? <AuthSpinner /> : icon}
         <span>{loading ? loadingLabel : children}</span>
       </span>
-    </button>
+    </Button>
   )
 }

@@ -13,6 +13,8 @@
   --ds-control-border: #8d887e;
   --ds-focus: #99624a;
   --ds-danger: #9e3831;
+  --ds-warning: #845000;
+  --ds-success: #286044;
   --ds-hover: #efede6;
   --ds-backdrop: rgb(20 20 19 / 36%);
   --ds-shadow: 0 12px 32px rgb(20 20 19 / 13%);
@@ -35,6 +37,8 @@
     --ds-control-border: #938b7c;
     --ds-focus: #d89e81;
     --ds-danger: #f5a29b;
+    --ds-warning: #e7b775;
+    --ds-success: #9bc8a7;
     --ds-hover: #2b2a27;
     --ds-backdrop: rgb(0 0 0 / 62%);
     --ds-shadow: 0 12px 32px rgb(0 0 0 / 35%);
@@ -48,12 +52,12 @@
   }
 }
 
-:is(.app-shell, .standalone-document, .admin-workspace, .ds-preview, .ds-dialog) {
+:root {
   color-scheme: var(--ds-scheme);
   --focus-color: var(--ds-focus);
 }
 
-:is(.app-shell:not([data-workspace="report"]), .standalone-document, .admin-workspace) {
+:is(.app-shell:not([data-workspace="report"]), .standalone-document, .admin-workspace, .ds-dialog, .pricing-shell, .auth-page) {
   --surface: var(--ds-canvas);
   --surface-bright: var(--ds-canvas);
   --surface-dim: var(--ds-selected);

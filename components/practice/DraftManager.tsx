@@ -1,7 +1,8 @@
 'use client'
 
+import { Button } from '@/components/ui/controls'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { MaterialIcon } from '@/components/app-ui'
+import { Icon } from '@/components/app-ui'
 import { AsyncButton, useToast } from '@/components/interaction-system'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
@@ -75,7 +76,7 @@ function DraftCard({
           ) : null}
         </div>
         <span className="draft-updated">
-          <MaterialIcon name="schedule" size={15} />
+          <Icon name="schedule" size={15} />
           {formatUpdatedAt(record.updatedAt)}
         </span>
       </div>
@@ -88,17 +89,17 @@ function DraftCard({
       ) : null}
 
       <div className="draft-card-actions">
-        <button className="ui-primary-button" type="button" onClick={() => onContinue(record)}>
-          <MaterialIcon name="edit_note" size={17} />
+        <Button variant="primary" type="button" onClick={() => onContinue(record)}>
+          <Icon name="edit_note" size={17} />
           继续写作
-        </button>
+        </Button>
         <button
           className="danger-link draft-delete-button"
           type="button"
           disabled={deleteDisabled}
           onClick={() => onDelete(record)}
         >
-          <MaterialIcon name="delete" size={17} />
+          <Icon name="delete" size={17} />
           删除草稿
         </button>
       </div>
@@ -238,14 +239,14 @@ export function DraftManager({
     <>
       <button className="draft-entry-button" type="button" onClick={() => setOpen(true)}>
         <span className="draft-entry-icon">
-          <MaterialIcon name="draft" size={22} />
+          <Icon name="draft" size={22} />
         </span>
         <span>
           <strong>草稿记录</strong>
           <small>查看尚未完成的 Task 1、Task 2 和完整模考</small>
         </span>
         <span className="draft-entry-count" aria-label={hasCloudCount ? `${drafts.length} 份草稿` : '正在读取草稿数量'}>{hasCloudCount || drafts.length > 0 ? drafts.length : '…'}</span>
-        <MaterialIcon name="arrow_forward" size={18} />
+        <Icon name="arrow_forward" size={18} />
       </button>
 
       <CenteredDialog
@@ -281,30 +282,30 @@ export function DraftManager({
         ) : null}
         {loading && !hasCloudCount ? (
           <div className="draft-dialog-state" role="status">
-            <MaterialIcon className="draft-loading-spinner" name="progress_activity" size={24} />
+            <Icon className="draft-loading-spinner" name="progress_activity" size={24} />
             正在读取草稿…
           </div>
         ) : null}
         {loadError ? (
           <div className="draft-dialog-state is-error" role="alert">
             <p>{loadError}</p>
-            <button className="ui-secondary-button" type="button" onClick={() => { hasLoadedRef.current = false; void loadDrafts() }}>
+            <Button variant="secondary" type="button" onClick={() => { hasLoadedRef.current = false; void loadDrafts() }}>
               重新加载
-            </button>
+            </Button>
           </div>
         ) : null}
         {!loading && !loadError && hasCloudCount && visibleDrafts.length === 0 ? (
           <div className="draft-dialog-state">
-            <MaterialIcon name="draft" size={28} />
+            <Icon name="draft" size={28} />
             <p>目前没有 {activeTab === 'task1' ? 'Task 1' : activeTab === 'task2' ? 'Task 2' : '完整模考'} 草稿</p>
           </div>
         ) : null}
         {visibleDrafts.length ? (
           <div className="draft-list">
-            <button type="button" className="ui-secondary-button" disabled={!selectedDrafts.length} onClick={() => {
+            <Button type="button" variant="secondary" disabled={!selectedDrafts.length} onClick={() => {
               setPendingDelete(selectedDrafts)
               if (selectedDrafts.some((draft) => !draft.localOnly)) void loadQuota()
-            }}>删除已选草稿{selectedDrafts.length ? `（${selectedDrafts.length}）` : ''}</button>
+            }}>删除已选草稿{selectedDrafts.length ? `（${selectedDrafts.length}）` : ''}</Button>
             {visibleDrafts.map((draft) => (
               <div key={draft.id}>
                 <label>
@@ -335,9 +336,9 @@ export function DraftManager({
         }}
         footer={(
           <>
-            <button className="ui-secondary-button" type="button" autoFocus disabled={deleting} onClick={() => setPendingDelete([])}>
+            <Button variant="secondary" type="button" autoFocus disabled={deleting} onClick={() => setPendingDelete([])}>
               取消
-            </button>
+            </Button>
             <AsyncButton
               className="danger-action-button"
               icon="delete"

@@ -5,7 +5,10 @@ import { X } from 'lucide-react'
 import { Button, IconButton } from './controls'
 import { useNativeModal } from './useNativeModal'
 
+type DialogVariant = 'confirmation' | 'standard' | 'detail' | 'form' | 'fullscreen'
+
 type DialogProps = {
+  variant?: DialogVariant
   open: boolean
   title: string
   id?: string
@@ -23,14 +26,14 @@ type DialogProps = {
 }
 
 export function Dialog({
-  open, title, id, description, children, footer, className = '', bodyClassName = '', closeLabel = '关闭',
+  variant = 'standard', open, title, id, description, children, footer, className = '', bodyClassName = '', closeLabel = '关闭',
   closeDisabled = false, dismissOnBackdrop = true, showClose = true, triggerRef, onClose
 }: DialogProps) {
   const titleId = useId()
   const descriptionId = useId()
   const { dialogRef, handleBackdropPress, handleBackdropRelease, resetBackdrop } = useNativeModal(open, dismissOnBackdrop)
   return (
-    <dialog id={id} ref={dialogRef} className={`native-modal centered-dialog ds-dialog ${className}`}
+    <dialog id={id} ref={dialogRef} className={`ds-dialog ds-dialog--${variant} ${className}`}
       aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined}
       closedby={closeDisabled ? 'none' : dismissOnBackdrop ? 'any' : 'closerequest'}
       onClose={() => {
@@ -55,7 +58,7 @@ export function Dialog({
         </div>
         {showClose && <IconButton label={closeLabel} disabled={closeDisabled} onClick={onClose}><X size={18} aria-hidden="true" /></IconButton>}
       </header>
-      <div className={`centered-dialog-body ${bodyClassName}`}>{open ? children : null}</div>
+      {open && children != null && <div className={`centered-dialog-body ${bodyClassName}`}>{children}</div>}
       {open && footer && <footer className="centered-dialog-footer">{footer}</footer>}
     </dialog>
   )

@@ -6,8 +6,8 @@ import useSWR from 'swr'
 import { safeSourceUrl } from '@/lib/question-bank/source-metadata'
 import { fetchJson } from '@/lib/api/client'
 import { useRouteState } from '@/lib/use-route-state'
-import { ErrorState } from '@/components/ui/controls'
-import { GlassPanel, MaterialIcon } from '@/components/app-ui'
+import { Button, Input, Select, Panel, ErrorState } from '@/components/ui/controls'
+import { Icon } from '@/components/app-ui'
 import { PastPaperPageSkeleton, PastPaperSkeleton, QuestionBankLoadingStatus } from '@/components/loading/PastPaperSkeleton'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
 import type { PastPaperListItem, PastPaperFrequencyLevel, ExamSession, ExamMode, QuestionCompleteness } from '@/lib/past-paper-types'
@@ -229,8 +229,8 @@ export default function PastPapersPage() {
         <section className="analytics-main" style={{ paddingTop: 40 }}>
           <header className="page-section-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <a href="/practice" className="ui-secondary-button">
-                <MaterialIcon name="arrow_back" size={18} />
+              <a href="/practice" className="ds-button ds-button--secondary">
+                <Icon name="arrow_back" size={18} />
                 返回写作练习
               </a>
             </div>
@@ -252,32 +252,32 @@ export default function PastPapersPage() {
       <section className="analytics-main" style={{ paddingTop: 40 }}>
         <header className="page-section-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <a href="/practice" className="ui-secondary-button">
-              <MaterialIcon name="arrow_back" size={18} />
+            <a href="/practice" className="ds-button ds-button--secondary">
+              <Icon name="arrow_back" size={18} />
               返回写作练习
             </a>
           </div>
         </header>
 
-        <GlassPanel style={{ padding: 20 }}>
+        <Panel style={{ padding: 20 }}>
           {/* Sort selector and shuffle button */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12, flexWrap: 'wrap' }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <span style={{ fontSize: 13, color: 'var(--on-surface-variant)' }}>排序</span>
-              <select
+              <Select
                 className="filter-select"
                 value={sort}
                 onChange={(e) => handleSortChange(e.target.value as SortMode)}
                 style={{ padding: '6px 10px', borderRadius: 8, fontSize: 13 }}
               >
                 {SortOptions.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
-              </select>
+              </Select>
             </label>
             {sort === 'random' && (
-              <button className="ui-secondary-button" type="button" onClick={handleShuffle} style={{ fontSize: 13, padding: '6px 12px' }}>
-                <MaterialIcon name="shuffle" size={16} />
+              <Button variant="secondary" type="button" onClick={handleShuffle} style={{ fontSize: 13, padding: '6px 12px' }}>
+                <Icon name="shuffle" size={16} />
                 换一批
-              </button>
+              </Button>
             )}
             {sort === 'random' && (
               <span className="ui-label" style={{ color: 'var(--on-surface-variant)' }}>
@@ -306,14 +306,14 @@ export default function PastPapersPage() {
               options={[{ value: 'all', label: '全部' }, ...Object.entries(CompletenessLabels).map(([k, v]) => ({ value: k, label: v }))]} />
           </div>
 
-          <button
-            className="ui-secondary-button"
+          <Button
+            variant="secondary"
             type="button"
             onClick={() => setShowAdvanced(!showAdvanced)}
             style={{ marginBottom: 12, fontSize: 13 }}
           >
             {showAdvanced ? '收起高级筛选' : '展开高级筛选'}
-          </button>
+          </Button>
 
           {showAdvanced && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
@@ -331,12 +331,12 @@ export default function PastPapersPage() {
 
               <label>
                 <span>考试地区 </span>
-                <input type="text" value={filters.region ?? ''} maxLength={100}
+                <Input type="text" value={filters.region ?? ''} maxLength={100}
                   onChange={(e) => updateFilter('region', e.target.value)} />
               </label>
               <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <span style={{ fontSize: 12, color: 'var(--on-surface-variant)' }}>考试日期从</span>
-                <input
+                <Input
                   type="date"
                   value={filters.examDateFrom}
                   onChange={(e) => updateFilter('examDateFrom', e.target.value)}
@@ -345,7 +345,7 @@ export default function PastPapersPage() {
               </label>
               <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <span style={{ fontSize: 12, color: 'var(--on-surface-variant)' }}>到</span>
-                <input
+                <Input
                   type="date"
                   value={filters.examDateTo}
                   onChange={(e) => updateFilter('examDateTo', e.target.value)}
@@ -356,7 +356,7 @@ export default function PastPapersPage() {
           )}
 
           <div style={{ display: 'flex', gap: 8 }}>
-            <input
+            <Input
               className="history-search"
               style={{ flex: 1, padding: '8px 12px', borderRadius: 8, border: '1px solid var(--outline-variant)' }}
               placeholder="搜索题目、关键词、来源"
@@ -364,14 +364,14 @@ export default function PastPapersPage() {
               onChange={(e) => setSearchInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
             />
-            <button className="ui-secondary-button" type="button" onClick={handleSearch}>搜索</button>
+            <Button variant="secondary" type="button" onClick={handleSearch}>搜索</Button>
             {activeFilterCount > 0 && (
-              <button className="ui-secondary-button" type="button" onClick={clearAllFilters}>
+              <Button variant="secondary" type="button" onClick={clearAllFilters}>
                 清除筛选{activeFilterCount > 0 ? `（${activeFilterCount}）` : ''}
-              </button>
+              </Button>
             )}
           </div>
-        </GlassPanel>
+        </Panel>
 
         {isLoading ? (
           <>
@@ -379,24 +379,24 @@ export default function PastPapersPage() {
             <PastPaperSkeleton count={6} />
             {loadingHint && loadingHint.includes('重试') && (
               <div style={{ display: 'flex', justifyContent: 'center', padding: '16px 0' }}>
-                <button className="ui-secondary-button" type="button" onClick={() => void mutate()}>
-                  <MaterialIcon name="refresh" size={18} />
+                <Button variant="secondary" type="button" onClick={() => void mutate()}>
+                  <Icon name="refresh" size={18} />
                   手动重试
-                </button>
+                </Button>
               </div>
             )}
           </>
         ) : items.length === 0 ? (
-          <GlassPanel level={2} className="empty-state">
-            <MaterialIcon name="inbox" size={28} />
+          <Panel className="empty-state">
+            <Icon name="inbox" size={28} />
             <h2 className="ui-title-md">{hasData && activeFilterCount > 0 ? '没有符合当前筛选条件的真题' : '暂无已发布真题'}</h2>
             <p className="ui-body-md">{hasData && activeFilterCount > 0 ? '请调整筛选条件或搜索词。' : '暂时还没有已发布的真题。'}</p>
             {activeFilterCount > 0 && (
-              <button className="ui-secondary-button" type="button" style={{ marginTop: 12 }} onClick={clearAllFilters}>
+              <Button variant="secondary" type="button" style={{ marginTop: 12 }} onClick={clearAllFilters}>
                 清除全部筛选
-              </button>
+              </Button>
             )}
-          </GlassPanel>
+          </Panel>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 16 }}>
             {items.map((item) => (
@@ -407,9 +407,9 @@ export default function PastPapersPage() {
 
         {totalPages > 1 && (
           <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginTop: 16 }}>
-            <button type="button" className="ui-secondary-button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>上一页</button>
+            <Button type="button" variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>上一页</Button>
             <span className="ui-label" style={{ alignSelf: 'center' }}>{page} / {totalPages}</span>
-            <button type="button" className="ui-secondary-button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>下一页</button>
+            <Button type="button" variant="secondary" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>下一页</Button>
           </div>
         )}
       </section>
@@ -421,7 +421,7 @@ function FilterSelect({ label, value, onChange, options }: { label: string; valu
   return (
     <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       <span style={{ fontSize: 12, color: 'var(--on-surface-variant)' }}>{label}</span>
-      <select
+      <Select
         className="filter-select"
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -429,7 +429,7 @@ function FilterSelect({ label, value, onChange, options }: { label: string; valu
         style={{ padding: '6px 10px', borderRadius: 8, fontSize: 13 }}
       >
         {options.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
-      </select>
+      </Select>
     </label>
   )
 }
@@ -474,7 +474,7 @@ function PaperCard({ item }: { item: PastPaperListItem }) {
   const canPractice = !isIncomplete || item.taskType === 'task2'
 
   return (
-    <GlassPanel className="ui-hover-glow" style={{ padding: 20 }}>
+    <Panel style={{ padding: 20 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           <span className="task-badge">{taskLabel}</span>
@@ -497,13 +497,13 @@ function PaperCard({ item }: { item: PastPaperListItem }) {
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8, fontSize: 12, color: 'var(--on-surface-variant)' }}>
         {item.examDate && (
           <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-            <MaterialIcon name="event" size={13} />
+            <Icon name="event" size={13} />
             考试日期 <time dateTime={item.examDate}>{item.examDate}</time>
           </span>
         )}
         {session && (
           <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-            <MaterialIcon name={session.isSynthetic ? 'info' : 'verified'} size={13} />
+            <Icon name={session.isSynthetic ? 'info' : 'verified'} size={13} />
             {session.isSynthetic ? '模拟场次' : '考试场次'}：{session.label}
             {session.isSynthetic && (
               <span style={{ fontSize: 10, opacity: 0.6 }} title="该场次为平台参考信息，不代表 IELTS 官方统计">(参考)</span>
@@ -564,13 +564,13 @@ function PaperCard({ item }: { item: PastPaperListItem }) {
           )}
         </div>
         {canPractice ? (
-          <a className="ui-primary-button" href={`/write/${item.taskType === 'task2' ? 'task2' : 'task1'}?pastPaper=${item.id}`} style={{ fontSize: 13, padding: '6px 14px' }}>
+          <a className="ds-button ds-button--primary" href={`/write/${item.taskType === 'task2' ? 'task2' : 'task1'}?pastPaper=${item.id}`} style={{ fontSize: 13, padding: '6px 14px' }}>
             开始练习
           </a>
         ) : (
           <span className="ui-label" style={{ color: 'var(--on-surface-variant)' }}>题目不完整</span>
         )}
       </div>
-    </GlassPanel>
+    </Panel>
   )
 }

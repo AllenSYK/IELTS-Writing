@@ -1,75 +1,89 @@
-'use client'
+import { Activity, ArrowLeft, ArrowRight, BadgeCheck, BookMarked, BookOpen, BookmarkPlus, Calendar, CalendarDays, CalendarRange, CalendarSync, ChartNoAxesColumn, ChartNoAxesCombined, Check, CheckCheck, ChevronRight, Circle, CircleAlert, CircleCheck, CircleHelp, ClipboardCheck, ClipboardList, Clock, CloudAlert, Cloud, CloudOff, Copy, Crown, EyeOff, FilePenLine, FileText, Flag, GraduationCap, History, Inbox, Info, Lightbulb, List, ListFilter, LoaderCircle, LogOut, Mail, MessageCircleQuestion, Network, PencilLine, Play, Radar, RefreshCw, RotateCcw, Route, Search, SearchX, Send, Settings, Shuffle, SlidersHorizontal, Sparkles, SpellCheck, Target, Timer, Trash2, TrendingUp, TriangleAlert, Undo2, WandSparkles, X } from 'lucide-react'
 
-import type { CSSProperties, ReactNode } from 'react'
-
-type IconProps = {
-  name: string
-  filled?: boolean
-  className?: string
-  size?: number
+const icons = {
+  analytics: ChartNoAxesCombined,
+  arrow_back: ArrowLeft,
+  arrow_forward: ArrowRight,
+  article: FileText,
+  assignment: ClipboardList,
+  assignment_turned_in: ClipboardCheck,
+  auto_awesome: Sparkles,
+  auto_fix_high: WandSparkles,
+  autorenew: RefreshCw,
+  bar_chart: ChartNoAxesColumn,
+  bookmark_add: BookmarkPlus,
+  bookmarks: BookMarked,
+  calendar_month: CalendarDays,
+  check: Check,
+  check_circle: CircleCheck,
+  chevron_right: ChevronRight,
+  close: X,
+  cloud_done: Cloud,
+  cloud_off: CloudOff,
+  contact_support: MessageCircleQuestion,
+  content_copy: Copy,
+  date_range: CalendarRange,
+  delete: Trash2,
+  done: Check,
+  done_all: CheckCheck,
+  draft: FilePenLine,
+  edit_document: FilePenLine,
+  edit_note: PencilLine,
+  error: CircleAlert,
+  event: Calendar,
+  event_repeat: CalendarSync,
+  filter_alt_off: ListFilter,
+  flag: Flag,
+  help: CircleHelp,
+  history: History,
+  inbox: Inbox,
+  info: Info,
+  insights: ChartNoAxesCombined,
+  lightbulb: Lightbulb,
+  loading: LoaderCircle,
+  logout: LogOut,
+  mail: Mail,
+  menu_book: BookOpen,
+  monitoring: Activity,
+  offline: CloudOff,
+  play_arrow: Play,
+  priority_high: CircleAlert,
+  progress_activity: LoaderCircle,
+  quiz: ClipboardList,
+  radar: Radar,
+  radio_button_unchecked: Circle,
+  refresh: RefreshCw,
+  replay: RotateCcw,
+  restart_alt: RotateCcw,
+  route: Route,
+  saving: LoaderCircle,
+  schedule: Clock,
+  schema: Network,
+  school: GraduationCap,
+  search: Search,
+  search_off: SearchX,
+  select_all: List,
+  send: Send,
+  settings: Settings,
+  shuffle: Shuffle,
+  spellcheck: SpellCheck,
+  success: CircleCheck,
+  sync: RefreshCw,
+  sync_problem: CloudAlert,
+  target: Target,
+  timer: Timer,
+  trending_up: TrendingUp,
+  tune: SlidersHorizontal,
+  undo: Undo2,
+  verified: BadgeCheck,
+  visibility_off: EyeOff,
+  warning: TriangleAlert,
+  workspace_premium: Crown,
 }
 
-export function MaterialIcon({ name, filled = false, className = '', size }: IconProps) {
-  const style: CSSProperties = {
-    fontVariationSettings: `'FILL' ${filled ? 1 : 0}, 'wght' 400, 'GRAD' 0, 'opsz' 24`,
-    ...(size ? { fontSize: size } : {})
-  }
-
-  return (
-    <span className={`material-symbols-outlined ${className}`} style={style} aria-hidden="true">
-      {name}
-    </span>
-  )
-}
-
-export function GlassPanel({
-  children,
-  level = 1,
-  className = '',
-  style
-}: {
-  children: ReactNode
-  level?: 1 | 2
-  className?: string
-  style?: CSSProperties
-}) {
-  return (
-    <section className={`ui-glass ui-glass-${level} ${className}`} style={style}>
-      {children}
-    </section>
-  )
-}
-
-export function ScoreRing({
-  score,
-  color = 'primary',
-  label
-}: {
-  score: string
-  color?: 'primary' | 'tertiary' | 'error'
-  label?: string
-}) {
-  const numeric = Number(score.match(/\d+(?:\.\d+)?/)?.[0] ?? 0)
-  const circumference = 251.2
-  const offset = circumference - (Math.min(Math.max(numeric, 0), 9) / 9) * circumference
-
-  return (
-    <div className="score-ring" aria-label={label}>
-      <svg viewBox="0 0 100 100">
-        <circle className="ring-track" cx="50" cy="50" fill="transparent" r="40" strokeWidth="4" />
-        <circle
-          className={`ring-value ring-${color}`}
-          cx="50"
-          cy="50"
-          fill="transparent"
-          r="40"
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          strokeLinecap="round"
-          strokeWidth="4"
-        />
-      </svg>
-      <span>{score}</span>
-    </div>
-  )
+export function Icon({ name, className = '', size = 18 }: { name: string; className?: string; size?: number }) {
+  const SVG = Object.hasOwn(icons, name) ? icons[name as keyof typeof icons] : undefined
+  if (!SVG) return null
+  return <SVG className={`ui-icon ${className}`} size={size > 18 ? size : size > 16 ? 18 : 16}
+    strokeWidth={1.75} aria-hidden="true" focusable="false" />
 }

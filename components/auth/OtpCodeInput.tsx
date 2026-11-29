@@ -1,5 +1,6 @@
 'use client'
 
+import { Input } from '@/components/ui/controls'
 import {
   type ClipboardEvent,
   type CSSProperties,
@@ -133,7 +134,7 @@ export const OtpCodeInput = forwardRef<OtpCodeInputHandle, OtpCodeInputProps>(fu
       {cells.map((digit, index) => {
         const inputId = index === 0 && id ? id : `${generatedId}-digit-${index + 1}`
         return (
-          <input
+          <Input
             key={inputId}
             ref={(node) => {
               inputRefs.current[index] = node

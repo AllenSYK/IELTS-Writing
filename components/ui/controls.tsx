@@ -3,6 +3,18 @@
 import { useId, type ComponentPropsWithRef, type ReactNode } from 'react'
 import { AlertCircle, ChevronLeft, ChevronRight, LoaderCircle } from 'lucide-react'
 
+export function Panel({ className = '', ...props }: ComponentPropsWithRef<'section'>) {
+  return <section {...props} className={`ds-panel ${className}`} />
+}
+
+export function Badge({ className = '', ...props }: ComponentPropsWithRef<'span'>) {
+  return <span {...props} className={`ds-badge ${className}`} />
+}
+
+export function Radio({ className = '', ...props }: Omit<ComponentPropsWithRef<'input'>, 'type'>) {
+  return <input {...props} type="radio" className={`ds-radio ${className}`} />
+}
+
 export function Button({
   variant = 'primary', busy, className = '', children, type = 'button', disabled, ...props
 }: ComponentPropsWithRef<'button'> & { variant?: 'primary' | 'secondary' | 'quiet' | 'danger'; busy?: boolean }) {
@@ -68,10 +80,11 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
   )
 }
 
-export function Calendar({ label, onPrevious, onNext, actions, value, onChange, children }: {
+export function Calendar({ label, onPrevious, onNext, actions, value, onChange, className = '', children }: {
   label: string
   onPrevious: () => void
   onNext: () => void
+  className?: string
   actions?: ReactNode
   value?: string
   onChange?: (date: string) => void
@@ -79,7 +92,7 @@ export function Calendar({ label, onPrevious, onNext, actions, value, onChange, 
 }) {
   const headingId = useId()
   return (
-    <section className="ds-calendar" aria-labelledby={headingId}>
+    <section className={`ds-calendar ${className}`} aria-labelledby={headingId}>
       <header className="ds-calendar-header">
         <IconButton label="上个月" onClick={onPrevious}><ChevronLeft size={18} aria-hidden="true" /></IconButton>
         <h2 id={headingId} aria-live="polite">{label}</h2>
@@ -100,25 +113,18 @@ export function Progress({ label, className = '', ...props }: ComponentPropsWith
   return <progress {...props} aria-label={label} className={`ds-progress ${className}`} />
 }
 
-export function UsageRing({ value, max, label, children }: {
-  value?: number
-  max?: number
-  label: string
-  children?: ReactNode
-}) {
-  const known = value !== undefined && max !== undefined && max > 0
-  const current = known ? Math.max(0, Math.min(value, max)) : 0
-  return (
-    <span className="ds-usage" role={known ? 'meter' : 'img'} aria-label={label} aria-valuemin={known ? 0 : undefined}
-      aria-valuenow={known ? current : undefined} aria-valuemax={known ? max : undefined}>
-      <svg viewBox="0 0 40 40" aria-hidden="true">
-        <circle className="ds-usage-track" cx="20" cy="20" r="17" />
-        {known && <circle className="ds-usage-value" cx="20" cy="20" r="17" pathLength="100"
-          strokeDasharray={`${current / max * 100} 100`} />}
-      </svg>
-      {children && <span aria-hidden="true" className="ds-usage-label">{children}</span>}
-    </span>
-  )
+export function UsageIndicator({ values }: { values?: readonly [number, number, number] }) {
+  return <svg className="ds-usage-indicator" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+    {[5, 10, 15].map((x, index) => {
+      const value = values?.[index]
+      const valid = typeof value === 'number' && Number.isFinite(value)
+      const fill = valid ? Math.max(0, Math.min(100, value)) * 0.12 : 0
+      return <g key={x}>
+        <path className="ds-usage-track" d={`M${x} 4v12`} />
+        {fill > 0 && <path className="ds-usage-value" d={`M${x} 16v-${fill}`} />}
+      </g>
+    })}
+  </svg>
 }
 
 export function ListRow({ className = '', ...props }: ComponentPropsWithRef<'li'>) {

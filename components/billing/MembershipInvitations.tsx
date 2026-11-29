@@ -78,7 +78,7 @@ export function MembershipInvitations({ userId }: { userId: string }) {
     <p className={styles.muted}>好友注册时绑定邀请码，首次有效付款后，双方各获得相当于自身会员 7 天基础预算的额外 AI 额度。</p>
     <section className={`${styles.section} ${styles.stack}`} aria-labelledby="invite-code-title">
       <h2 id="invite-code-title">你的永久邀请码</h2>
-      {error ? <div role="alert">暂时无法读取邀请码。 <button className="ui-secondary-button" type="button" onClick={() => void mutate()}>重试</button></div> : null}
+      {error ? <div role="alert">暂时无法读取邀请码。 <Button variant="secondary" type="button" onClick={() => void mutate()}>重试</Button></div> : null}
       {!data && !error ? <p>正在读取邀请…</p> : null}
       {data ? <CopyField label="邀请码" value={data.code} announce={setMessage} /> : null}
       {link ? <>

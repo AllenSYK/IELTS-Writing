@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import {
   Button, Calendar, Checkbox, EmptyState, ErrorState, IconButton, Input, ListRow, Progress,
-  SegmentedControl, Select, Skeleton, Switch, Textarea, UsageRing
+  SegmentedControl, Select, Skeleton, Switch, Textarea, UsageIndicator
 } from '@/components/ui/controls'
 import { Dialog, Drawer, DropdownMenu, Popover, Tooltip } from '@/components/ui/overlays'
 
@@ -67,7 +67,7 @@ export function ComponentPreview() {
       <section aria-label="状态与日历">
         <h2>状态与日历</h2>
         <Progress label="样例进度" value={3} max={5} />
-        <UsageRing label="样例额度" value={3} max={5}>3</UsageRing>
+        <UsageIndicator values={[12, 50, 67]} />
         <Skeleton />
         <ul><ListRow>写作练习</ListRow><ListRow>学习规划</ListRow></ul>
         <EmptyState title="暂无记录" />

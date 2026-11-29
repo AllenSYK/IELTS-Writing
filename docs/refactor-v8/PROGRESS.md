@@ -91,3 +91,9 @@
 - [候选状态](FINAL-RELEASE-REPORT.md) [上线前待办](RELEASE-BLOCKERS.md) [预发布](STAGING-ACCEPTANCE.md)
 
 - 已批准并纳入两处已有地图容器和停车场标签修复，待最终候选验证。独立 Vercel 项目的首次目标误标构建已取消，改用显式 staging API。额外支出为 0。 [环境处置](STAGING-ACCEPTANCE.md)
+
+## 2026-11-29 · 10C V2 部分验收，等待人工体验
+
+- 基于用户体验的 V8 Preview Git 树，在独立工作树迁移写作、报告、会员、认证、学习入口和管理操作。 [交付报告](UI-MIGRATION-REPORT.md)
+- 浏览器证据包含计算样式、页面和交互截图、录屏和 Task 1 比对。 [验收矩阵](UI-VISUAL-ACCEPTANCE.md)
+- 全站状态保持部分验收。原生 Safari、物理设备、真实 Claude 登录后校准与托管条件状态仍需核验。生产禁止发布。

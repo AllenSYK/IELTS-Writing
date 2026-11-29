@@ -1,5 +1,6 @@
 'use client'
 
+import { Button } from '@/components/ui/controls'
 import { useEffect, useRef, useState, type UIEvent } from 'react'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
 import { LegalSections } from '@/components/legal/LegalSections'
@@ -112,11 +113,11 @@ export function AgreementConsent({
         onClose={closeDocument}
         footer={isRequiredReading ? (
           <>
-            <button className="ui-secondary-button" type="button" onClick={closeDocument}>
+            <Button variant="secondary" type="button" onClick={closeDocument}>
               暂不同意
-            </button>
-            <button
-              className="ui-primary-button"
+            </Button>
+            <Button
+              variant="primary"
               type="button"
               disabled={!hasReachedEnd}
               onClick={() => {
@@ -125,7 +126,7 @@ export function AgreementConsent({
               }}
             >
               {hasReachedEnd ? '同意并继续' : '请阅读至底部'}
-            </button>
+            </Button>
           </>
         ) : undefined}
       >

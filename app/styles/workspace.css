@@ -48,9 +48,9 @@
 
 .sidebar-link {
   display: flex;
-  min-height: 44px;
+  min-height: var(--nav-row-height);
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--nav-icon-gap);
   padding-inline: var(--space-3);
   border-radius: var(--radius-button);
   color: var(--ds-muted);
@@ -59,7 +59,28 @@
   transition: background-color var(--motion-hover) ease, transform var(--motion-hover) var(--motion-curve);
 }
 
-.sidebar-link svg { flex: none; }
+.ui-nav-icon {
+  flex: 0 0 var(--nav-icon-size);
+  inline-size: var(--nav-icon-size);
+  block-size: var(--nav-icon-size);
+}
+
+.sidebar-member-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1);
+  align-items: center;
+  border-radius: var(--radius-button);
+  padding-inline-end: var(--space-1);
+}
+
+.sidebar-member-row:has(.sidebar-link[aria-current="page"]) { background: var(--ds-selected); }
+.sidebar-member-row .sidebar-link { background: transparent; }
+.sidebar-member-row .sidebar-link:hover { background: var(--ds-hover); }
+
+@media (pointer: coarse) {
+  .sidebar-link { min-height: var(--control-touch); }
+}
 
 .sidebar-link:hover {
   background: var(--ds-hover);
@@ -83,10 +104,6 @@
   margin-top: auto;
   padding-top: var(--space-3);
   border-top: 1px solid var(--ds-border);
-}
-
-.sidebar-usage {
-  font-size: 0.8125rem;
 }
 
 .app-header {
@@ -164,8 +181,7 @@
   .app-header { padding-inline: var(--space-4); }
 }
 
-:is(.app-shell:not([data-workspace="report"]), .admin-workspace, .standalone-document) :is(.ui-glass, .admin-panel, .settings-section, .legal-card),
-.app-shell .membership-page :is(.membership-status-card, .membership-trial-section, .membership-purchase, .membership-billing-records, .membership-details-grid > *) {
+:is(.admin-workspace, .standalone-document, .app-shell) :is(.admin-panel, .settings-section, .legal-card) {
   background: var(--ds-surface);
   border-color: var(--ds-border);
   border-radius: var(--radius-surface);
@@ -186,30 +202,4 @@
 
 .app-shell .result-score-value { color: var(--ds-action); }
 
-:is(.app-shell, .standalone-document, .admin-workspace, .ds-dialog) :is(.ui-primary-button, .primary-button):not(:disabled) {
-  background: var(--ds-action);
-  border-color: transparent;
-  color: var(--ds-on-action);
-}
-
-:is(.app-shell, .standalone-document, .admin-workspace, .ds-dialog) :is(.ui-primary-button, .primary-button):not(:disabled):hover {
-  background: var(--ds-action-hover);
-}
-
-:is(.app-shell, .standalone-document, .admin-workspace, .ds-dialog) :is(.ui-secondary-button, .glass-button) {
-  background: var(--ds-surface);
-  border-color: var(--ds-border);
-  color: var(--ds-ink);
-}
-
-:is(.app-shell, .standalone-document, .admin-workspace, .ds-dialog) :is(.ui-secondary-button, .glass-button):not(:disabled):hover {
-  background: var(--ds-hover);
-  border-color: var(--ds-control-border);
-}
-
 .study-calendar-today { margin-inline-start: auto; }
-
-.sidebar-usage small {
-  margin-inline-start: var(--space-1);
-  color: var(--ds-muted);
-}

@@ -16,7 +16,7 @@ export default async function AdminMembershipsPage() {
   }
   return <>
     <nav className="admin-section" aria-label="会员运营入口">
-      <Link className="admin-secondary-button" href="/admin/memberships/payments">会员订单与扫码核验</Link>
+      <Link className="ds-button ds-button--secondary" href="/admin/memberships/payments">会员订单与扫码核验</Link>
     </nav>
     <AdminMembershipsClient />
   </>

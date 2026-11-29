@@ -1,5 +1,6 @@
 'use client'
 
+import { Input } from '@/components/ui/controls'
 import { FormEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ArrowLeft, CheckCircle2, LockKeyhole, Mail, PencilLine, RotateCcw, ShieldCheck, UserPlus } from 'lucide-react'
 import { AgreementConsent } from '@/components/auth/AgreementConsent'
@@ -265,7 +266,7 @@ export default function RegisterPage() {
             <p className="auth-kicker">邮箱验证成功</p>
             <h1>您的账号已创建</h1>
             <p>{message || '现在可以登录，并在会员中心查看权益和选择订阅。'}</p>
-            <a className="ui-primary-button auth-main-button" href="/login">前往登录</a>
+            <a className="ds-button ds-button--primary auth-main-button" href="/login">前往登录</a>
           </div>
         ) : null}
 
@@ -282,7 +283,7 @@ export default function RegisterPage() {
                 <span>邮箱</span>
                 <div className="auth-input-shell">
                   <Mail size={18} aria-hidden="true" />
-                  <input
+                  <Input
                     type="email"
                     value={email}
                     onChange={(event) => { setEmail(event.target.value); if (error) setError('') }}
@@ -299,7 +300,7 @@ export default function RegisterPage() {
                 <span>密码</span>
                 <div className="auth-input-shell">
                   <LockKeyhole size={18} aria-hidden="true" />
-                  <input
+                  <Input
                     id="register-password"
                     name="password"
                     type={showPassword ? 'text' : 'password'}
@@ -330,7 +331,7 @@ export default function RegisterPage() {
 
               <label>
                 <span>确认密码</span>
-                <input
+                <Input
                   id="register-password-confirmation"
                   name="passwordConfirmation"
                   type={showPassword ? 'text' : 'password'}
@@ -345,7 +346,7 @@ export default function RegisterPage() {
 
               <label>
                 <span>邀请码（选填）</span>
-                <input name="inviteCode" value={inviteCode} onChange={event => setInviteCode(event.target.value.toUpperCase())}
+                <Input name="inviteCode" value={inviteCode} onChange={event => setInviteCode(event.target.value.toUpperCase())}
                   pattern="[0-9A-F]{12}" title="12 位数字或 A 至 F" maxLength={12} autoComplete="off" />
               </label>
 

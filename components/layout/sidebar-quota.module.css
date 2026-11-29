@@ -1,71 +1,43 @@
-.container {
-  position: relative;
-}
-
 .trigger {
-  width: 100%;
-  text-align: start;
-  cursor: pointer;
+  display: grid;
+  place-items: center;
+  align-self: center;
+  inline-size: var(--control-sm);
+  min-block-size: var(--control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-icon);
+  color: inherit;
   background: transparent;
-  border: 1px solid transparent;
 }
 
-.trigger:focus-visible {
-  outline: 2px solid var(--ds-focus);
-  outline-offset: 2px;
-  box-shadow: none;
+.trigger:hover,
+.trigger[aria-expanded='true'] { background: var(--ds-hover); }
+.trigger[data-depleted='true'] { color: var(--ds-danger); }
+
+@media (pointer: coarse) {
+  .trigger { inline-size: var(--control-touch); min-block-size: var(--control-touch); }
 }
 
 .panel {
-  position: fixed;
-  inset: auto auto var(--quota-bottom, 70px) var(--quota-inline, 12px);
-  margin: 0;
-  box-sizing: border-box;
-  inline-size: min(248px, calc(100vw - 20px));
-  color: var(--ds-ink);
-  background: var(--ds-surface);
-  border: 1px solid var(--ds-border);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-field);
-  font: 0.75rem/1.45 var(--font-ui);
-  z-index: 10;
+  min-inline-size: min(248px, calc(100vw - var(--space-4)));
+  padding: var(--space-3);
+  font: var(--font-caption)/1.45 var(--font-ui);
+  font-variant-numeric: tabular-nums;
 }
 
 .panel dl,
-.panel dd {
-  margin: 0;
-}
+.panel dd,
+.depleted { margin: 0; }
+
+.depleted { color: var(--ds-danger); margin-block-end: var(--space-2); }
 
 .panel dl > div {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-2);
   padding-block: var(--space-1);
 }
 
-.panel dd {
-  text-align: end;
-}
-
-.panel small {
-  display: block;
-  color: var(--ds-muted);
-}
-
-@supports (position-area: block-start) {
-  .trigger { anchor-name: var(--quota-anchor); }
-
-  .panel:popover-open {
-    position-anchor: var(--quota-anchor);
-    inset: auto;
-    position-area: block-start span-inline-end;
-    position-try-fallbacks: flip-inline, flip-block;
-    margin-block-end: 5px;
-  }
-}
-
-@supports not selector(:popover-open) {
-  .panel[data-open='false'] {
-    display: none;
-  }
-}
+.panel dd { text-align: end; }
+.panel small { display: block; color: var(--ds-muted); }
