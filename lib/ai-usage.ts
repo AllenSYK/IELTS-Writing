@@ -24,16 +24,17 @@ export async function recordAiUsage({
     const order = check.activation.source === 'membership_order'
     const prepaid = check.activation.source === 'stripe_payment'
     const subscription = check.activation.source === 'stripe' || check.activation.source === 'stripe_trial'
+    const entitlement = check.activation.source === 'gift_grant' || check.activation.source === 'admin_grant' || check.activation.source === 'membership_migration'
     const [activationUpdate, usageInsert] = await Promise.all([
       service
-        .from(order ? 'membership_orders' : prepaid ? 'stripe_billing_payments' : subscription ? 'stripe_billing_subscriptions' : 'license_activations')
+        .from(order ? 'membership_orders' : entitlement ? 'membership_entitlements' : prepaid ? 'stripe_billing_payments' : subscription ? 'stripe_billing_subscriptions' : 'license_activations')
         .update({ last_used_at: nowIso })
         .eq(prepaid ? 'checkout_session_id' : subscription ? 'stripe_subscription_id' : 'id', check.activation.id),
       service
         .from('usage_records')
         .insert({
           user_id: check.user.id,
-          license_id: order || prepaid || subscription ? null : check.activation.license_id,
+          license_id: order || entitlement || prepaid || subscription ? null : check.activation.license_id,
           action,
           model: model || null,
           input_tokens: Math.ceil(inputCharacters / 4),

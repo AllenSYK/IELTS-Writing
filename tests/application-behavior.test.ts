@@ -91,8 +91,8 @@ test('study plan question-bank tasks open the exact assigned backend question', 
   assert.match(assignedQuestionRoute, /\.eq\('is_visible', true\)/)
   assert.match(assignedQuestionRoute, /\.eq\('status', 'published'\)/)
   assert.match(writingPage, /loadAssignedPracticeQuestion/)
-  assert.match(writingPage, /let question: WritingQuestion \| null = assignedQuestionResult\.question/)
-  assert.match(writingPage, /window\.location\.replace\(studyPlanTaskId \? '\/study-plan' : '\/ielts\/past-papers'\)/)
+  assert.match(writingPage, /let question: WritingQuestion \| null = assignedQuestions/)
+  assert.match(writingPage, /setQuestionLoadError\(caught instanceof Error/)
   assert.match(studyPlanDialogs, /studyPlanWritingHref\(task\)/)
 })
 
@@ -124,7 +124,7 @@ test('past-paper detail query uses only deployed columns and distinguishes datab
   assert.match(route, /if \(!data\)[\s\S]*status: 404/)
 })
 
-test('account average override is persisted and learning analytics applies half-band rounding', async () => {
+test('account reference score is persisted and learning analytics uses graded records', async () => {
   const [profileRoute, accountSettings, analyticsPage, scoring] = await Promise.all([
     readFile(new URL('../app/api/profile/route.ts', import.meta.url), 'utf8'),
     readFile(new URL('../components/dashboard/AccountSettings.tsx', import.meta.url), 'utf8'),
@@ -134,9 +134,10 @@ test('account average override is persisted and learning analytics applies half-
 
   assert.match(profileRoute, /manual_average_score/)
   assert.match(profileRoute, /manualAverageScore/)
-  assert.match(accountSettings, /调整平均分/)
+  assert.match(accountSettings, /编辑参考分/)
   assert.match(accountSettings, /保存并同步/)
-  assert.match(analyticsPage, /manualAverageScore \?\?/)
+  assert.match(analyticsPage, /自报参考分/)
+  assert.doesNotMatch(analyticsPage, /currentAverageOverride=|manualAverageScore \?\?/)
   assert.match(analyticsPage, /roundToHalfBand\(calculatedAverage\)/)
   assert.match(scoring, /Math\.floor\(2 \* value \+ 0\.5\) \/ 2/)
 })
@@ -188,8 +189,8 @@ test('settings and support pages use browser services only', async () => {
   for (const source of [settingsPage, supportPage]) {
     assert.doesNotMatch(source, /desktopApp|desktopLicense|desktopUpdater|nativeBridge/i)
   }
-  // Settings page now redirects to dashboard
-  assert.match(settingsPage, /redirect/)
+  assert.match(settingsPage, /\/api\/user\/privacy-consents/)
+  assert.doesNotMatch(settingsPage, /redirect\(['"]\/billing/)
 })
 
 test('Stored legacy evaluations normalize into the new result shape', () => {
@@ -458,8 +459,8 @@ test('email auth entry pages switch reliably without a loading gate or redundant
   assert.doesNotMatch(register, /import Link from ['"]next\/link['"]/)
   assert.doesNotMatch(login, /sessionStatus === 'loading'/)
   assert.doesNotMatch(login, /<h1>加载中/)
-  assert.match(login, /className="auth-kicker">邮箱登录/)
-  assert.match(register, /className="auth-kicker">邮箱注册/)
+  assert.match(login, /<p className="auth-kicker">邮箱登录<\/p>/)
+  assert.match(register, /<p className="auth-kicker">邮箱注册<\/p>/)
   assert.doesNotMatch(login, /auth-method-tabs/)
   assert.doesNotMatch(register, /auth-method-tabs/)
   assert.doesNotMatch(css, /\.auth-method-tabs/)
@@ -552,11 +553,12 @@ test('result annotations open in one centered dialog without scrollIntoView', as
 })
 
 test('result detail keeps scores and content intact while using responsive aligned layout', async () => {
-  const [resultPage, scoreSummary, css, appShell] = await Promise.all([
+  const [resultPage, scoreSummary, css, appShell, reportCollection] = await Promise.all([
     readFile(new URL('../app/result/page.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../components/evaluation/ScoreSummary.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../app/styles/web-audit-refactor.css', import.meta.url), 'utf8'),
-    readFile(new URL('../components/layout/AppShell.tsx', import.meta.url), 'utf8')
+    readFile(new URL('../components/layout/AppShell.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../components/evaluation/ReportErrorCollection.tsx', import.meta.url), 'utf8')
   ])
 
   assert.match(resultPage, /<h2 className="ui-title-display result-title">\{record\.title\}<\/h2>/)
@@ -579,7 +581,10 @@ test('result detail keeps scores and content intact while using responsive align
 
   assert.match(resultPage, /href=\{`\/write\/\$\{record\.taskType\}\?record=\$\{record\.id\}`\}[^>]*>[\s\S]*?根据反馈重写\s*<\/a>/)
   assert.doesNotMatch(resultPage, /\/api\/writing-records\/[^\n]+\/rewrite/)
-  for (const action of ['重新练习', '保存到错题本', '复制高分范文']) {
+  assert.match(resultPage, /<ReportErrorCollection[^>]+recordId=\{record\.id\}/)
+  assert.match(reportCollection, /查看本篇错题/)
+  assert.match(reportCollection, /本篇暂无可收录错题/)
+  for (const action of ['重新练习', '复制高分范文']) {
     assert.match(resultPage, new RegExp(action))
   }
 

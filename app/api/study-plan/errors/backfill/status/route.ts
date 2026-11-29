@@ -10,41 +10,19 @@ export async function GET() {
   const service = createSupabaseServiceRoleClient()
   const userId = check.user.id
 
-  const { count: totalRecords } = await service
-    .from('writing_records')
-    .select('*', { count: 'exact', head: true })
-    .eq('user_id', userId)
-    .or(SubmittedWritingRecordFilter)
-
-  const { count: errorPatterns } = await service
-    .from('writing_error_patterns')
-    .select('*', { count: 'exact', head: true })
-    .eq('user_id', userId)
-
-  const { count: errorOccurrences } = await service
-    .from('writing_error_occurrences')
-    .select('*', { count: 'exact', head: true })
-    .eq('user_id', userId)
-
-  let extractedRecords = 0
-  try {
-    const { count } = await service
-      .from('writing_records')
-      .select('*', { count: 'exact', head: true })
-      .eq('user_id', userId)
-      .or(SubmittedWritingRecordFilter)
-      .not('error_extracted_at', 'is', null)
-    extractedRecords = count ?? 0
-  } catch {
-    const { count: occurrenceCount } = await service
-      .from('writing_error_occurrences')
-      .select('writing_record_id', { count: 'exact', head: true })
-      .eq('user_id', userId)
-    extractedRecords = occurrenceCount ?? 0
+  const [totalRecords, errorPatterns, errorOccurrences, extractedRecords] = await Promise.all([
+    service.from('writing_records').select('id', { count: 'exact', head: true })
+      .eq('user_id', userId).or(SubmittedWritingRecordFilter),
+    service.from('writing_error_patterns').select('id', { count: 'exact', head: true }).eq('user_id', userId),
+    service.from('writing_error_occurrences').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('counts_toward_pattern', true),
+    service.from('writing_records').select('id', { count: 'exact', head: true })
+      .eq('user_id', userId).or(SubmittedWritingRecordFilter).not('error_extracted_at', 'is', null)
+  ])
+  if ([totalRecords, errorPatterns, errorOccurrences, extractedRecords].some((result) => result.error)) {
+    return json({ success: false, message: '错题收录进度暂时无法读取。' }, { status: 503 })
   }
-
-  const total = totalRecords ?? 0
-  const extracted = extractedRecords
+  const total = totalRecords.count ?? 0
+  const extracted = extractedRecords.count ?? 0
   const remaining = Math.max(0, total - extracted)
 
   return json({
@@ -52,8 +30,8 @@ export async function GET() {
     totalRecords: total,
     extractedRecords: extracted,
     remainingRecords: remaining,
-    errorPatterns: errorPatterns ?? 0,
-    errorOccurrences: errorOccurrences ?? 0,
+    errorPatterns: errorPatterns.count ?? 0,
+    errorOccurrences: errorOccurrences.count ?? 0,
     isComplete: remaining === 0
   })
 }

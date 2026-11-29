@@ -15,6 +15,7 @@ export type WebProfile = {
 
 export type WebLicenseActivation = {
   source?: 'membership_order' | 'license' | 'stripe' | 'stripe_payment' | 'stripe_trial'
+    | 'admin_grant' | 'gift_grant' | 'membership_migration'
   id: string
   license_id: string
   user_id: string
@@ -47,6 +48,7 @@ type AccessRpcRow = {
   profile_license_expires_at: string | null
   profile_display_name: string | null
   profile_manual_average_score: number | null
+  activation_source?: 'admin_grant' | 'gift_grant' | 'membership_migration' | null
   activation_id: string | null
   activation_license_id: string | null
   activation_email: string | null
@@ -68,6 +70,7 @@ function isMissingAccessRpc(error: { code?: string; message?: string } | null) {
 }
 
 let accessRpcMissingUntil = 0
+let entitlementRpcMissingUntil = 0
 
 function snapshotFromRpc(row: AccessRpcRow | null, userId: string): WebLicenseAccessSnapshot {
   const profile = row?.profile_id ? {
@@ -86,6 +89,7 @@ function snapshotFromRpc(row: AccessRpcRow | null, userId: string): WebLicenseAc
   const activation = row?.activation_id && row.activation_license_id && row.activation_email
     && row.activation_activated_at && row.activation_expires_at && row.activation_status
     ? {
+        ...(row.activation_source ? { source: row.activation_source } : {}),
         id: row.activation_id,
         license_id: row.activation_license_id,
         user_id: userId,
@@ -166,10 +170,11 @@ export async function loadWebLicenseAccessSnapshot(
   if (error) throw error
   const subscription = data?.find((row) => hasPaidSubscriptionAccess(row))
   if (!subscription) {
+    const now = new Date().toISOString()
     const { data: payment, error: paymentError } = await service.from('stripe_billing_payments')
       .select('checkout_session_id, paid_at, expires_at, last_used_at')
       .eq('user_id', userId).eq('stripe_account_id', scope.account).eq('livemode', scope.livemode)
-      .eq('risk_hold', false).gt('expires_at', new Date().toISOString())
+      .eq('risk_hold', false).lte('paid_at', now).gt('expires_at', now)
       .order('expires_at', { ascending: false }).limit(1).maybeSingle()
     if (paymentError) throw paymentError
     if (!payment) return snapshot
@@ -203,6 +208,22 @@ async function loadManualLicenseAccessSnapshot(
   observation?: ApiObservation,
   options: { tryRpc?: boolean } = {}
 ): Promise<WebLicenseAccessSnapshot> {
+  // The converted rights are authoritative when the historical entitlement
+  // migration exists, including a revoked grant with no active replacement.
+  if (Date.now() >= entitlementRpcMissingUntil) {
+    const started = performance.now()
+    const { data, error } = await service
+      .rpc('get_membership_access_state', { p_user_id: userId })
+      .maybeSingle<AccessRpcRow>()
+    observation?.record('database', performance.now() - started)
+    if (!error) {
+      entitlementRpcMissingUntil = 0
+      return snapshotFromRpc(data, userId)
+    }
+    if (!isMissingAccessRpc(error)) throw error
+    entitlementRpcMissingUntil = Date.now() + 60_000
+  }
+
   if (options.tryRpc !== false && Date.now() >= accessRpcMissingUntil) {
     const rpcStartedAt = performance.now()
     const rpcResult = await service

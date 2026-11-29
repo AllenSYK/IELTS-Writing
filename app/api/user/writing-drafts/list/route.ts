@@ -4,17 +4,13 @@ import { getCurrentSupabaseUser } from '@/lib/web-license/auth'
 import {
   draftListItemDisplay,
   managedDraftHasContent,
-  normalizeManagedDraftData
+  normalizeManagedDraftData,
+  type DraftListItem,
+  type DraftTask
 } from '@/lib/writing-drafts'
 
-export type DraftListItem = {
-  id: string
-  taskType: string
-  createdAt: string
-  updatedAt: string
-  title?: string | null
-  wordCount?: number
-  preview?: string | null
+function draftContent(task: DraftTask) {
+  return [task.questionId, task.promptLead, task.promptDetail, task.essay.trim()]
 }
 
 export async function GET() {
@@ -36,21 +32,28 @@ export async function GET() {
   }
 
   const drafts: DraftListItem[] = []
+  const emptyDrafts: DraftListItem[] = []
+  const latestDraftByContent = new Map<string, string>()
   for (const row of data ?? []) {
     const taskType = row.task_type as 'task1' | 'task2' | 'mock'
     const draftData = normalizeManagedDraftData(row.draft_data, taskType)
-    if (!draftData || !managedDraftHasContent(draftData, taskType)) continue
-    const display = draftListItemDisplay(draftData, taskType)
-    drafts.push({
+    if (!draftData || draftData.completed) continue
+    const item = {
       id: row.id as string,
       taskType,
       createdAt: row.created_at as string,
-      updatedAt: row.updated_at as string,
-      title: display.title,
-      wordCount: display.wordCount,
-      preview: display.preview
-    })
+      updatedAt: row.updated_at as string
+    }
+    if (managedDraftHasContent(draftData, taskType)) {
+      const tasks = draftData.kind === 'full_test' ? [draftData.task1, draftData.task2] : [draftData.task]
+      const content = JSON.stringify([taskType, ...tasks.map(draftContent)])
+      const sameContentAs = latestDraftByContent.get(content)
+      if (!sameContentAs) latestDraftByContent.set(content, item.id)
+      drafts.push({ ...item, ...draftListItemDisplay(draftData, taskType), sameContentAs })
+    } else {
+      emptyDrafts.push(item)
+    }
   }
 
-  return json({ success: true, drafts })
+  return json({ success: true, drafts, emptyDrafts })
 }

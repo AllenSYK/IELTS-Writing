@@ -4,10 +4,9 @@
  * CI check: Fail build if legacy MapSchemaV1 patterns are found in source code.
  *
  * This script enforces that:
- *   1. No source file references `features[].position` in map contexts
- *   2. No file imports or exports legacy conversion functions
- *   3. No file uses `dataVersion: 'map-v1'` or `MAP_DATA_VERSION_V1`
- *   4. The only allowed mapSchema export is `validateMapSchemaStrict` and `MapSchemaValidationError`
+ *   1. No legacy conversion functions in application or test source.
+ *   2. The existing historical read schema and explicit rejection tests
+ *      may mention the legacy protocol at the reviewed lines below.
  *
  * Exit code 0 = pass, Exit code 1 = fail
  */
@@ -19,6 +18,22 @@ import { fileURLToPath } from 'node:url'
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const SRC_DIRS = ['lib', 'components', 'app', 'tests']
 const EXTENSIONS = new Set(['.ts', '.tsx', '.mjs', '.js'])
+
+const historicalReadLines = new Set([
+  "export const MAP_DATA_VERSION_V1 = 'map-v1' as const",
+  'dataVersion: z.enum([MAP_DATA_VERSION, MAP_DATA_VERSION_V1]).optional(),',
+])
+const rejectionTestLines = new Set([
+  "dataVersion: 'map-v1' as const,",
+  ...['legacyMapReadAdapter', 'ensureMapV2', 'legacyPointsToBlockMap', 'isLegacyMapSpec'].flatMap(name => [
+    `test('${name}${name === 'ensureMapV2' ? ' alias' : ''} is removed', async () => {`,
+    `assert.equal('${name}' in mod, false, '${name}${name === 'ensureMapV2' ? ' alias' : ''} must be removed')`,
+  ]),
+])
+const reviewedLines = new Map([
+  ['lib/task1-chart-schema.ts', historicalReadLines],
+  ['tests/map-schema-validation.test.ts', rejectionTestLines],
+])
 
 // Patterns that indicate legacy V1 map code
 const FORBIDDEN_PATTERNS = [
@@ -88,17 +103,17 @@ for (const dir of SRC_DIRS) {
     const content = readFileSync(file, 'utf-8')
 
     for (const { pattern, message, allowIn } of FORBIDDEN_PATTERNS) {
-      if (allowIn?.some((p) => relPath.endsWith(p))) continue
+      if (allowIn?.includes(relPath)) continue
 
-      // Reset regex state
-      pattern.lastIndex = 0
-      const match = pattern.exec(content)
-      if (match) {
-        const lines = content.slice(0, match.index).split('\n')
-        const lineNum = lines.length
+      const lines = content.split('\n')
+      const allowed = new Set(reviewedLines.get(relPath))
+      for (const [index, line] of lines.entries()) {
+        pattern.lastIndex = 0
+        if (!pattern.test(line)) continue
+        if (allowed.delete(line.trim())) continue
         failures.push({
           file: relPath,
-          line: lineNum,
+          line: index + 1,
           pattern: pattern.source,
           message,
         })

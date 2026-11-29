@@ -146,14 +146,17 @@ test('UserPerformanceProvider uses lightweight useAuth', async () => {
   assert.doesNotMatch(provider, /useUserSession/)
 })
 
-test('study-plan SWR key includes userId', async () => {
-  const page = await readFile(new URL('../app/study-plan/page.tsx', import.meta.url), 'utf8')
-  const errorsPage = await readFile(new URL('../app/study-plan/errors/page.tsx', import.meta.url), 'utf8')
+test('study plan and notebook cache keys include userId', async () => {
+  const [page, errorsPage, details] = await Promise.all([
+    readFile(new URL('../app/study-plan/page.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../app/study-plan/errors/page.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../app/study-plan/errors/NotebookDetails.tsx', import.meta.url), 'utf8')
+  ])
 
   assert.match(page, /\['study-plan',\s*userId\]/)
-  assert.match(errorsPage, /\[`\/api\/study-plan\/errors\?\$\{params\.toString\(\)\}`, userId\]/)
-  assert.match(errorsPage, /\['\/api\/study-plan\/errors\/backfill\/status', userId\]/)
-  assert.match(errorsPage, /occurrences\?limit=5`, userId\]/)
+  assert.match(errorsPage, /\$\{endpoint\}\?\$\{params\}`, userId/)
+  assert.match(errorsPage, /\$\{endpoint\}\?\$\{overviewQuery\}`, userId/)
+  assert.match(details, /occurrences\?\$\{params\}`, userId/)
 })
 
 test('study-plan boot resolution does not depend on jobRestored', async () => {

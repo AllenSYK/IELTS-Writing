@@ -464,6 +464,25 @@ test('Criterion scores reject half bands and values outside 0-9', () => {
   }), 'task2'))
 })
 
+test('Qwen scores with a justify field retain valid criteria and feedback', () => {
+  for (const taskType of ['task1', 'task2'] as const) {
+    const firstCriterion = taskType === 'task1' ? 'TA' : 'TR'
+    const score = { band: 6, justification: '评分依据' }
+    const payload = {
+      scores: { [firstCriterion]: score, CC: { band: 7, justify: '段落清晰' }, LR: score, GRA: score },
+      strengths: [{ criterion: 'CC', point: '有清楚的段落结构', evidence: null }],
+      weaknesses: [{ criterion: firstCriterion, point: '需要更多论证', correction: null }]
+    }
+    const result = parseAiEvaluationText(JSON.stringify(payload), taskType)
+    assert.equal(result.criteria?.coherenceCohesion?.feedback, '段落清晰')
+    assert.equal(result.overallBand, '6.5')
+    assert.deepEqual(result.strengths, ['有清楚的段落结构'])
+    assert.throws(() => parseAiEvaluationText(JSON.stringify({
+      ...payload, scores: { ...payload.scores, CC: { band: 7 } }
+    }), taskType), { code: 'ai_scoring_schema_error' })
+  }
+})
+
 test('Task 1 and Task 2 require their correct first criterion', () => {
   const shared = {
     coherenceCohesion: { score: 6, feedback: '结构清楚' },
@@ -1144,6 +1163,38 @@ test('Mixed Chart 连续两次无效响应后使用备用题目', async () => {
   } finally {
     restoreAiTransport()
     restoreAiEnv(originalEnv)
+  }
+})
+
+test('a single pie selection retries invalid nested pies and returns a single distribution', async () => {
+  const pieData = [{ label: 'Food', value: 60 }, { label: 'Transport', value: 40 }]
+  const question = {
+    title: 'Household spending',
+    promptLead: 'The pie chart below shows how households allocated their spending.',
+    promptDetail: 'Summarise the main features and make comparisons where relevant.',
+    questionType: 'pie_chart'
+  }
+  const prompts: string[] = []
+  const restoreAiTransport = setAiTestTransport((async (_url, init) => {
+    const body = JSON.parse(String(init?.body))
+    prompts.push(body.messages.at(-1).content)
+    const chartSpec = prompts.length === 1
+      ? { kind: 'pie', title: question.title, charts: [{ title: 'Dataset 1', pieData }, { title: 'Dataset 2', pieData }] }
+      : { kind: 'pie', title: question.title, pieData }
+    return aiStreamResponse(JSON.stringify({ ...question, chartSpec }))
+  }) as typeof fetch)
+
+  try {
+    const result = await generateWritingPromptWithAi({
+      taskType: 'task1',
+      selection: { task1ChartType: 'pie_chart', task1Subtype: 'random', task2EssayType: 'random', task2Topic: 'random' }
+    }, { config: { provider: 'qwen', apiKey: 'test', baseUrl: 'https://example.test/v1', model: 'test' } })
+    assert.equal(prompts.length, 2)
+    assert.match(prompts[1], /failed server validation/)
+    assert.equal(result.generatedSource, 'ai')
+    assert.deepEqual(result.chartSpec?.pieData, pieData)
+  } finally {
+    restoreAiTransport()
   }
 })
 

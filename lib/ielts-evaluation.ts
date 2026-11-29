@@ -21,7 +21,6 @@ import {
   locateAnnotationInBlock,
   splitEssayIntoBlocks,
   validateAnnotationIntegrity,
-  annotationReplacement,
   type EssayTextBlock,
 } from '@/lib/essay-annotations'
 import {
@@ -30,6 +29,7 @@ import {
   type BlockAnnotationDraft
 } from '@/lib/essay-annotation-schema'
 import { calculateTaskScore, formatBandNumber, ScoringAlgorithmVersion } from '@/lib/ielts-scoring'
+import { usableCorrection } from '@/lib/error-notebook-types'
 import {
   EssayAnnotationCategories,
   EssayAnnotationSeverities,
@@ -905,7 +905,7 @@ function normalizeLegacyAnnotationPositions(
       start: annotation.start ?? -1,
       end: annotation.end ?? -1,
       originalText: annotation.originalText,
-      replacement: annotation.action === 'delete' ? undefined : annotationReplacement(annotation.originalText, annotation.replacement),
+      replacement: annotation.action === 'delete' ? undefined : usableCorrection(annotation.originalText, annotation.replacement) ?? undefined,
       action: annotation.action,
       category: annotation.category,
       severity: annotation.severity,

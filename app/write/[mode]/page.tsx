@@ -11,6 +11,8 @@ import { AsyncButton, ConfirmDialog, useDebouncedValue, useNetworkStatus, useToa
 import { useUserSession } from '@/components/auth/UserSessionProvider'
 import { PageSkeleton } from '@/components/loading/PageSkeleton'
 import { MaterialIcon } from '@/components/app-ui'
+import { writingVisualContext } from '@/lib/assessment-visual-context'
+import { CenteredDialog } from '@/components/ui/CenteredDialog'
 import { Task1Visual } from '@/components/task1/Task1Visual'
 import {
   buildMockQuestionSetForSelection,
@@ -65,19 +67,20 @@ import {
 } from '@/lib/writing-editor-layout'
 import {
   DraftErrorMessages,
-  completeManagedDraft,
-  createManagedDraft,
+  DraftLimitErrorCodes,
+  createDraftRequestId,
   draftTaskFromQuestion,
   fetchManagedDraft,
   initialManagedDraft,
+  managedDraftHasContent,
   saveManagedDraft,
-  writeLocalManagedDraft,
+  removeLocalManagedDraft,
+  stageLocalManagedDraft,
   type DraftTask,
   type FullTestDraftData,
   type ManagedDraftData,
   type SingleDraftData
 } from '@/lib/writing-drafts'
-import { toUserFacingMessage } from '@/lib/error-utils'
 import { createDraftSaveQueue, type DraftSaveOutcome } from '@/lib/writing-draft-save'
 
 type MockTaskType = Exclude<WritingTaskType, 'mock'>
@@ -197,10 +200,6 @@ function formatTime(seconds: number) {
   return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`
 }
 
-function defaultSecondsForMode(mode: WritingTaskType) {
-  return mode === 'task1' ? 1200 : mode === 'task2' ? 2400 : 3600
-}
-
 const IsolatedTimer = memo(function IsolatedTimer({
   timerKey,
   durationMinutes,
@@ -286,6 +285,7 @@ function questionFromDraftTask(task: DraftTask | undefined, taskType: MockTaskTy
 
   return {
     ...restored,
+    generatedSource: task.generatedSource || restored.generatedSource,
     topic: task.topic,
     structuredData: task.structuredData,
     chartSpec: restored.chartSpec || bankQuestion?.chartSpec,
@@ -310,6 +310,9 @@ export default function WritePage() {
   const initialSnapshotSavedRef = useRef('')
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const draftSaveQueueRef = useRef(createDraftSaveQueue())
+  const draftRevisionRef = useRef<string | null>(null)
+  const draftEditTimeRef = useRef(new Date().toISOString())
+  const latestDraftRef = useRef<ManagedDraftData | null>(null)
   const confirmedExitRef = useRef(false)
   const lastSavedFingerprintRef = useRef('')
   const lastSavedOutcomeRef = useRef<DraftSaveOutcome>('skipped')
@@ -336,6 +339,9 @@ export default function WritePage() {
   const [showTimeConfirm, setShowTimeConfirm] = useState(false)
   const [isSavingBeforeExit, setIsSavingBeforeExit] = useState(false)
   const [exitSaveError, setExitSaveError] = useState('')
+  const [draftSaveIssue, setDraftSaveIssue] = useState<{ message: string; full: boolean; localSaved: boolean } | null>(null)
+  const draftSaveIssueRef = useRef<typeof draftSaveIssue>(null)
+  const restoreMissingDraftRef = useRef(false)
   const [showResubmitConfirm, setShowResubmitConfirm] = useState(false)
   const [pendingResubmitKey, setPendingResubmitKey] = useState<string | null>(null)
   const [splitWidth, setSplitWidth] = useState(splitRatioRef.current)
@@ -343,14 +349,19 @@ export default function WritePage() {
   const [isResizing, setIsResizing] = useState(false)
   const [error, setError] = useState('')
   const [errorType, setErrorType] = useState<'submit' | 'load' | null>(null)
+  const [questionLoadError, setQuestionLoadError] = useState('')
+  const [questionLoadAttempt, setQuestionLoadAttempt] = useState(0)
   const [promptSelection, setPromptSelection] = useState<PromptSelection>(DefaultPromptSelection)
   const [promptGenerationNotice, setPromptGenerationNotice] = useState('')
   const [evaluationStartTime, setEvaluationStartTime] = useState<number | null>(null)
   const [elapsedTime, setElapsedTime] = useState(0)
   const [studyPlanTaskId, setStudyPlanTaskId] = useState<string | null>(null)
+  const [timedPractice, setTimedPractice] = useState(true)
+  const practiceOpenedAt = useRef(0)
   const [draftId, setDraftId] = useState('')
   const [loadedOwner, setLoadedOwner] = useState<string | null>(null)
   const hydratedOwner = useRef<string | null>(null)
+  const loadedQuestionAttempt = useRef(0)
   const draftOwner = userId ?? loadedOwner
   const loginHref = `/login?next=${encodeURIComponent(`/write/${mode}${draftId ? `?draft=${encodeURIComponent(draftId)}` : ''}`)}`
 
@@ -376,39 +387,39 @@ export default function WritePage() {
   const splitKey = draftOwner ? userScopedStorageKey(`writingEditorSplitRatio-${mode}`, draftOwner) : ''
   const legacySplitKey = draftOwner ? userScopedStorageKey(`ielts-writing-editor-split-${mode}`, draftOwner) : ''
   const saveAllDrafts = useCallback(
-    async (showToast = false, options?: { keepalive?: boolean; activeTask?: MockTaskType }): Promise<DraftSaveOutcome> => {
-      if (!draftOwner || !draftId || (userId && userId !== loadedOwner)) return 'skipped'
+    async (showToast = false, options?: { keepalive?: boolean }): Promise<DraftSaveOutcome> => {
+      if (!userId || !draftId || confirmedExitRef.current) return 'skipped'
       try {
-        let draft: ManagedDraftData
-        if (mode === 'mock') {
-          if (!mockQuestions) return 'skipped'
-          draft = {
-            version: 2,
-            kind: 'full_test',
-            selection: promptSelection,
-            activeTask: options?.activeTask || activeMockTask,
-            remainingSeconds: timeLeftRef.current,
-            task1: draftTaskFromQuestion(mockEssays.task1, mockQuestions.task1, mockWordCounts.task1),
-            task2: draftTaskFromQuestion(mockEssays.task2, mockQuestions.task2, mockWordCounts.task2)
-          } satisfies FullTestDraftData
-        } else {
-          if (!singleQuestion) return 'skipped'
-          draft = {
-            version: 2,
-            kind: 'single',
-            selection: promptSelection,
-            remainingSeconds: timeLeftRef.current,
-            task: draftTaskFromQuestion(essay, singleQuestion, countWords(essay))
-          } satisfies SingleDraftData
-        }
-
-        if (!userId) {
-          writeLocalManagedDraft(draftOwner, draftId, draft)
-          setSaveStatus('offline')
-          return 'offline'
-        }
+        const draft = latestDraftRef.current
+        if (!draft || (restoreMissingDraftRef.current && !managedDraftHasContent(draft, mode))) return 'skipped'
         setSaveStatus(online ? 'saving' : 'offline')
-        const result = await saveManagedDraft(userId, draftId, mode, draft, options)
+        const result = await saveManagedDraft(userId, draftId, mode, {
+          ...draft,
+          remainingSeconds: timeLeftRef.current
+        }, {
+          keepalive: options?.keepalive,
+          restoreMissing: restoreMissingDraftRef.current,
+          remoteUpdatedAt: draftRevisionRef.current
+        })
+        if ('error' in result && result.error) {
+          const full = result.error.code === DraftLimitErrorCodes[mode]
+          const message = full ? DraftErrorMessages[result.error.code] : result.error.message
+          const issue = { message, full, localSaved: result.localSaved }
+          draftSaveIssueRef.current = issue
+          setDraftSaveIssue(issue)
+          setSaveStatus('error')
+          return 'failed'
+        }
+        draftSaveIssueRef.current = null
+        setDraftSaveIssue(null)
+        if (result.success) draftRevisionRef.current = result.draft.updatedAt
+        if (result.success && restoreMissingDraftRef.current) {
+          restoreMissingDraftRef.current = false
+          const url = new URL(window.location.href)
+          url.searchParams.delete('newDraft')
+          url.searchParams.delete('recover')
+          window.history.replaceState(window.history.state, '', url)
+        }
         setSaveStatus(result.offline ? 'offline' : 'saved')
         if (showToast) {
           pushToast({
@@ -420,6 +431,9 @@ export default function WritePage() {
         return result.offline ? 'offline' : 'saved'
       } catch (caught) {
         setSaveStatus('error')
+        const issue = { message: DraftErrorMessages.DRAFT_UPDATE_FAILED, full: false, localSaved: false }
+        draftSaveIssueRef.current = issue
+        setDraftSaveIssue(issue)
         if (showToast) {
           const code = caught && typeof caught === 'object' && 'code' in caught ? String(caught.code) : ''
           pushToast({
@@ -431,7 +445,7 @@ export default function WritePage() {
         return 'failed'
       }
     },
-    [activeMockTask, draftId, draftOwner, essay, loadedOwner, mockEssays, mockQuestions, mockWordCounts.task1, mockWordCounts.task2, mode, online, promptSelection, pushToast, singleQuestion, userId]
+    [draftId, mode, online, pushToast, userId]
   )
   const mockTask1Id = mockQuestions?.task1?.id
   const mockTask2Id = mockQuestions?.task2?.id
@@ -450,7 +464,7 @@ export default function WritePage() {
   }, [mode, essay, mockEssays.task1, mockEssays.task2, singleQuestionId, mockTask1Id, mockTask2Id])
 
   const flushDraftSave = useCallback((options?: { keepalive?: boolean; force?: boolean }): Promise<DraftSaveOutcome> => draftSaveQueueRef.current.run(async () => {
-    if (!draftOwner || !draftId || !hydrated) return 'skipped'
+    if (!userId || !draftId || !hydrated) return 'skipped'
     const fingerprint = getDraftFingerprint()
     if (fingerprint === lastSavedFingerprintRef.current && !options?.keepalive && !options?.force
       && !(online && lastSavedOutcomeRef.current === 'offline')) {
@@ -469,7 +483,7 @@ export default function WritePage() {
       // saveAllDrafts handles its own error state
       return 'failed'
     }
-  }), [draftOwner, draftId, hydrated, getDraftFingerprint, online, saveAllDrafts])
+  }), [userId, draftId, hydrated, getDraftFingerprint, online, saveAllDrafts])
 
   const scheduleDraftSave = useCallback(() => {
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
@@ -501,7 +515,7 @@ export default function WritePage() {
   }, [evaluationStartTime, loading])
 
   useEffect(() => {
-    if (!userId || hydratedOwner.current === userId) return
+    if (!userId || (hydratedOwner.current === userId && questionLoadAttempt === loadedQuestionAttempt.current)) return
     let cancelled = false
     const controller = new AbortController()
 
@@ -516,73 +530,49 @@ export default function WritePage() {
         const pastPaperId = mode === 'mock' ? null : searchParams.get('pastPaper')
         const studyPlanTaskId = searchParams.get('studyPlanTaskId')
         setStudyPlanTaskId(studyPlanTaskId)
-        const assignedQuestionPromise = loadAssignedPracticeQuestion({
-          studyPlanTaskId,
-          pastPaperId,
-          mode
-        })
-          .then((questions) => ({ questions, error: null as Error | null }))
-          .catch((caught) => ({
-            questions: {} as AssignedQuestions,
-            error: caught instanceof Error ? caught : new Error('后台题库中的指定题目读取失败。')
-          }))
         const sourceRecordPromise = recordId
           ? getWritingRecordFromServer(userId, recordId).catch(() => null)
           : Promise.resolve(null)
         let currentDraftId = searchParams.get('draft') || ''
+        restoreMissingDraftRef.current = searchParams.get('recover') === '1' || searchParams.get('newDraft') === '1'
         let managedDraft: ManagedDraftData | null = null
 
         try {
           if (currentDraftId) {
-            managedDraft = await fetchManagedDraft(userId, currentDraftId)
-            if (!managedDraft && studyPlanTaskId && currentDraftId === 'draft-plan-' + studyPlanTaskId && searchParams.get('newDraft') === '1') {
-              const created = await createManagedDraft(mode, requestedSelection, 'plan-' + studyPlanTaskId)
-              managedDraft = created.draft.draftData
-            }
-            if (!managedDraft) throw new Error(DraftErrorMessages.DRAFT_NOT_FOUND)
+            const restored = await fetchManagedDraft(userId, currentDraftId)
+            managedDraft = restored.draft
+            draftRevisionRef.current = restored.remoteUpdatedAt
+            if (!managedDraft && !restoreMissingDraftRef.current) throw new Error(DraftErrorMessages.DRAFT_NOT_FOUND)
           } else {
-            const created = await createManagedDraft(mode, requestedSelection)
-            currentDraftId = created.draft.id
-            managedDraft = created.draft.draftData
+            currentDraftId = `draft-${createDraftRequestId()}`
+            restoreMissingDraftRef.current = true
             const nextUrl = new URL(window.location.href)
             nextUrl.searchParams.set('draft', currentDraftId)
+            nextUrl.searchParams.set('newDraft', '1')
             window.history.replaceState(window.history.state, '', nextUrl)
           }
         } catch (caught) {
-          if (cancelled) return
-          const code = caught && typeof caught === 'object' && 'code' in caught ? String(caught.code) : ''
-          notifyInitialRestore({
-            kind: 'error',
-            title: '无法打开写作草稿',
-            message: DraftErrorMessages[code] || (caught instanceof Error ? caught.message : '请返回 IELTS 页面重试。')
-          })
-          const draftTab = code === 'DRAFT_LIMIT_REACHED_TASK2'
-            ? 'task2'
-            : code === 'DRAFT_LIMIT_REACHED_FULL_TEST'
-              ? 'mock'
-              : mode
-          window.location.replace(`/practice?drafts=1&draftTab=${draftTab}`)
-          return
+          throw new Error(caught instanceof Error ? caught.message : '无法打开写作草稿，请重试。')
         }
 
         if (cancelled) return
+        latestDraftRef.current = managedDraft
         setDraftId(currentDraftId)
         const selection = managedDraft?.selection || requestedSelection
-        const [originalRecord, assignedQuestionResult] = await Promise.all([
+        const restoredQuestion = managedDraft?.kind === 'full_test'
+          ? managedDraft.task1.promptLead && managedDraft.task2.promptLead
+          : managedDraft?.task.promptLead
+        const [originalRecord, assignedQuestions] = await Promise.all([
           sourceRecordPromise,
-          assignedQuestionPromise
+          restoredQuestion ? Promise.resolve({} as AssignedQuestions) : loadAssignedPracticeQuestion({
+            studyPlanTaskId, pastPaperId, mode
+          })
         ])
         if (cancelled) return
-        if (assignedQuestionResult.error) {
-          notifyInitialRestore({
-            kind: 'error',
-            title: studyPlanTaskId ? '无法读取学习规划中的题目' : '无法读取题库题目',
-            message: assignedQuestionResult.error.message
-          })
-          window.location.replace(studyPlanTaskId ? '/study-plan' : '/ielts/past-papers')
-          return
-        }
         setPromptSelection(selection)
+        setTimedPractice(mode === 'mock' || (managedDraft?.kind === 'single' && managedDraft.timed !== undefined
+          ? managedDraft.timed : assignedQuestions.timed !== false))
+        practiceOpenedAt.current = Date.now()
 
         // A rewrite's source only seeds the draft before its first save.
         const hasDraftSnapshot = managedDraft?.kind === 'full_test'
@@ -598,8 +588,7 @@ export default function WritePage() {
           const restoredTask1 = sourceRecord?.components?.task1?.essay || fullDraft.task1.essay
           const restoredTask2 = sourceRecord?.components?.task2?.essay || fullDraft.task2.essay
           const preparation = !sourceRecord && !restoredTask1 && !restoredTask2
-            && !fullDraft.task1.questionId && !fullDraft.task2.questionId
-            && !assignedQuestionResult.questions.task1 && !assignedQuestionResult.questions.task2
+            && !fullDraft.task1.questionId && !fullDraft.task2.questionId && !assignedQuestions.task1 && !assignedQuestions.task2
             ? prepareInitialMock(selection) : null
 
 
@@ -637,7 +626,7 @@ export default function WritePage() {
               return restored
             }
             return questionFromDraftTask(fullDraft.task1, 'task1')
-              || assignedQuestionResult.questions.task1
+              || assignedQuestions.task1
               || (restoredTask1 ? fallback.task1 : preparation ? preparation.then(([first]) => first) : generateInitialQuestion('task1', selection))
           })()
 
@@ -661,7 +650,7 @@ export default function WritePage() {
               })
             }
             return questionFromDraftTask(fullDraft.task2, 'task2')
-              || assignedQuestionResult.questions.task2
+              || assignedQuestions.task2
               || (restoredTask2 ? fallback.task2 : preparation ? preparation.then(([, second]) => second) : generateInitialQuestion('task2', selection))
           })()
 
@@ -686,7 +675,7 @@ export default function WritePage() {
             ? managedDraft
             : initialManagedDraft(mode, selection) as SingleDraftData
           const restoredEssay = sourceRecord?.essay || singleDraft.task.essay
-          let question: WritingQuestion | null = assignedQuestionResult.questions[taskType] ?? null
+          let question: WritingQuestion | null = assignedQuestions[taskType] ?? null
 
           if (sourceRecord) {
             question = restoreQuestionFromRecord(sourceRecord)
@@ -741,6 +730,7 @@ export default function WritePage() {
 
         if (cancelled) return
         hydratedOwner.current = userId
+        loadedQuestionAttempt.current = questionLoadAttempt
         setLoadedOwner(userId)
         setHydrated(true)
         if (studyPlanTaskId) {
@@ -748,14 +738,18 @@ export default function WritePage() {
             method: 'POST', signal: controller.signal, timeoutMs: 12000
           }).catch(() => {})
         }
-      })()
+      })().catch((caught: unknown) => {
+        if (!cancelled) {
+          setQuestionLoadError(caught instanceof Error ? caught.message : '题目加载失败，请重试。')
+        }
+      })
     })
 
     return () => {
       cancelled = true
       controller.abort()
     }
-  }, [mode, pushToast, userId])
+  }, [mode, pushToast, questionLoadAttempt, userId])
 
   useEffect(() => {
     if (!hydrated || !splitKey || loadedSplitKeyRef.current === splitKey) return
@@ -804,7 +798,7 @@ export default function WritePage() {
   useEffect(() => {
     if (!hydrated) return
     const hasContent = mode === 'mock' ? Boolean(debouncedMockEssays.task1.trim() || debouncedMockEssays.task2.trim()) : Boolean(debouncedEssay.trim())
-    if (!hasContent) {
+    if (!hasContent && restoreMissingDraftRef.current) {
       const idleTimer = window.setTimeout(() => setSaveStatus('idle'), 0)
       return () => window.clearTimeout(idleTimer)
     }
@@ -816,17 +810,28 @@ export default function WritePage() {
 
   // 网络恢复后自动重试未成功的保存，兑现“恢复后自动同步”的提示。
   useEffect(() => {
-    if (!userId || !online || !hydrated || showExitConfirm) return
+    if (!online || !hydrated || showExitConfirm || draftSaveIssue?.full) return
     if (saveStatus !== 'error' && saveStatus !== 'offline') return
     const retryTimer = window.setTimeout(() => void flushDraftSave({ force: true }), 5000)
     return () => window.clearTimeout(retryTimer)
-  }, [flushDraftSave, hydrated, online, saveStatus, showExitConfirm, userId])
+  }, [draftSaveIssue?.full, flushDraftSave, hydrated, online, saveStatus, showExitConfirm])
 
   useEffect(() => {
-    if (!hydrated || !draftId || !activeQuestion || initialSnapshotSavedRef.current === draftId) return
+    if (!hydrated || !activeQuestion || !userId || !draftId || initialSnapshotSavedRef.current === draftId) return
     initialSnapshotSavedRef.current = draftId
-    saveCurrentDraft()
-  }, [activeQuestion, draftId, hydrated])
+    const updatedAt = draftEditTimeRef.current
+    const previous = latestDraftRef.current
+    latestDraftRef.current = mode === 'mock' && mockQuestions
+      ? { version: 2, kind: 'full_test', selection: promptSelection, activeTask: activeMockTask,
+          remainingSeconds: timeLeftRef.current,
+          task1: draftTaskFromQuestion(mockEssays.task1, mockQuestions.task1, mockWordCounts.task1, previous?.kind === 'full_test' ? previous.task1.updatedAt : updatedAt),
+          task2: draftTaskFromQuestion(mockEssays.task2, mockQuestions.task2, mockWordCounts.task2, previous?.kind === 'full_test' ? previous.task2.updatedAt : updatedAt) }
+      : { version: 2, kind: 'single', timed: timedPractice, selection: promptSelection, remainingSeconds: timeLeftRef.current,
+          task: draftTaskFromQuestion(essay, singleQuestion, countWords(essay), previous?.kind === 'single' ? previous.task.updatedAt : updatedAt) }
+    if (restoreMissingDraftRef.current && !(essay || mockEssays.task1 || mockEssays.task2)) {
+      try { stageLocalManagedDraft(userId, draftId, mode, latestDraftRef.current, draftRevisionRef.current) } catch { /* Editor can still sync online. */ }
+    }
+  }, [activeMockTask, activeQuestion, draftId, essay, hydrated, mockEssays, mockQuestions, mockWordCounts, mode, promptSelection, singleQuestion, timedPractice, userId])
 
   const handleTimerExpire = useCallback(() => {
     if (hydrated && submitStatus === 'idle') setShowTimeConfirm(true)
@@ -865,7 +870,7 @@ export default function WritePage() {
     } else if (outcome === 'offline') {
       pushToast({ kind: 'info', title: '已保存到本地', message: '网络恢复后会自动同步到云端。' })
     } else if (outcome === 'failed') {
-      pushToast({ kind: 'error', title: '保存失败', message: '内容仍保留在编辑器中，请重试保存。' })
+      pushToast({ kind: 'error', title: '云端保存失败', message: draftSaveIssueRef.current?.message })
     }
     return outcome
   }, [flushDraftSave, pushToast])
@@ -883,11 +888,9 @@ export default function WritePage() {
         window.location.assign('/practice')
         return
       }
-      setExitSaveError(outcome === 'skipped'
-        ? '草稿尚未准备完成，请稍后重试。编辑内容仍保留在此页面。'
-        : '草稿保存失败，编辑内容仍保留在此页面。可以重试保存，或放弃本次保存并离开。')
+      setExitSaveError(draftSaveIssueRef.current?.message || '草稿尚未准备完成，请稍后重试。')
     } catch {
-      setExitSaveError('草稿保存失败，编辑内容仍保留在此页面。请重试保存。')
+      setExitSaveError('草稿保存失败。请重试保存。')
     } finally {
       if (mountedRef.current) setIsSavingBeforeExit(false)
     }
@@ -1012,7 +1015,7 @@ export default function WritePage() {
       return
     }
 
-    const essayHashKey = `${userId}:${essay.trim().toLowerCase().slice(0, 100)}:${activeQuestion.taskType}`
+    const essayHashKey = JSON.stringify([userId, activeQuestion.id, activeQuestion.taskType, buildPrompt(activeQuestion), essay])
     if (pendingEvaluationsRef.current.has(essayHashKey)) {
       setPendingResubmitKey(essayHashKey)
       setShowResubmitConfirm(true)
@@ -1027,8 +1030,7 @@ export default function WritePage() {
     setEvaluationStartTime(Date.now())
     setElapsedTime(0)
     try {
-      await saveAllDrafts(false)
-      await new Promise((resolve) => window.setTimeout(resolve, 50))
+      await flushDraftSave()
       if (abortController.signal.aborted) {
         throw new WritingEvaluationError('cancelled', '批改已取消。')
       }
@@ -1039,24 +1041,23 @@ export default function WritePage() {
         essay,
         taskType: activeQuestion.taskType,
         prompt: buildPrompt(activeQuestion),
-        questionType: activeQuestion.questionType
+        questionType: activeQuestion.questionType,
+        visualContext: writingVisualContext(activeQuestion)
       }, essayHashKey, abortController.signal)
 
       if (abortController.signal.aborted) {
         throw new WritingEvaluationError('cancelled', '批改已取消。')
       }
       setStageIndex(2)
-      await new Promise((resolve) => window.setTimeout(resolve, 30))
       setStageIndex(3)
 
       setSubmitStatus('organizing')
       setStageIndex(4)
-      await new Promise((resolve) => window.setTimeout(resolve, 40))
 
       const now = new Date().toISOString()
       const record: WritingRecord = {
         id: createRecordId(),
-        requestId: evaluation.requestId,
+        requestId: draftId || undefined,
         deviceId: getLocalDeviceId(),
         taskType: activeQuestion.taskType,
         title: activeQuestion.title,
@@ -1064,7 +1065,8 @@ export default function WritePage() {
         essay,
         originalEssay: essay,
         submittedAt: now,
-        durationSeconds: durationMinutes * 60 - timeLeftRef.current,
+        durationSeconds: timedPractice ? durationMinutes * 60 - timeLeftRef.current
+          : Math.round((Date.now() - practiceOpenedAt.current) / 1000),
         wordCount,
         evaluation,
         acceptedChanges: [],
@@ -1085,31 +1087,29 @@ export default function WritePage() {
         studyPlanTaskId: studyPlanTaskId || undefined
       }
 
-      await saveWritingRecord(userId, record)
+      const savedRecord = await saveWritingRecord(userId, record, { draftId })
+      if (!savedRecord) throw new Error('写作记录未保存，请重试。')
       if (activeQuestion.generatedSource !== 'user_upload') markGeneratedPromptCompleted(activeQuestion.id, userId)
       if (studyPlanTaskId) {
         try {
           const taskRes = await fetch(`/api/study-plan/tasks/${studyPlanTaskId}`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ writingRecordId: record.id })
+            body: JSON.stringify({ writingRecordId: savedRecord.id })
           })
           await taskRes.json().catch(() => null)
         } catch { /* non-critical, task completion is best-effort */ }
       }
+      confirmedExitRef.current = true
       if (draftId) {
-        try {
-          await completeManagedDraft(userId, draftId, record.id)
-        } catch {
-          pushToast({ kind: 'warning', title: '批改已保存', message: '草稿状态同步稍后会自动重试。' })
-        }
+        try { removeLocalManagedDraft(userId, draftId) } catch { /* Submission is already saved. */ }
       }
-      window.localStorage.removeItem(timerKey)
+      try { window.localStorage.removeItem(timerKey) } catch { /* Submission is already saved. */ }
       setStageIndex(5)
       setSubmitStatus('success')
       succeeded = true
       pushToast({ kind: 'success', title: '批改完成', message: '正在打开结果页。' })
-      window.location.assign(`/result?id=${record.id}`)
+      window.location.assign(`/result?id=${savedRecord.id}`)
     } catch (caught) {
       const presentation = evaluationErrorMessage(caught)
       if (caught instanceof WritingEvaluationError && caught.kind === 'cancelled') {
@@ -1161,8 +1161,7 @@ export default function WritePage() {
     setEvaluationStartTime(Date.now())
     setElapsedTime(0)
     try {
-      await saveAllDrafts(false)
-      await new Promise((resolve) => window.setTimeout(resolve, 50))
+      await flushDraftSave()
       setSubmitStatus('submitting')
       setStageIndex(1)
 
@@ -1171,7 +1170,8 @@ export default function WritePage() {
           essay: mockEssays.task1,
           taskType: 'task1',
           prompt: buildPrompt(mockQuestions.task1),
-          questionType: mockQuestions.task1.questionType
+          questionType: mockQuestions.task1.questionType,
+          visualContext: writingVisualContext(mockQuestions.task1)
         },
         {
           essay: mockEssays.task2,
@@ -1193,7 +1193,6 @@ export default function WritePage() {
       setStageIndex(3)
       setSubmitStatus('organizing')
       setStageIndex(4)
-      await new Promise((resolve) => window.setTimeout(resolve, 40))
 
       const now = new Date().toISOString()
       const elapsedSeconds = durationMinutes * 60 - timeLeftRef.current
@@ -1213,7 +1212,7 @@ export default function WritePage() {
       const originalEssay = `Task 1\n${mockEssays.task1}\n\nTask 2\n${mockEssays.task2}`
       const record: WritingRecord = {
         id: createRecordId(),
-        requestId: evaluation.requestId,
+        requestId: draftId || undefined,
         deviceId: getLocalDeviceId(),
         taskType: 'mock',
         title: partialFailed ? 'Full IELTS Writing Test (部分完成)' : 'Full IELTS Writing Test',
@@ -1274,27 +1273,25 @@ export default function WritePage() {
         }
       }
 
-      await saveWritingRecord(userId, record)
+      const savedRecord = await saveWritingRecord(userId, record, { draftId: partialFailed ? undefined : draftId })
+      if (!savedRecord) throw new Error('模考记录未保存，请重试。')
       if (task1Evaluation) markGeneratedPromptCompleted(mockQuestions.task1.id, userId)
       if (task2Evaluation) markGeneratedPromptCompleted(mockQuestions.task2.id, userId)
-      if (studyPlanTaskId) {
+      if (studyPlanTaskId && !partialFailed) {
         try {
           const taskRes = await fetch(`/api/study-plan/tasks/${studyPlanTaskId}`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ writingRecordId: record.id })
+            body: JSON.stringify({ writingRecordId: savedRecord.id })
           })
           await taskRes.json().catch(() => null)
         } catch { /* non-critical */ }
       }
-      if (draftId) {
-        try {
-          await completeManagedDraft(userId, draftId, record.id)
-        } catch {
-          pushToast({ kind: 'warning', title: '模考结果已保存', message: '草稿状态同步稍后会自动重试。' })
-        }
+      confirmedExitRef.current = true
+      if (draftId && !partialFailed) {
+        try { removeLocalManagedDraft(userId, draftId) } catch { /* Submission is already saved. */ }
       }
-      window.localStorage.removeItem(timerKey)
+      try { window.localStorage.removeItem(timerKey) } catch { /* Submission is already saved. */ }
       setStageIndex(5)
       setSubmitStatus('success')
       succeeded = true
@@ -1303,7 +1300,7 @@ export default function WritePage() {
       } else {
         pushToast({ kind: 'success', title: '模考批改完成', message: '正在打开完整结果。' })
       }
-      window.location.assign(`/result?id=${record.id}`)
+      window.location.assign(`/result?id=${savedRecord.id}`)
     } catch (caught) {
       const presentation = evaluationErrorMessage(caught)
       if (caught instanceof WritingEvaluationError && caught.kind === 'cancelled') {
@@ -1406,17 +1403,59 @@ export default function WritePage() {
   }
 
   function updateActiveEssay(value: string) {
-    if (mode === 'mock') {
-      setMockEssays((current) => ({ ...current, [activeMockTask]: value }))
-    } else {
-      setEssay(value)
+    const updatedAt = new Date().toISOString()
+    draftEditTimeRef.current = updatedAt
+    const current = latestDraftRef.current
+    if (current?.kind === 'full_test' && mockQuestions) {
+      latestDraftRef.current = {
+        ...current,
+        activeTask: activeMockTask,
+        remainingSeconds: timeLeftRef.current,
+        [activeMockTask]: draftTaskFromQuestion(value, mockQuestions[activeMockTask], countWords(value), updatedAt)
+      }
+    } else if (current?.kind === 'single') {
+      latestDraftRef.current = {
+        ...current,
+        remainingSeconds: timeLeftRef.current,
+        task: draftTaskFromQuestion(value, singleQuestion, countWords(value), updatedAt)
+      }
     }
+    if (draftOwner && draftId && latestDraftRef.current) {
+      try {
+        stageLocalManagedDraft(draftOwner, draftId, mode, latestDraftRef.current, draftRevisionRef.current)
+      } catch {
+        setSaveStatus('error')
+      }
+    }
+    if (mode === 'mock') setMockEssays((current) => ({ ...current, [activeMockTask]: value }))
+    else setEssay(value)
   }
 
   const shortfallMessage =
     mode === 'mock'
       ? `当前 Task 1 为 ${mockWordCounts.task1}/150 words，Task 2 为 ${mockWordCounts.task2}/250 words。你可以继续写，也可以确认提交并接受可能影响评分的风险。`
       : `当前 ${wordCount} words，建议至少 ${wordTarget} words。你可以继续写，也可以确认提交并接受可能影响评分的风险。`
+
+  if (questionLoadError) {
+    return (
+      <main className="ui-page" data-main-content tabIndex={-1}>
+        <section className="writing-route-loading-card" style={{ gridTemplateColumns: 'minmax(0, 1fr)' }} aria-labelledby="question-load-title">
+          <h1 id="question-load-title" className="ui-title-md">暂时无法加载题目</h1>
+          <p role="alert">{questionLoadError}</p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <button className="ui-primary-button" type="button" onClick={() => {
+              setQuestionLoadError('')
+              setPromptGenerationNotice('')
+              setQuestionLoadAttempt((attempt) => attempt + 1)
+            }}>重试</button>
+            <a className="ui-secondary-button" href={studyPlanTaskId ? '/study-plan' : '/practice'}>
+              {studyPlanTaskId ? '返回学习计划' : '返回练习'}
+            </a>
+          </div>
+        </section>
+      </main>
+    )
+  }
 
   if (sessionStatus === 'unauthenticated' && !loadedOwner) return (
     <main className="ui-page" data-main-content tabIndex={-1}>
@@ -1436,17 +1475,17 @@ export default function WritePage() {
         </div>
 
         <div className="exam-info-pill">
-          <IsolatedTimer
+          {timedPractice ? <IsolatedTimer
             timerKey={timerKey}
             durationMinutes={durationMinutes}
             onExpire={handleTimerExpire}
-          />
+          /> : <span className="ui-label">不限时</span>}
           <div className="exam-divider" />
           <div className="exam-info-item">
             <span className="ui-label">{mode === 'mock' ? (activeMockTask === 'task1' ? 'Task 1' : 'Task 2') : '字数'}</span>
             <span 
               className={`exam-word-count ${wordCount >= wordTarget ? 'word-count-good' : wordCount >= wordTarget * 0.8 ? 'word-count-medium' : wordCount < wordTarget * 0.5 ? 'word-count-low' : ''}`}
-              title="字数统计按空格分词计算，与 IELTS 官方标准可能略有差异"
+              title="缩写、连字符词和带小数点或千位分隔符的数字各计为一个词"
             >
               {wordCount}
               <span>/{wordTarget}</span>
@@ -1466,11 +1505,14 @@ export default function WritePage() {
               : saveStatus === 'offline'
                 ? '本地保存'
                 : saveStatus === 'error'
-                  ? '保存失败'
+                  ? draftSaveIssue?.full ? '云端草稿已满' : draftSaveIssue?.localSaved ? '本地待同步' : '保存失败'
                   : saveStatus === 'saved'
                     ? '已保存'
                     : '草稿'}
           </span>
+          {draftSaveIssue?.full ? (
+            <a className="exam-exit" href={`/practice?drafts=1&draftTab=${mode}`} target="_blank" rel="noopener noreferrer">管理草稿</a>
+          ) : null}
           <button className="exam-exit" type="button" onClick={() => setShowExitConfirm(true)}>
             <MaterialIcon name="logout" size={16} />
             退出
@@ -1496,8 +1538,10 @@ export default function WritePage() {
                     aria-selected={activeMockTask === taskType}
                     onClick={() => {
                       if (taskType !== activeMockTask) {
-                        void saveAllDrafts(false, { activeTask: taskType })
+                        const draft = latestDraftRef.current
+                        if (draft?.kind === 'full_test') latestDraftRef.current = { ...draft, activeTask: taskType }
                         setActiveMockTask(taskType)
+                        void flushDraftSave({ force: true })
                         // Clear error when switching tasks
                         setError('')
                         setErrorType(null)
@@ -1729,25 +1773,35 @@ export default function WritePage() {
         }}
       />
 
-      <ConfirmDialog
+      <CenteredDialog
         open={showExitConfirm}
         title="退出当前写作？"
-        message={exitSaveError || (isSavingBeforeExit ? '正在保存草稿…' : '先保存草稿，再返回练习页。之后可以从草稿记录继续写作。')}
-        confirmLabel={isSavingBeforeExit ? '保存中…' : exitSaveError ? '重试保存' : '退出'}
-        cancelLabel={exitSaveError ? '放弃保存并退出' : '留下'}
-        onCancel={() => {
-          if (exitSaveError) {
-            confirmedExitRef.current = true
-            window.location.assign('/practice')
-          } else {
+        description="保存草稿后返回练习页。"
+        onClose={() => {
+          if (!isSavingBeforeExit) {
             setShowExitConfirm(false)
+            setExitSaveError('')
           }
         }}
-        onConfirm={() => {
-          if (isSavingBeforeExit) return
-          void handleConfirmedExit()
-        }}
-      />
+        footer={<>
+          <button type="button" className="ui-secondary-button" autoFocus disabled={isSavingBeforeExit} onClick={() => {
+            setShowExitConfirm(false)
+            setExitSaveError('')
+          }}>继续写作</button>
+          {exitSaveError && draftSaveIssue?.localSaved ? <button type="button" className="ui-secondary-button" disabled={isSavingBeforeExit} onClick={() => {
+            confirmedExitRef.current = true
+            window.location.assign(`/practice?drafts=1&draftTab=${mode}`)
+          }}>保存在此设备并退出</button> : null}
+          <button type="button" className="ui-primary-button" disabled={isSavingBeforeExit} onClick={() => void handleConfirmedExit()}>
+            {isSavingBeforeExit ? '保存中…' : exitSaveError ? '重试保存' : '保存并退出'}
+          </button>
+        </>}
+      >
+        <div role="status">
+          {exitSaveError && <p className="ui-body-md">{exitSaveError}{draftSaveIssue?.localSaved ? ' 作文已保存在此设备，可从草稿记录继续。' : ''}</p>}
+        </div>
+        {draftSaveIssue?.full ? <a href={`/practice?drafts=1&draftTab=${mode}`} target="_blank" rel="noopener noreferrer">打开草稿管理（新标签页）</a> : null}
+      </CenteredDialog>
 
       <ConfirmDialog
         open={showTimeConfirm}

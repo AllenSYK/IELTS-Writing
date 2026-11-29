@@ -9,12 +9,12 @@ import {
 } from '@/lib/writing-options'
 import type { WritingQuestion } from '@/lib/ielts-questions'
 import type { WritingTaskType } from '@/lib/writing-records'
-import { userScopedStorageKey } from '@/lib/user-storage'
+import { UserStorageSeparator, belongsToUserStorageKey, userScopedStorageKey } from '@/lib/user-storage'
 
 export const DraftLimits: Record<WritingTaskType, number> = {
-  task1: 5,
-  task2: 5,
-  mock: 3
+  task1: 20,
+  task2: 20,
+  mock: 10
 }
 
 export const DraftLimitErrorCodes: Record<WritingTaskType, string> = {
@@ -24,10 +24,11 @@ export const DraftLimitErrorCodes: Record<WritingTaskType, string> = {
 }
 
 export const DraftErrorMessages: Record<string, string> = {
-  DRAFT_LIMIT_REACHED_TASK1: 'Task 1 草稿已达到 5 份上限，请先继续或删除一份已有草稿。',
-  DRAFT_LIMIT_REACHED_TASK2: 'Task 2 草稿已达到 5 份上限，请先继续或删除一份已有草稿。',
-  DRAFT_LIMIT_REACHED_FULL_TEST: '完整模考草稿已达到 3 份上限，请先继续或删除一份已有草稿。',
+  DRAFT_LIMIT_REACHED_TASK1: 'Task 1 草稿已达到 20 份上限，请先继续或删除一份已有草稿。',
+  DRAFT_LIMIT_REACHED_TASK2: 'Task 2 草稿已达到 20 份上限，请先继续或删除一份已有草稿。',
+  DRAFT_LIMIT_REACHED_FULL_TEST: '完整模考草稿已达到 10 份上限，请先继续或删除一份已有草稿。',
   DAILY_DRAFT_DELETE_LIMIT_REACHED: '今日草稿删除次数已用完，请明日再试。',
+  DRAFT_CONFLICT: '云端草稿已变更。当前作文已尝试保存在此设备，请从草稿列表查看并核对两个版本。',
   DRAFT_NOT_FOUND: '这份草稿不存在或已处理。',
   DRAFT_ACCESS_DENIED: '你没有权限访问这份草稿。',
   DRAFT_CREATE_FAILED: '草稿创建失败，请稍后重试。',
@@ -66,6 +67,7 @@ export type DraftTask = z.infer<typeof DraftTaskSchema>
 const SingleDraftSchema = z.object({
   version: z.literal(2),
   kind: z.literal('single'),
+  timed: z.boolean().optional(),
   selection: PromptSelectionSchema,
   remainingSeconds: z.number().nonnegative(),
   task: DraftTaskSchema,
@@ -223,17 +225,19 @@ export function draftTaskFromQuestion(
 }
 
 export function draftLocalStorageKey(userId: string, draftId: string) {
-  return userScopedStorageKey(`ielts-writing-managed-draft-${draftId}`, userId)
+  return userScopedStorageKey(`${ManagedDraftStoragePrefix}${draftId}`, userId)
 }
+
+const ManagedDraftStoragePrefix = 'ielts-writing-managed-draft-'
 
 export function writeLocalManagedDraft(userId: string, draftId: string, draftData: ManagedDraftData) {
   window.localStorage.setItem(draftLocalStorageKey(userId, draftId), JSON.stringify(draftData))
 }
 
 export function readLocalManagedDraft(userId: string, draftId: string) {
-  const raw = window.localStorage.getItem(draftLocalStorageKey(userId, draftId))
-  if (!raw) return null
   try {
+    const raw = window.localStorage.getItem(draftLocalStorageKey(userId, draftId))
+    if (!raw) return null
     return normalizeManagedDraftData(JSON.parse(raw))
   } catch {
     return null
@@ -259,48 +263,35 @@ export function createDraftRequestId() {
     : `draft-${Date.now()}-${Math.random().toString(16).slice(2)}`
 }
 
-export async function createManagedDraft(
-  mode: WritingTaskType,
-  selection: PromptSelection,
-  requestId = createDraftRequestId(),
-  signal?: AbortSignal
-) {
-  const id = `draft-${requestId}`
-  const response = await fetch('/api/user/writing-drafts', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      id,
-      requestId,
-      taskType: mode,
-      draft: initialManagedDraft(mode, selection)
-    }),
-    signal
-  })
-  return parseDraftResponse<{ success: true; draft: DraftRecord }>(response)
+export function stageLocalManagedDraft(userId: string, draftId: string, taskType: WritingTaskType, draft: ManagedDraftData, remoteUpdatedAt?: string | null) {
+  const snapshot = JSON.stringify({ ...draft, pendingTaskType: taskType, remoteUpdatedAt })
+  window.localStorage.setItem(draftLocalStorageKey(userId, draftId), snapshot)
+  return snapshot
 }
 
 export async function fetchManagedDraft(userId: string, draftId: string) {
+  let pending = false
+  let localRevision: string | null = null
   const local = readLocalManagedDraft(userId, draftId)
-  if (!window.navigator.onLine) return local
   try {
-    const response = await fetch(`/api/user/writing-drafts?id=${encodeURIComponent(draftId)}`, {
-      cache: 'no-store'
-    })
+    const metadata = JSON.parse(window.localStorage.getItem(draftLocalStorageKey(userId, draftId)) || '{}')
+    pending = Boolean(metadata.pendingTaskType)
+    localRevision = typeof metadata.remoteUpdatedAt === 'string' ? metadata.remoteUpdatedAt : null
+  } catch { /* Local storage may be unavailable. */ }
+  const recovery = { draft: local, remoteUpdatedAt: localRevision }
+  if (!window.navigator.onLine) return recovery
+
+  try {
+    const response = await fetch(`/api/user/writing-drafts?id=${encodeURIComponent(draftId)}`, { cache: 'no-store' })
     const payload = await parseDraftResponse<{ success: true; draft: DraftRecord | null }>(response)
-    const remote = payload.draft?.draftData ?? null
-    if (!remote) return local
-    const remoteUpdatedAt = payload.draft?.updatedAt ? new Date(payload.draft.updatedAt).getTime() : 0
-    const localUpdatedAt = local
-      ? new Date(local.kind === 'full_test'
-        ? [local.task1.updatedAt, local.task2.updatedAt].sort().at(-1) || ''
-        : local.task.updatedAt).getTime()
-      : 0
-    const selected = local && localUpdatedAt > remoteUpdatedAt ? local : remote
-    writeLocalManagedDraft(userId, draftId, selected)
-    return selected
+    if (!payload.draft || (pending && local && managedDraftHasContent(local))) return recovery
+    const { draftData, updatedAt } = payload.draft
+    try {
+      window.localStorage.setItem(draftLocalStorageKey(userId, draftId), JSON.stringify({ ...draftData, remoteUpdatedAt: updatedAt }))
+    } catch { /* Cloud copy is still available. */ }
+    return { draft: draftData, remoteUpdatedAt: updatedAt }
   } catch {
-    return local
+    return recovery
   }
 }
 
@@ -321,6 +312,39 @@ export type DraftListItem = {
   title?: string | null
   wordCount?: number
   preview?: string | null
+  localOnly?: boolean
+  pendingSync?: boolean
+  sameContentAs?: string
+}
+
+export function listLocalPendingDrafts(userId: string, emptyCloudDrafts: DraftListItem[] = []): DraftListItem[] {
+  const emptyById = new Map(emptyCloudDrafts.map((draft) => [draft.id, draft]))
+  try {
+    return Object.keys(window.localStorage).flatMap((key) => {
+      if (!key.startsWith(ManagedDraftStoragePrefix) || !belongsToUserStorageKey(key, userId)) return []
+      const id = key.slice(ManagedDraftStoragePrefix.length, -`${UserStorageSeparator}${userId}`.length)
+      const raw = window.localStorage.getItem(key)
+      if (!raw) return []
+      try {
+        const value = JSON.parse(raw)
+        const taskType = emptyById.get(id)?.taskType ?? value?.pendingTaskType
+        if (taskType !== 'task1' && taskType !== 'task2' && taskType !== 'mock') return []
+        const draft = normalizeManagedDraftData(value, taskType)
+        if (!draft || !managedDraftHasContent(draft, taskType)) return []
+        const updatedAt = draft.kind === 'single'
+          ? draft.task.updatedAt
+          : (draft.task1.updatedAt > draft.task2.updatedAt ? draft.task1.updatedAt : draft.task2.updatedAt)
+        return [{
+          id, taskType, createdAt: updatedAt, updatedAt, localOnly: true,
+          ...draftListItemDisplay(draft, taskType)
+        }]
+      } catch {
+        return []
+      }
+    })
+  } catch {
+    return []
+  }
 }
 
 export function draftListItemDisplay(draftData: ManagedDraftData, taskType: WritingTaskType): {
@@ -343,13 +367,30 @@ export function draftListItemDisplay(draftData: ManagedDraftData, taskType: Writ
   }
 }
 
-export async function listDraftsLightweight(): Promise<DraftListItem[]> {
+export async function listDraftsLightweight(userId?: string): Promise<DraftListItem[]> {
   const response = await fetch('/api/user/writing-drafts/list', { cache: 'no-store' })
-  const data = await response.json().catch(() => ({})) as { success?: boolean; drafts?: DraftListItem[]; message?: string }
+  const data = await response.json().catch(() => ({})) as { success?: boolean; drafts?: DraftListItem[]; emptyDrafts?: DraftListItem[]; message?: string }
   if (!response.ok || !data.success) {
     throw new Error(data.message || '草稿列表读取失败，请稍后重试。')
   }
-  return data.drafts ?? []
+  const drafts = data.drafts ?? []
+  if (!userId) return drafts
+  const cloudIds = new Set(drafts.map(({ id }) => id))
+  const pending = listLocalPendingDrafts(userId, data.emptyDrafts)
+  const pendingIds = new Set(pending.map(({ id }) => id))
+  const local = pending.filter(({ id }) => !cloudIds.has(id))
+  return [...local, ...drafts.map((draft) => ({ ...draft, pendingSync: pendingIds.has(draft.id) }))]
+}
+
+export async function deleteManagedDrafts(userId: string, ids: string[]) {
+  const response = await fetch('/api/user/writing-drafts', {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids })
+  })
+  const payload = await parseDraftResponse<{ success: true; quota: DraftDeleteQuota }>(response)
+  for (const id of ids) removeLocalManagedDraft(userId, id)
+  return payload
 }
 
 export async function fetchDraftDeleteQuota(): Promise<DraftDeleteQuota> {
@@ -373,29 +414,41 @@ export async function saveManagedDraft(
   draftId: string,
   taskType: WritingTaskType,
   draft: ManagedDraftData,
-  options?: { keepalive?: boolean }
+  options?: { keepalive?: boolean; restoreMissing?: boolean; remoteUpdatedAt?: string | null }
 ) {
-  writeLocalManagedDraft(userId, draftId, draft)
-  if (!window.navigator.onLine) return { success: false as const, offline: true as const }
-  const response = await fetch('/api/user/writing-drafts', {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ id: draftId, taskType, draft }),
-    keepalive: options?.keepalive
-  })
-  const payload = await parseDraftResponse<{ success: true; draft: DraftRecord }>(response)
-  return { ...payload, offline: false as const }
-}
+  let localSaved = false
+  let storageKey: string | undefined
+  let snapshot: string | undefined
+  try {
+    storageKey = draftLocalStorageKey(userId, draftId)
+    snapshot = stageLocalManagedDraft(userId, draftId, taskType, draft, options?.remoteUpdatedAt)
+    localSaved = true
+  } catch {
+    // Cloud sync can still succeed when browser storage is unavailable or full.
+  }
+  if (!window.navigator.onLine && localSaved) return { success: false as const, offline: true as const }
 
-export async function completeManagedDraft(userId: string, draftId: string, recordId: string) {
-  const response = await fetch('/api/user/writing-drafts', {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ id: draftId, recordId, action: 'complete' })
-  })
-  const payload = await parseDraftResponse<{ success: true }>(response)
-  removeLocalManagedDraft(userId, draftId)
-  return payload
+  try {
+    const response = await fetch('/api/user/writing-drafts', {
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: options?.keepalive,
+      signal: options?.keepalive ? undefined : AbortSignal.timeout(15_000),
+      method: 'PUT',
+      body: JSON.stringify({ id: draftId, taskType, draft, allowCreate: options?.restoreMissing === true, remoteUpdatedAt: options?.remoteUpdatedAt ?? null })
+    })
+    const payload = await parseDraftResponse<{ success: true; draft: DraftRecord }>(response)
+    try {
+      if (storageKey && window.localStorage.getItem(storageKey) === snapshot) {
+        window.localStorage.setItem(storageKey, JSON.stringify({ ...draft, remoteUpdatedAt: payload.draft.updatedAt }))
+      }
+    } catch {
+      // A storage failure cannot undo a successful cloud save.
+    }
+    return { ...payload, offline: false as const }
+  } catch (caught) {
+    const error = caught instanceof DraftApiError ? caught : new DraftApiError('DRAFT_UPDATE_FAILED', DraftErrorMessages.DRAFT_UPDATE_FAILED, 0)
+    return { success: false as const, offline: false as const, error, localSaved }
+  }
 }
 
 export async function deleteManagedDraft(userId: string, draftId: string) {

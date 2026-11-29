@@ -2,149 +2,57 @@ import { z } from 'zod'
 import { json } from '@/lib/http'
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/server'
 import { requireActiveWebLicense } from '@/lib/web-license/auth'
-import { extractErrorsFromRecord, buildNormalizedKey } from '@/lib/error-extraction'
-import type { WritingRecord } from '@/lib/writing-record-types'
-import { writingRecordFromRow } from '@/lib/writing-record-persistence'
+import type { ErrorCollectionStatus } from '@/lib/error-notebook-types'
+import { storeWritingErrors } from '@/lib/error-notebook-persistence'
+import { SubmittedWritingRecordFilter, WritingRecordSelect, writingRecordFromRow, type WritingRecordRow } from '@/lib/writing-record-persistence'
 
-const ExtractSchema = z.object({
-  writingRecordId: z.string().uuid()
-})
+const ExtractSchema = z.object({ writingRecordId: z.string().uuid() })
+
+export async function GET(request: Request) {
+  const check = await requireActiveWebLicense()
+  if (!check.ok) return json({ success: false, message: check.message }, { status: check.status })
+
+  const parsed = ExtractSchema.safeParse(Object.fromEntries(new URL(request.url).searchParams))
+  if (!parsed.success) return json({ success: false, message: '写作记录编号无效。' }, { status: 400 })
+
+  const service = createSupabaseServiceRoleClient()
+  const userId = check.user.id
+  const recordId = parsed.data.writingRecordId
+  const [record, occurrences] = await Promise.all([
+    service.from('writing_records').select('error_extracted_at, error_extraction_failed_at')
+      .eq('id', recordId).eq('user_id', userId).or(SubmittedWritingRecordFilter).maybeSingle(),
+    service.from('writing_error_occurrences').select('id', { count: 'exact', head: true })
+      .eq('writing_record_id', recordId).eq('user_id', userId).eq('is_redundant', false)
+  ])
+  if (record.error || occurrences.error) {
+    return json({ success: false, message: '无法读取收录状态，请重试。' }, { status: 503 })
+  }
+  if (!record.data) return json({ success: false, message: '未找到对应写作记录。' }, { status: 404 })
+
+  const total = occurrences.count ?? 0
+  const status: ErrorCollectionStatus['status'] = record.data.error_extracted_at ? total > 0 ? 'collected' : 'empty'
+    : record.data.error_extraction_failed_at ? 'failed' : 'pending'
+  return json({ success: true, status, total })
+}
 
 export async function POST(request: Request) {
   const check = await requireActiveWebLicense()
   if (!check.ok) return json({ success: false, message: check.message }, { status: check.status })
-
-  let body
-  try {
-    body = ExtractSchema.parse(await request.json())
-  } catch {
-    return json({ success: false, message: 'Invalid input' }, { status: 400 })
-  }
+  const body = ExtractSchema.safeParse(await request.json().catch(() => null))
+  if (!body.success) return json({ success: false, message: '写作记录编号无效。' }, { status: 400 })
 
   const service = createSupabaseServiceRoleClient()
-  const userId = check.user.id
+  const { data, error } = await service.from('writing_records').select(WritingRecordSelect)
+    .eq('id', body.data.writingRecordId).eq('user_id', check.user.id).or(SubmittedWritingRecordFilter).maybeSingle()
+    .overrideTypes<WritingRecordRow | null, { merge: false }>()
+  if (error) return json({ success: false, message: '写作记录读取失败。' }, { status: 500 })
+  if (!data) return json({ success: false, message: '未找到对应写作记录。' }, { status: 404 })
+  const record = writingRecordFromRow(data)
+  if (!record) return json({ success: false, message: '无法读取这份批改记录。' }, { status: 422 })
 
-  const { count: existingCount, error: existingError } = await service
-    .from('writing_error_occurrences')
-    .select('id', { count: 'exact', head: true })
-    .eq('user_id', userId)
-    .eq('writing_record_id', body.writingRecordId)
-
-  if (existingError) {
-    return json({ success: false, message: '无法检查错题收录状态，请稍后重试。' }, { status: 500 })
-  }
-  if (existingCount && existingCount > 0) {
-    return json({ success: true, alreadyExtracted: true, extracted: 0, total: existingCount })
-  }
-
-  const { data: recordRow, error: recordError } = await service
-    .from('writing_records')
-    .select('*')
-    .eq('id', body.writingRecordId)
-    .eq('user_id', userId)
-    .maybeSingle()
-
-  if (recordError || !recordRow) {
-    return json({ success: false, message: 'Writing record not found' }, { status: 404 })
-  }
-
-  let record: WritingRecord
   try {
-    const parsed = writingRecordFromRow(recordRow)
-    if (!parsed) {
-      return json({ success: false, message: 'Failed to parse record' }, { status: 500 })
-    }
-    record = parsed
+    return json({ success: true, ...await storeWritingErrors(service, check.user.id, record, data.updated_at) })
   } catch {
-    return json({ success: false, message: 'Failed to parse record' }, { status: 500 })
+    return json({ success: false, message: '错题收录失败，请稍后重试。' }, { status: 503 })
   }
-
-  const extractedErrors = extractErrorsFromRecord(record)
-
-  if (extractedErrors.length === 0) {
-    await service
-      .from('writing_records')
-      .update({ error_extracted_at: new Date().toISOString() })
-      .eq('id', body.writingRecordId)
-    return json({ success: true, extracted: 0 })
-  }
-
-  let created = 0
-  for (const err of extractedErrors) {
-    const normalizedKey = buildNormalizedKey(err.category, err.title, err.exampleWrong, err.exampleCorrect)
-
-    const { data: existing } = await service
-      .from('writing_error_patterns')
-      .select('id, occurrence_count')
-      .eq('user_id', userId)
-      .eq('normalized_key', normalizedKey)
-      .maybeSingle()
-
-    let patternId: string
-
-    if (existing) {
-      patternId = existing.id as string
-
-      const { data: existingOccurrence } = await service
-        .from('writing_error_occurrences')
-        .select('id')
-        .eq('error_pattern_id', patternId)
-        .eq('writing_record_id', body.writingRecordId)
-        .maybeSingle()
-
-      if (existingOccurrence) {
-        continue
-      }
-
-      await service
-        .from('writing_error_patterns')
-        .update({
-          occurrence_count: (existing.occurrence_count as number) + 1,
-          last_seen_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-          example_wrong: err.exampleWrong ?? undefined,
-          example_correct: err.exampleCorrect ?? undefined
-        })
-        .eq('id', patternId)
-    } else {
-      const { data: newPattern } = await service
-        .from('writing_error_patterns')
-        .insert({
-          user_id: userId,
-          category: err.category,
-          normalized_key: normalizedKey,
-          title: err.title,
-          description: err.description,
-          example_wrong: err.exampleWrong,
-          example_correct: err.exampleCorrect,
-          occurrence_count: 1,
-          status: 'active',
-          mastery_level: 0
-        })
-        .select('id')
-        .single()
-
-      if (!newPattern) continue
-      patternId = newPattern.id as string
-      created++
-    }
-
-    await service
-      .from('writing_error_occurrences')
-      .insert({
-        error_pattern_id: patternId,
-        user_id: userId,
-        writing_record_id: body.writingRecordId,
-        sentence_excerpt: err.sentenceExcerpt,
-        correction: err.exampleCorrect,
-        explanation: err.explanation
-      })
-  }
-
-  await service
-    .from('writing_records')
-    .update({ error_extracted_at: new Date().toISOString() })
-    .eq('id', body.writingRecordId)
-
-  return json({ success: true, extracted: created, total: extractedErrors.length })
 }

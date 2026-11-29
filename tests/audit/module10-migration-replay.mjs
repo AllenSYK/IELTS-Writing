@@ -29,6 +29,49 @@ const cutoff = names.indexOf(firstUpgrade)
 assert.ok(cutoff > 0, 'Missing historical entitlement baseline')
 const sql = (directory, name) => readFile(new URL(`${directory}/${name}`, source), 'utf8')
 const digest = value => createHash('sha256').update(value).digest('hex')
+const inventory = []
+const objectOrigins = new Map()
+
+async function catalog(db) {
+  const { rows } = await db.query(`
+    with namespaces as (
+      select oid, nspname from pg_namespace where nspname in ('public','private','auth','storage')
+    ), changes as (
+      select n.nspname || '.' || c.relname as object,
+        jsonb_build_array(c.relkind,c.relrowsecurity,c.relacl,
+          case when c.relkind in ('v','m') then pg_get_viewdef(c.oid) end) as definition
+      from pg_class c join namespaces n on n.oid=c.relnamespace
+      where c.relkind in ('r','p','v','m','S')
+      union all
+      select n.nspname||'.'||c.relname||'.'||a.attname,
+        jsonb_build_array(format_type(a.atttypid,a.atttypmod),a.attnotnull,a.attacl,
+          a.attgenerated,pg_get_expr(d.adbin,d.adrelid))
+      from pg_attribute a join pg_class c on c.oid=a.attrelid join namespaces n on n.oid=c.relnamespace
+      left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+      where c.relkind in ('r','p','v','m') and a.attnum>0 and not a.attisdropped
+      union all
+      select n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||')',
+        jsonb_build_array(pg_get_functiondef(p.oid),p.proacl)
+      from pg_proc p join namespaces n on n.oid=p.pronamespace where p.prokind in ('f','p')
+      union all
+      select n.nspname||'.'||c.relname, jsonb_build_array(pg_get_indexdef(c.oid),i.indisvalid)
+      from pg_index i join pg_class c on c.oid=i.indexrelid join namespaces n on n.oid=c.relnamespace
+      union all
+      select n.nspname||'.'||c.relname||'.'||co.conname, to_jsonb(pg_get_constraintdef(co.oid))
+      from pg_constraint co join pg_class c on c.oid=co.conrelid join namespaces n on n.oid=c.relnamespace
+      union all
+      select n.nspname||'.'||c.relname||'.'||t.tgname, to_jsonb(pg_get_triggerdef(t.oid))
+      from pg_trigger t join pg_class c on c.oid=t.tgrelid join namespaces n on n.oid=c.relnamespace
+      where not t.tgisinternal
+      union all
+      select n.nspname||'.'||c.relname||'.'||p.polname,
+        jsonb_build_array(p.polcmd,p.polroles,pg_get_expr(p.polqual,p.polrelid),pg_get_expr(p.polwithcheck,p.polrelid))
+      from pg_policy p join pg_class c on c.oid=p.polrelid join namespaces n on n.oid=c.relnamespace
+    )
+    select object, definition from changes order by object
+  `)
+  return new Map(rows.map(row => [row.object, JSON.stringify(row.definition)]))
+}
 
 // This runner can only create its own loopback database and accepts no connection string.
 const temporary = await mkdtemp(join(tmpdir(), 'ielts10-migration-'))
@@ -59,18 +102,23 @@ async function inCluster(name, initialize, verify) {
   }
 }
 
-async function replay(db, files) {
+async function replay(db, files, record = true) {
+  let before = await catalog(db)
   for (const name of files) {
     const body = await sql('migrations', name)
-    if (checksums[name]) assert.equal(digest(body), checksums[name], `Review replay exception for ${name}`)
+    const sha256 = digest(body)
+    if (checksums[name]) assert.equal(sha256, checksums[name], `Review replay exception for ${name}`)
+    const sourceReferences = new Set([...body.matchAll(/\b(public|private|auth|storage)\.([a-z_][a-z_0-9]*)/gi)]
+      .map(([, schema, object]) => `${schema}.${object}`.toLowerCase()))
+    const dependsOn = [...new Set([...sourceReferences].map(ref => objectOrigins.get(ref)).filter(Boolean))].sort()
+    let result = 'applied'
     try {
       if (name === oldMap) {
         // Preserve the historical file and prove the syntax failure leaves the database unchanged.
         await assert.rejects(db.query(body), { code: '42601' })
         assert.equal((await db.query("select to_regclass('pg_temp._map_v1_audit') as audit")).rows[0].audit, null)
-        continue
-      }
-      if (name === concurrentIndexes) {
+        result = 'excluded-invalid-historical-sql'
+      } else if (name === concurrentIndexes) {
         // The checksum pins this specific file of plain, standalone CREATE INDEX commands.
         const statements = body.split(';').filter(statement => statement.trim())
         assert.equal(statements.length, 11)
@@ -81,7 +129,18 @@ async function replay(db, files) {
     } catch (error) {
       throw new Error(`Migration replay failed at ${name}: ${error.message}`, { cause: error })
     }
+    const after = await catalog(db)
+    if (record) {
+      const changed = [...after].filter(([key, value]) => before.get(key) !== value).map(([key]) => key)
+      const removed = [...before.keys()].filter(key => !after.has(key))
+      for (const key of changed) {
+        if (!before.has(key)) objectOrigins.set(key.split('(')[0], name)
+      }
+      inventory.push({ name, sha256, result, changed, removed, dependsOn })
+    }
+    before = after
   }
+  return before
 }
 
 async function seedHistory(db) {
@@ -207,18 +266,29 @@ try {
   const results = await inCluster('restored', false, async db => {
     assert.deepEqual(await historicalRows(db), previous, 'Backup restored different rows')
     const restoreMs = Math.round(performance.now() - restoreStarted)
-    await replay(db, names.slice(cutoff))
+    const upgradeStarted = performance.now()
+    const upgradedCatalog = await replay(db, names.slice(cutoff))
     await verifyUpgrade(db, previous)
+    const upgradeMs = Math.round(performance.now() - upgradeStarted)
     const sqlTests = await runSqlTests(db)
     assert.deepEqual(await historicalRows(db), previous, 'A test modified historical product data')
-    return { restoreMs, sqlTests }
+    return { restoreMs, upgradeMs, sqlTests, upgradedCatalog }
   })
+  const { upgradedCatalog, ...verification } = results
+  const freshStarted = performance.now()
+  const freshCatalog = await inCluster('fresh', true, async db => {
+    await db.query(await readFile(new URL('module10-replay-fixture.sql', import.meta.url), 'utf8'))
+    await db.query('set search_path=public,extensions')
+    return replay(db, names, false)
+  })
+  assert.deepEqual(freshCatalog, upgradedCatalog, 'Fresh and restored catalog definitions differ')
   const evidence = {
     postgres: version, migrationFiles: names.length, applied: names.length - 1,
     preUpgradeFiles: cutoff, upgradeFiles: names.length - cutoff,
     skipped: { name: oldMap, code: '42601' }, duplicateVersions: expectedDuplicates,
     standaloneIndexFile: concurrentIndexes, historyPreserved: Object.keys(previous),
-    historicalEntitlementQuota: 'legacy', backupMs, ...results,
+    historicalEntitlementQuota: 'legacy', backupMs, ...verification,
+    freshSchemaMatchesUpgrade: true, freshMs: Math.round(performance.now() - freshStarted), inventory,
   }
   console.log(JSON.stringify(evidence, null, 2))
   if (results.sqlTests.some(test => test.result === 'fail')) process.exitCode = 1

@@ -1,7 +1,7 @@
 import { withAiOperation } from '@/lib/ai-gateway'
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/server'
 import { generateWritingPromptWithAi } from '@/lib/writing-prompt-generation'
-import type { WritingQuestion } from '@/lib/ielts-questions'
+import { getAiWritingQuestion } from '@/lib/ai-writing-question-bank'
 import type { PromptSelection } from '@/lib/writing-options'
 
 export type QuestionPick = {
@@ -305,9 +305,11 @@ export async function selectQuestionsForPlan(
   // Build AI questions (generate lazily, with fallback to bank)
   const aiTask1Questions: QuestionPick[] = []
   const aiTask2Questions: QuestionPick[] = []
+  const generateAiQuestion = (taskType: 'task1_academic' | 'task2') =>
+    generateAiQuestionSafe(service, userId, taskType, weaknesses)
 
   for (let i = 0; i < t1AiCount; i++) {
-    const aiQ = await generateAiQuestionSafe(userId, 'task1_academic', weaknesses)
+    const aiQ = await generateAiQuestion('task1_academic')
     if (aiQ) {
       aiTask1Questions.push(aiQ)
     } else if (bankTask1Questions.length > 0) {
@@ -317,7 +319,7 @@ export async function selectQuestionsForPlan(
   }
 
   for (let i = 0; i < t2AiCount; i++) {
-    const aiQ = await generateAiQuestionSafe(userId, 'task2', weaknesses)
+    const aiQ = await generateAiQuestion('task2')
     if (aiQ) {
       aiTask2Questions.push(aiQ)
     } else if (bankTask2Questions.length > 0) {
@@ -341,7 +343,7 @@ export async function selectQuestionsForPlan(
         task1Results.push({ question: null, source: 'question_bank', fallbackReason: 'NO_BANK_QUESTIONS' })
       }
     } else {
-      const q = aiTask1Questions[aiIdx % Math.max(1, aiTask1Questions.length)]
+      const q = aiTask1Questions[aiIdx]
       aiIdx++
       if (q) {
         // Check if AI generation failed and fell back to bank
@@ -373,7 +375,7 @@ export async function selectQuestionsForPlan(
         task2Results.push({ question: null, source: 'question_bank', fallbackReason: 'NO_BANK_QUESTIONS' })
       }
     } else {
-      const q = aiTask2Questions[aiIdx % Math.max(1, aiTask2Questions.length)]
+      const q = aiTask2Questions[aiIdx]
       aiIdx++
       if (q) {
         const isActuallyAi = q.id.startsWith('ai_') || q.sourceName === 'ai_generated'
@@ -412,8 +414,8 @@ export async function selectQuestionsForPlan(
     } else {
       // AI mock - generate both questions
       const [aiT1, aiT2] = await Promise.all([
-        generateAiQuestionSafe(userId, 'task1_academic', weaknesses),
-        generateAiQuestionSafe(userId, 'task2', weaknesses)
+        generateAiQuestion('task1_academic'),
+        generateAiQuestion('task2')
       ])
       const t1IsAi = aiT1 && (aiT1.id.startsWith('ai_') || aiT1.sourceName === 'ai_generated')
       const t2IsAi = aiT2 && (aiT2.id.startsWith('ai_') || aiT2.sourceName === 'ai_generated')
@@ -446,8 +448,9 @@ export async function selectQuestionsForPlan(
  * Try to generate an AI question. Returns null on failure.
  */
 async function generateAiQuestionSafe(
+  service: ReturnType<typeof createSupabaseServiceRoleClient>,
   userId: string,
-  taskType: string,
+  taskType: 'task1_academic' | 'task2',
   weaknesses: string[]
 ): Promise<QuestionPick | null> {
   try {
@@ -462,18 +465,23 @@ async function generateAiQuestionSafe(
       task2Topic: 'random'
     }
 
-    const question: WritingQuestion = await withAiOperation({ userId }, () => generateWritingPromptWithAi({
-      taskType: isTask1 ? 'task1' : 'task2',
-      excludePromptSummaries: [],
+    const input = {
+      taskType: isTask1 ? 'task1' as const : 'task2' as const,
       selection
+    }
+    const { question } = await withAiOperation({ userId }, () => getAiWritingQuestion({
+      service,
+      userId,
+      input,
+      generate: generateWritingPromptWithAi
     }))
 
-    if (!question) return null
+    if (question.generatedSource !== 'ai') return null
 
     const promptText = [question.promptLead, question.promptDetail].filter(Boolean).join(' ')
 
     return {
-      id: `ai_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      id: question.id,
       title: question.title || promptText.slice(0, 80) || '',
       questionText: promptText,
       taskType: isTask1 ? 'task1_academic' : 'task2',

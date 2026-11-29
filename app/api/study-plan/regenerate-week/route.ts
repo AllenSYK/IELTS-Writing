@@ -1,3 +1,5 @@
+import { getLearningTransferRestriction } from '@/lib/privacy-consents-server'
+import { refreshRollingPlan } from '@/lib/study-plan/rolling'
 import { json } from '@/lib/http'
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/server'
 import { requireActiveWebLicense } from '@/lib/web-license/auth'
@@ -10,18 +12,30 @@ export async function POST() {
   const check = await requireActiveWebLicense()
   if (!check.ok) return json({ success: false, message: check.message }, { status: check.status })
 
+  const restriction = await getLearningTransferRestriction(check.user.id)
+  if (restriction) return restriction
+
   const service = createSupabaseServiceRoleClient()
   const userId = check.user.id
 
   const { data: activePlan } = await service
     .from('study_plans')
-    .select('id, preferences_snapshot')
+    .select('id, preferences_snapshot, adaptive_through')
     .eq('user_id', userId)
     .eq('status', 'active')
     .maybeSingle()
 
   if (!activePlan) {
     return json({ success: false, message: 'No active plan found' }, { status: 404 })
+  }
+
+  if (activePlan.adaptive_through) {
+    try {
+      const updated = await refreshRollingPlan(service, userId, 'calendar')
+      return json({ success: true, updated, rolling: true })
+    } catch {
+      return json({ success: false, message: '暂时无法补排学习任务。' }, { status: 503 })
+    }
   }
 
   const today = getDateKeyInTimeZone()
@@ -42,6 +56,7 @@ export async function POST() {
   const diagnosis = buildStudyPlanDiagnosis(records)
 
   const preferences = (activePlan.preferences_snapshot ?? {}) as Record<string, unknown>
+
   const tasks = buildFallbackNextWeekTasks(nextWeekStart, preferences, diagnosis)
 
   for (const task of tasks) {

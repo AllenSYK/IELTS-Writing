@@ -17,7 +17,9 @@ const nextConfig = {
         permanent: true
       },
       { source: '/resources', destination: '/', permanent: false },
-      { source: '/resources/:slug(task-1|task-2|mock-test|scoring|feedback-example|about)', destination: '/', permanent: false }
+      { source: '/resources/:slug(task-1|task-2|mock-test|scoring|feedback-example|about)', destination: '/', permanent: false },
+      { source: '/mock', destination: '/write/mock', permanent: false },
+      { source: '/questions', destination: '/ielts/past-papers', permanent: false }
     ]
   },
   async headers() {

@@ -6,6 +6,7 @@ import type {
   WritingTaskType
 } from '@/lib/writing-record-types'
 import type { BlockAnnotationDraft } from '@/lib/essay-annotation-schema'
+import { usableCorrection } from './error-notebook-types'
 
 export const AnnotationVersion = 2
 
@@ -114,12 +115,6 @@ export function criterionForTask(
   return criterion
 }
 
-export function annotationReplacement(original: string, proposed?: string) {
-  const replacement = proposed?.trim()
-  const normalize = (text: string) => text.normalize('NFC').trim().replace(/\s+/g, ' ')
-  return replacement && normalize(replacement) !== normalize(original) ? replacement : undefined
-}
-
 export function locateAnnotationInBlock(
   draft: BlockAnnotationDraft,
   block: EssayTextBlock,
@@ -130,11 +125,12 @@ export function locateAnnotationInBlock(
   const start = localStart === -1 ? -1 : block.baseOffset + localStart
   const end = start === -1 ? -1 : start + draft.originalText.length
   const unresolved = localStart === -1
+  const replacement = draft.action === 'delete' ? undefined : usableCorrection(draft.originalText, draft.replacement) ?? undefined
   const stableKey = [
     unresolved ? block.id || `block-${block.index}` : `${start}:${end}`,
     draft.category,
     draft.originalText,
-    draft.replacement || ''
+    draft.action ?? replacement ?? ''
   ].join('|')
 
   return {
@@ -142,7 +138,7 @@ export function locateAnnotationInBlock(
     start,
     end,
     originalText: draft.originalText,
-    replacement: draft.action === 'delete' ? undefined : annotationReplacement(draft.originalText, draft.replacement),
+    replacement,
     action: draft.action,
     category: draft.category,
     severity: draft.severity,
@@ -192,9 +188,10 @@ export function dedupeAndSortAnnotations(annotations: EssayAnnotation[]) {
   const seen = new Set<string>()
   return annotations
     .filter((annotation) => {
+      const correction = annotation.action ?? normalizedReplacement(annotation.replacement)
       const key = annotation.unresolved
-        ? `unresolved:${annotation.blockIndex ?? -1}:${annotation.originalText}:${annotation.category}:${normalizedReplacement(annotation.replacement)}`
-        : `resolved:${annotation.start}:${annotation.end}:${annotation.category}:${normalizedReplacement(annotation.replacement)}`
+        ? `unresolved:${annotation.blockIndex ?? -1}:${annotation.originalText}:${annotation.category}:${correction}`
+        : `resolved:${annotation.start}:${annotation.end}:${annotation.category}:${correction}`
       if (seen.has(key)) return false
       seen.add(key)
       return true

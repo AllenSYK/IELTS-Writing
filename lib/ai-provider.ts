@@ -598,7 +598,11 @@ function extractJsonObject(text: string) {
 }
 
 function parseCandidate(candidate: string) {
-  return JSON.parse(candidate.replace(/,\s*([}\]])/g, '$1')) as unknown
+  try {
+    return JSON.parse(candidate) as unknown
+  } catch {
+    return JSON.parse(candidate.replace(/"(?:[^"\\]|\\[\s\S])*"|,\s*(?=[}\]])/g, (match) => match.startsWith('"') ? match : '')) as unknown
+  }
 }
 
 export function parseAiJsonObject(text: string) {

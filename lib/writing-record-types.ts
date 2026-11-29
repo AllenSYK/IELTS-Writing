@@ -211,6 +211,7 @@ export type WritingRecord = {
   questionSource?: 'user_upload'
   uploadedTaskId?: string
   studyPlanTaskId?: string
+  submittedDraftId?: string
 }
 
 export const WritingRecordsStorageKey = 'ielts-writing-writing-records-v1'

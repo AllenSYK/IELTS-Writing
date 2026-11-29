@@ -25,7 +25,8 @@ assert.ok(!(await readdir('.')).some((file) => file === '.env' || (file.startsWi
 
 const fixtures = JSON.parse(await readFile(new URL('./task1-fixtures.json', import.meta.url), 'utf8'))
 const module01 = process.env.MODULE01_BROWSER === '1' || process.env.MODULE01_ONLY === '1'
-const module09 = process.env.MODULE09_ONLY === '1'
+const review = process.env.MODULE10B_REVIEW === '1'
+const module09 = review || process.env.MODULE09_ONLY === '1'
 const module08 = process.env.MODULE08_ONLY === '1'
 const module07 = module09 || process.env.MODULE07_ONLY === '1' || process.env.MODULE07_BROWSER === '1'
 const module06Ai = process.env.MODULE06_AI === '1'
@@ -229,7 +230,11 @@ try {
     assert.ok(app.exitCode === null && attempt < (module06Ai ? 119 : 49), 'Local production build did not start')
     await new Promise((resolve) => setTimeout(resolve, 200))
   }
-  if (module09) {
+  if (review) {
+    const { captureReleaseReview } = await import('./module10b-review.mjs')
+    report.visualReview = await captureReleaseReview({ appOrigin, cookie, adminCookie, writer, recordId, output })
+    console.log('Captured ' + report.visualReview.captures.filter(item => item.file).length + ' local page screenshots.')
+  } else if (module09) {
     await mkdir(output, { recursive: true })
     browser = await chromium.launch()
     report.module09 = await verifyModule09({ browser, appOrigin, cookie, adminCookie, output, fixture: website, recordId })

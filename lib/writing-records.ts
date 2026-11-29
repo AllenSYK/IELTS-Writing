@@ -57,7 +57,8 @@ const StoredWritingRecordSchema = z.object({
   imageUrl: z.string().optional(),
   questionSource: z.literal('user_upload').optional(),
   uploadedTaskId: z.string().optional(),
-  studyPlanTaskId: z.string().optional()
+  studyPlanTaskId: z.string().optional(),
+  submittedDraftId: z.string().max(180).optional()
 }).passthrough()
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -284,11 +285,14 @@ export function normalizeEvaluation(value: unknown, allowUnscored = false): Essa
       : ''
   if (!bandEstimate && !allowUnscored) return null
 
-  const sentenceAnnotations = Array.isArray(value.sentenceAnnotations)
-    ? value.sentenceAnnotations.filter(isSentenceError).map(normalizeSentenceError)
-    : Array.isArray(value.sentenceErrors)
-      ? value.sentenceErrors.filter(isSentenceError).map(normalizeSentenceError)
-      : []
+  const legacyErrors = [
+    ...(Array.isArray(value.sentenceAnnotations) ? value.sentenceAnnotations : []),
+    ...(Array.isArray(value.sentenceErrors) ? value.sentenceErrors : [])
+  ].filter(isSentenceError).map(normalizeSentenceError)
+  const sentenceAnnotations = [...new Map(legacyErrors.map((error) => [
+    JSON.stringify([error.annotationId, error.original, error.correction, error.category, error.errorType,
+      error.sentence, error.chineseExplanation, error.explanation]), error
+  ])).values()]
   const annotations = Array.isArray(value.annotations)
     ? value.annotations
       .map(normalizeEssayAnnotation)
@@ -313,7 +317,7 @@ export function normalizeEvaluation(value: unknown, allowUnscored = false): Essa
     ...(grammaticalRangeAccuracy ? { grammaticalRangeAccuracy } : {})
   }
   const hasSingleTaskCriterion = Boolean(taskAchievement) !== Boolean(taskResponse)
-  const serverOverall = typeof value.annotationVersion === 'number' && value.annotationVersion >= 2 && hasSingleTaskCriterion
+  const serverOverall = bandEstimate && typeof value.annotationVersion === 'number' && value.annotationVersion >= 2 && hasSingleTaskCriterion
     ? calculateEssayOverallBand([
         taskAchievement?.score ?? taskResponse?.score,
         coherenceCohesion?.score,
@@ -572,7 +576,9 @@ export function parseStoredWritingRecord(value: unknown): WritingRecord | null {
     promptDetail: stored.promptDetail,
     imageUrl: stored.imageUrl,
     questionSource: stored.questionSource,
-    uploadedTaskId: stored.uploadedTaskId
+    uploadedTaskId: stored.uploadedTaskId,
+    studyPlanTaskId: stored.studyPlanTaskId,
+    submittedDraftId: stored.submittedDraftId
   })
 }
 
@@ -639,10 +645,11 @@ export async function migrateLegacyWritingRecordsToServer(userId: string) {
   return { migratedCount: uploaded.length, skipped: false }
 }
 
-async function saveWritingRecordToServer(userId: string, record: WritingRecord) {
+async function saveWritingRecordToServer(userId: string, record: WritingRecord, draftId?: string) {
   const data = await requestAccountApi<{ record?: WritingRecord }>('/api/user/writing-records', {
     method: 'POST',
     body: JSON.stringify({
+      draftId,
       record: {
         ...record,
         ownerUserId: userId
@@ -656,7 +663,7 @@ async function saveWritingRecordToServer(userId: string, record: WritingRecord) 
   return saved
 }
 
-export async function saveWritingRecord(userId: string, record: WritingRecord) {
+export async function saveWritingRecord(userId: string, record: WritingRecord, options?: { draftId?: string }) {
   if (typeof window === 'undefined') return
   const records = loadWritingRecords(userId).filter((item) => !sharesDedupKey(item, record))
   const evaluation = normalizeEvaluation(record.evaluation, record.taskType === 'mock') || record.evaluation
@@ -665,25 +672,31 @@ export async function saveWritingRecord(userId: string, record: WritingRecord) {
     ownerUserId: userId,
     evaluation
   })
-  window.localStorage.setItem(
-    userScopedStorageKey(WritingRecordsStorageKey, userId),
-    JSON.stringify([
-      {
-        ...normalizedRecord,
-        deviceId: normalizedRecord.deviceId || getLocalDeviceId(),
-        originalEssay: normalizedRecord.originalEssay || normalizedRecord.essay,
-        acceptedChanges: normalizedRecord.acceptedChanges || [],
-        annotationVersion: normalizedRecord.annotationVersion || evaluation.annotationVersion
-      },
-      ...records
-    ].slice(0, 100))
-  )
-  notifyWritingRecordsUpdated(userId)
+  try {
+    window.localStorage.setItem(
+      userScopedStorageKey(WritingRecordsStorageKey, userId),
+      JSON.stringify([
+        {
+          ...normalizedRecord,
+          deviceId: normalizedRecord.deviceId || getLocalDeviceId(),
+          originalEssay: normalizedRecord.originalEssay || normalizedRecord.essay,
+          acceptedChanges: normalizedRecord.acceptedChanges || [],
+          annotationVersion: normalizedRecord.annotationVersion || evaluation.annotationVersion
+        },
+        ...records
+      ].slice(0, 100))
+    )
+    notifyWritingRecordsUpdated(userId)
+
+  } catch { /* Browser storage can be unavailable while cloud writes remain available. */ }
 
   if (!canUseAccountApi()) return
-  const saved = await saveWritingRecordToServer(userId, normalizedRecord)
-  const current = loadWritingRecords(userId).filter((item) => !sharesDedupKey(item, saved))
-  replaceWritingRecords(userId, [saved, ...current])
+  const saved = await saveWritingRecordToServer(userId, normalizedRecord, options?.draftId)
+  try {
+    const current = loadWritingRecords(userId).filter((item) => !sharesDedupKey(item, saved))
+    replaceWritingRecords(userId, [saved, ...current])
+  } catch { /* The server already acknowledged the submission. */ }
+  return saved
 }
 
 export function replaceWritingRecords(userId: string, records: WritingRecord[]) {
@@ -772,7 +785,7 @@ export function formatBand(score: string | undefined) {
 }
 
 export function countWords(text: string) {
-  const words = text.trim().match(/[A-Za-z0-9]+(?:[-'][A-Za-z0-9]+)*/g)
+  const words = text.match(/[\p{L}\p{N}]+(?:(?:['’\-\u2010\u2011]|(?<=\d)[.,](?=\d))[\p{L}\p{N}]+)*/gu)
   return words?.length ?? 0
 }
 

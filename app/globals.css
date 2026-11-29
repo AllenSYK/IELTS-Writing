@@ -3342,7 +3342,9 @@ img {
 }
 
 .line-chart {
-  position: relative;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 0.75rem;
   width: 100%;
   height: 256px;
   margin-top: var(--stack-sm);
@@ -3353,16 +3355,22 @@ img {
   height: 100%;
 }
 
+.line-chart > .empty-state {
+  grid-column: 1 / -1;
+}
+
 .chart-axis {
-  position: absolute;
-  top: 8px;
-  bottom: 8px;
-  left: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  position: relative;
+  min-width: 2rem;
   color: var(--on-surface-variant);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-axis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
 }
 
 .radar-wrap {
@@ -7910,7 +7918,6 @@ img {
 .centered-dialog {
   width: min(560px, calc(100vw - 32px));
   max-height: min(680px, calc(100dvh - 32px));
-  display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 16px;
   overflow: hidden;
@@ -7921,6 +7928,10 @@ img {
   padding: 22px;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
+}
+
+.centered-dialog[open] {
+  display: grid;
 }
 
 .centered-dialog-header {

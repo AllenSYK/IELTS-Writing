@@ -561,6 +561,7 @@ function StudyPlanWorkspace({ userId }: { userId: string }) {
   const profile = state.profile ?? data?.profile ?? null
 
   const checkReplanSuggestion = useCallback(async () => {
+    if (plan?.adaptiveThrough) return
     try {
       const res = await fetch('/api/study-plan')
       const planData = await res.json() as PlanData
@@ -704,7 +705,8 @@ function StudyPlanWorkspace({ userId }: { userId: string }) {
   const handleRetry = useCallback(async () => {
     if (!state.activeJob?.id) return
     try {
-      await fetch(`/api/study-plan/generation-jobs/${state.activeJob.id}/retry`, { method: 'POST' })
+      const response = await fetch(`/api/study-plan/generation-jobs/${state.activeJob.id}/retry`, { method: 'POST' })
+      if (!response.ok) throw new Error((await response.json().catch(() => null))?.message || '学习规划重试失败。')
       const retriedJob: GenerationJob = {
         ...state.activeJob,
         status: 'queued',
@@ -714,8 +716,8 @@ function StudyPlanWorkspace({ userId }: { userId: string }) {
       }
       dispatch({ type: 'JOB_PROGRESS', job: retriedJob })
       try { localStorage.setItem(studyJobKey, state.activeJob.id) } catch {}
-    } catch {
-      pushToast({ kind: 'error', title: '重试失败' })
+    } catch (error) {
+      pushToast({ kind: 'error', title: '重试失败', message: error instanceof Error ? error.message : undefined })
     }
   }, [state.activeJob, pushToast, studyJobKey])
 
@@ -813,8 +815,8 @@ function StudyPlanWorkspace({ userId }: { userId: string }) {
   const isReplanSetup = state.viewMode === 'replan-setup'
   const isLoadingPlan = state.viewMode === 'loading-plan'
   const showJobFailedBanner = isJobFailed(state.activeJob) && plan
-  const today = getDateKeyInTimeZone()
-  const examDatePassed = Boolean(profile?.examDate && profile.examDate < today)
+  const today = getDateKeyInTimeZone(new Date(), profile?.timezone)
+  const examDatePassed = Boolean(plan?.goalsSnapshot?.examDate && plan.goalsSnapshot.examDate < today)
   const planEnded = Boolean(plan?.periodEnd && plan.periodEnd < today)
 
   return (
@@ -885,12 +887,13 @@ function StudyPlanWorkspace({ userId }: { userId: string }) {
             <MonthCalendar
               plan={plan}
               currentMonth={calendarMonth}
+              timezone={profile?.timezone}
               onMonthChange={setCalendarMonth}
               onSelectTask={setSelectedTask}
             />
 
             <TodayTasks
-              tasks={plan.tasks?.filter((t) => t.scheduledDate === getDateKeyInTimeZone() && t.status !== 'rescheduled') ?? []}
+              tasks={plan.tasks?.filter((t) => t.scheduledDate === today && t.status !== 'rescheduled') ?? []}
               onSelectTask={setSelectedTask}
             />
 

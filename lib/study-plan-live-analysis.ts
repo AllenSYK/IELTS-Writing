@@ -40,7 +40,7 @@ export function buildLiveStudyPlanAnalysis(
   const task2 = records.filter((row) => row.task_type === 'task2')
   const cutoff7 = now.getTime() - 7 * 86_400_000
   const cutoff30 = now.getTime() - 30 * 86_400_000
-  const overall = manualAverageScore ?? average(records.map((row) => row.band))
+  const overall = average(records.map((row) => row.band))
 
   return {
     counts: {
@@ -60,6 +60,7 @@ export function buildLiveStudyPlanAnalysis(
       highest: records.length > 0 ? Math.max(...records.map((row) => row.band)) : null,
       latest: records[0]?.band ?? null
     },
+    selfReportedBand: manualAverageScore ?? null,
     recordCount: records.length,
     latestRecordAt: records[0]?.submitted_at ?? null,
     updatedAt: now.toISOString()

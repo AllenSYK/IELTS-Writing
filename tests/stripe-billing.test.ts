@@ -102,7 +102,7 @@ async function fixture(t: TestContext) {
     queries.push(url.pathname + url.search)
     res.setHeader('Content-Type', 'application/json')
     if (failDatabase) { res.statusCode = 503; res.end('{"message":"unavailable"}'); return }
-    if (url.pathname.endsWith('/rpc/get_web_license_access_state')) {
+    if (/\/rpc\/get_(web_license|membership)_access_state$/.test(url.pathname)) {
       res.end(JSON.stringify([{ profile_id: USER, profile_email: 'member@example.test', profile_role: 'user',
         profile_license_status: 'inactive', profile_license_expires_at: null, profile_manual_average_score: null }])); return
     }

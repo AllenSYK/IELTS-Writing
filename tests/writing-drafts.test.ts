@@ -14,7 +14,7 @@ import {
 import { DefaultPromptSelection } from '../lib/writing-options'
 
 test('draft limits distinguish Task 1, Task 2, and a complete test', () => {
-  assert.deepEqual(DraftLimits, { task1: 5, task2: 5, mock: 3 })
+  assert.deepEqual(DraftLimits, { task1: 20, task2: 20, mock: 10 })
   assert.equal(DraftLimitErrorCodes.task1, 'DRAFT_LIMIT_REACHED_TASK1')
   assert.equal(DraftLimitErrorCodes.task2, 'DRAFT_LIMIT_REACHED_TASK2')
   assert.equal(DraftLimitErrorCodes.mock, 'DRAFT_LIMIT_REACHED_FULL_TEST')
@@ -96,10 +96,9 @@ test('draft API authenticates users and delegates limits and deletion to atomic 
   assert.match(route, /export async function DELETE/)
   assert.match(route, /\.rpc\('create_writing_draft'/)
   assert.match(route, /\.rpc\('update_writing_draft'/)
-  assert.match(route, /\.rpc\('delete_writing_draft'/)
-  // complete_writing_draft RPC 已移除，改为直接删除草稿
-  assert.doesNotMatch(route, /\.rpc\('complete_writing_draft'/)
-  assert.match(route, /\.from\('writing_drafts'\)[\s\S]*?\.delete\(\)/)
+  assert.match(route, /\.rpc\('delete_writing_drafts'/)
+  assert.match(route, /\.rpc\('complete_writing_draft'/)
+  assert.match(route, /\.rpc\('sync_writing_draft'/)
 
   assert.match(migration, /pg_advisory_xact_lock/i)
   assert.match(migration, /case when p_task_type = 'mock' then 3 else 5 end/i)
@@ -126,7 +125,8 @@ test('practice page exposes a centered draft manager and complete-test configura
   assert.match(selector, /<Link className="ui-primary-button" href=\{href\}/)
   assert.doesNotMatch(selector, /createManagedDraft/)
   assert.doesNotMatch(selector, /refreshUser/)
-  assert.match(editor, /createManagedDraft\(mode, requestedSelection\)/)
+  assert.match(editor, /createDraftRequestId\(\)/)
+  assert.match(editor, /stageLocalManagedDraft/)
   assert.match(selector, /name="task1Chart"/)
   assert.match(selector, /name="task2Essay"/)
   assert.match(selector, /name="task2Topic"/)

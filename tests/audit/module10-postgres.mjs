@@ -60,8 +60,14 @@ try {
   assert.deepEqual(unrelated.rows, [])
   await db.query('reset role')
 
+  await db.query("insert into public.study_plan_generation_jobs(user_id,status,current_step) values($1,'queued','other-user')", [other])
+  await db.query('set role anon')
+  await assert.rejects(db.query('select id from public.get_active_generation_job($1)', [owner]), { code: '42501' })
+  await db.query('reset role')
+
   await db.query('set role authenticated')
   await db.query("select set_config('request.jwt.claim.sub', $1, false)", [owner])
+  await assert.rejects(db.query('select id from public.get_active_generation_job($1)', [other]), { code: '42501' })
   const directOwn = await db.query('select user_id from public.study_plan_generation_jobs')
   assert.deepEqual(directOwn.rows, [{ user_id: owner }])
   console.log('PASS legacy generation-job ACL, existing service call and existing RLS path')

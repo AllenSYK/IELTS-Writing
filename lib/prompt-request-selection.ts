@@ -11,7 +11,7 @@ import {
 } from '@/lib/writing-options'
 
 export function normalizePromptSelection(input: Partial<Record<keyof PromptSelection, unknown>>): PromptSelection {
-  const task1ChartType = normalizeTask1ChartType(input.task1ChartType)
+  const task1ChartType = normalizeTask1ChartType(input.task1ChartType === 'line_graph' ? 'line_chart' : input.task1ChartType)
   const task1Subtype = normalizeTask1Subtype(input.task1Subtype)
   return {
     task1ChartType,

@@ -1,6 +1,8 @@
 import { promptQuotaPlan } from '@/lib/ai-quota-plans'
 import { setAiQuotaPlan, withAiOperation } from '@/lib/ai-gateway'
+import { getLearningTransferRestriction } from '@/lib/privacy-consents-server'
 import { z } from 'zod'
+import { after } from 'next/server'
 import {
   AiConfigurationError,
   AiProviderError,
@@ -8,11 +10,15 @@ import {
   getEffectivePromptAiConfig
 } from '@/lib/ai-provider'
 import { generateWritingPromptWithAi } from '@/lib/writing-prompt-generation'
+import { getAiWritingQuestion } from '@/lib/ai-writing-question-bank'
 import { recordAiUsage } from '@/lib/ai-usage'
 import { apiError, json } from '@/lib/http'
 import { requireActiveWebLicense } from '@/lib/web-license/auth'
+import { createSupabaseServiceRoleClient } from '@/lib/supabase/service'
 import { randomInt } from 'node:crypto'
 import { normalizePromptSelection, resolvePromptRandomness } from '@/lib/prompt-request-selection'
+
+export const maxDuration = 300
 
 const ExcludePromptSchema = z.object({
   taskType: z.string().optional(),
@@ -20,8 +26,8 @@ const ExcludePromptSchema = z.object({
   essayType: z.string().optional(),
   topic: z.string().optional(),
   questionHash: z.string().optional(),
-  keywords: z.array(z.string()).optional(),
-  questionText: z.string().optional()
+  keywords: z.array(z.string().max(120)).max(40).optional(),
+  questionText: z.string().max(2500).optional()
 })
 
 const GeneratePromptSchema = z.object({
@@ -32,7 +38,7 @@ const GeneratePromptSchema = z.object({
     task2EssayType: z.string().optional(),
     task2Topic: z.string().optional()
   }).optional().default({}),
-  excludePromptSummaries: z.array(ExcludePromptSchema).optional().default([])
+  excludePromptSummaries: z.array(ExcludePromptSchema).max(20).optional().default([])
 })
 
 export async function POST(request: Request) {
@@ -47,6 +53,9 @@ export async function POST(request: Request) {
       { status: check.status === 401 ? 401 : 403 }
     )
   }
+
+  const restriction = await getLearningTransferRestriction(check.user.id)
+  if (restriction) return restriction
 
   let body: z.infer<typeof GeneratePromptSchema>
   let promptModel: string | null = null
@@ -65,26 +74,39 @@ export async function POST(request: Request) {
   }
 
   try {
-    const config = await getEffectivePromptAiConfig(body.taskType === 'task1' ? 'task1_prompt' : 'task2_prompt')
-    promptModel = config.model
-    const question = await withAiOperation({
-      userId: check.user.id, request, eligible: true, eligibleUntil: check.activation.expires_at
-    }, () => generateWritingPromptWithAi(promptInput(body), { config }))
-    await recordAiUsage({
-      check, action: 'generate_prompt', inputCharacters: JSON.stringify(body).length, result: question, model: config.model
-    })
+    const input = promptInput(body)
+    const service = createSupabaseServiceRoleClient()
+    const { question, reused } = await withAiOperation({ userId: check.user.id, request, eligible: true, eligibleUntil: check.activation.expires_at }, () => getAiWritingQuestion({
+      service,
+      userId: check.user.id,
+      input,
+      generate: async (promptInput) => {
+        const config = await getEffectivePromptAiConfig(promptInput.taskType === 'task1' ? 'task1_prompt' : 'task2_prompt')
+        promptModel = config.model
+        return generateWritingPromptWithAi(promptInput, { config })
+      }
+    }))
+    if (!reused) {
+      after(() => recordAiUsage({
+        check,
+        action: 'generate_prompt',
+        inputCharacters: JSON.stringify(body).length,
+        result: question,
+        model: promptModel
+      }))
+    }
     return json({ ok: true, question })
   } catch (error) {
-    await recordAiUsage({
+    after(() => recordAiUsage({
       check,
       action: 'generate_prompt',
       inputCharacters: JSON.stringify(body).length,
       result: null,
       error,
       model: promptModel
-    })
+    }))
     if (error instanceof AiConfigurationError) {
-      return json({ error: 'ai_not_configured', missing: error.missing }, { status: 503 })
+      return json({ error: 'ai_not_configured', message: 'AI 出题暂时不可用，请稍后重试。' }, { status: 503 })
     }
     if (error instanceof AiProviderError) {
       return json(
@@ -92,7 +114,8 @@ export async function POST(request: Request) {
         { status: apiStatusForAiError(error) }
       )
     }
-    return apiError(error, 'AI prompt generation failed.')
+    console.error('[ai-writing-question]', error)
+    return json({ error: 'ai_prompt_unavailable', message: '暂时无法获取 AI 题目，请稍后重试。' }, { status: 503 })
   }
 }
 
@@ -106,6 +129,7 @@ function promptInput(body: z.infer<typeof GeneratePromptSchema>) {
 }
 
 async function prepareMock(request: Request, userId: string, eligibleUntil: string, tasks: z.infer<typeof GeneratePromptSchema>[]) {
+  const service = createSupabaseServiceRoleClient()
   const configs = {
     task1: () => getEffectivePromptAiConfig('task1_prompt'),
     task2: () => getEffectivePromptAiConfig('task2_prompt')
@@ -122,8 +146,9 @@ async function prepareMock(request: Request, userId: string, eligibleUntil: stri
       const [first, second] = models.map(promptQuotaPlan)
       return first && second ? [first, second] : []
     })
-    return Promise.allSettled(tasks.map(async (body) => ({
-      question: await generateWritingPromptWithAi(promptInput(body), { config: await configFor(body.taskType) })
+    return Promise.allSettled(tasks.map((body) => getAiWritingQuestion({
+      service, userId, input: promptInput(body),
+      generate: async (input) => generateWritingPromptWithAi(input, { config: await configFor(input.taskType) })
     })))
   })
   return json({ results: results.map((result) => result.status === 'fulfilled' ? { question: result.value.question } : {

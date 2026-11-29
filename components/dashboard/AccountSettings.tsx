@@ -68,10 +68,10 @@ export function AccountSettings() {
             <MaterialIcon name="monitoring" size={20} />
           </span>
           <div>
-            <strong>学习分析平均分</strong>
+            <strong>自报参考分</strong>
             <p>
               {manualAverageScore === null
-                ? '当前按真实批改记录自动计算'
+                ? '尚未填写参考分'
                 : `当前手动设为 ${manualAverageScore.toFixed(1)} 分`}
             </p>
           </div>
@@ -79,7 +79,7 @@ export function AccountSettings() {
 
         {editingAverage ? (
           <div className="account-average-editor">
-            <label htmlFor="manual-average-score">平均分显示方式</label>
+            <label htmlFor="manual-average-score">参考分</label>
             <select
               id="manual-average-score"
               value={averageInput}
@@ -89,7 +89,7 @@ export function AccountSettings() {
                 setAverageError(null)
               }}
             >
-              <option value="auto">自动（跟随真实批改）</option>
+              <option value="auto">不填写</option>
               {AVERAGE_SCORE_OPTIONS.map((score) => (
                 <option key={score} value={String(score)}>{score.toFixed(1)} 分</option>
               ))}
@@ -115,13 +115,13 @@ export function AccountSettings() {
         ) : (
           <button className="ui-secondary-button" type="button" onClick={startAverageEditing}>
             <MaterialIcon name="tune" size={16} />
-            调整平均分
+            编辑参考分
           </button>
         )}
       </div>
 
       <p className="account-average-note">
-        手动分数会同步到当前账号的学习分析；恢复“自动”后，将重新使用批改记录计算。
+        参考分会单独显示在学习分析中。平均分和目标进度由批改记录计算。
       </p>
 
     </section>

@@ -1,17 +1,20 @@
-import { after } from 'next/server'
 import { drainAdaptiveLearning } from '@/lib/adaptive-learning/server'
+import { getLearningTransferRestriction } from '@/lib/privacy-consents-server'
 import { z } from 'zod'
+import { after } from 'next/server'
 import { json } from '@/lib/http'
-import { createSupabaseServerClient } from '@/lib/supabase/server'
+import { createSupabaseServerClient, createSupabaseServiceRoleClient } from '@/lib/supabase/server'
 import { getCurrentSupabaseUser } from '@/lib/web-license/auth'
 import {
   prepareWritingRecordForServer,
   WritingRecordSelect,
+  type WritingRecordRow,
   writingRecordFromRow
 } from '@/lib/writing-record-persistence'
 import { parseStoredWritingRecord } from '@/lib/writing-records'
 import { validateMapSchemaStrict, MapSchemaValidationError } from '@/lib/validators/mapSchema'
 import { measureGradingStage } from '@/lib/grading-performance'
+import { storeWritingErrors } from '@/lib/error-notebook-persistence'
 
 /**
  * Validate any mapSpec fields within a writing record at the API write boundary.
@@ -51,7 +54,8 @@ function validateRecordMapSpecs(record: unknown): { ok: true } | { ok: false; me
 }
 
 const SaveRecordSchema = z.object({
-  record: z.unknown()
+  record: z.unknown(),
+  draftId: z.string().min(1).max(180).optional()
 })
 
 export async function GET() {
@@ -82,6 +86,9 @@ export async function POST(request: Request) {
   if (!user) {
     return json({ success: false, message: '请先登录' }, { status: 401 })
   }
+
+  const restriction = await getLearningTransferRestriction(user.id)
+  if (restriction) return restriction
 
   const parsed = SaveRecordSchema.safeParse(await request.json().catch(() => null))
   const record = parsed.success ? parseStoredWritingRecord(parsed.data.record) : null
@@ -119,6 +126,11 @@ export async function POST(request: Request) {
   }
 
   const { record: normalized, row } = prepared
+  const fullyScored = row.processing_status !== 'failed' && (normalized.taskType !== 'mock'
+    || Boolean(normalized.components?.task1?.evaluation && normalized.components?.task2?.evaluation))
+  const submission = parsed.success && parsed.data.draftId && fullyScored
+    ? { ...row, record_data: { ...normalized, submittedDraftId: parsed.data.draftId } }
+    : row
   const { data, error } = await measureGradingStage({
     requestId: normalized.requestId || normalized.id,
     model: normalized.evaluation.model || 'unknown',
@@ -126,9 +138,10 @@ export async function POST(request: Request) {
     run: async () => {
       return await supabase
         .from('writing_records')
-        .upsert(row, { onConflict: 'id' })
+        .upsert(submission, { onConflict: 'id' })
         .select(WritingRecordSelect)
         .single()
+        .overrideTypes<WritingRecordRow, { merge: false }>()
     }
   })
 
@@ -136,14 +149,17 @@ export async function POST(request: Request) {
     return json({ success: false, message: '写作记录保存失败' }, { status: 500 })
   }
 
-  const savedRecord = writingRecordFromRow(data as never) || normalized
+  const savedRecord = writingRecordFromRow(data) || normalized
   after(() => drainAdaptiveLearning(user.id))
-
-  fetch(`${new URL(request.url).origin}/api/study-plan/errors/extract`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ writingRecordId: savedRecord.id })
-  }).catch(() => {})
+  if (fullyScored && savedRecord.evaluation.overallBand) {
+    after(async () => {
+      try {
+        await storeWritingErrors(createSupabaseServiceRoleClient(), user.id, savedRecord, data.updated_at)
+      } catch (error) {
+        console.error('[error-notebook-auto-collect]', { recordId: savedRecord.id, error })
+      }
+    })
+  }
 
   return json({
     success: true,
