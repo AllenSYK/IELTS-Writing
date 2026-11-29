@@ -11,6 +11,7 @@ import './styles/design-tokens.css'
 import './styles/theme.css'
 import './styles/design-components.css'
 import './styles/workspace.css'
+import './styles/page-layouts.css'
 
 const SERVER_SESSION_TIMEOUT_MS = 3000
 const googleVerification = process.env.GOOGLE_SITE_VERIFICATION?.trim()

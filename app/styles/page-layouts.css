@@ -1,0 +1,99 @@
+.ds-page {
+  --page-measure: var(--layout-standard);
+  box-sizing: border-box;
+  inline-size: min(100%, var(--page-measure));
+  min-inline-size: 0;
+  margin-inline: auto;
+  padding: var(--layout-block) var(--layout-gutter);
+  color: var(--ds-ink);
+  font-family: var(--font-ui);
+}
+
+.ds-page--form { --page-measure: var(--layout-form); }
+.ds-page--reading { --page-measure: var(--layout-reading); }
+.ds-page--wide { --page-measure: var(--layout-wide); }
+
+.ds-page-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-6);
+  min-inline-size: 0;
+  padding-block-end: var(--space-5);
+  margin-block-end: var(--space-6);
+  border-block-end: 1px solid var(--ds-border);
+}
+
+.ds-page-heading-copy { min-inline-size: 0; }
+
+.ds-page-heading h1 {
+  margin: 0;
+  color: var(--ds-ink);
+  font: var(--type-page);
+  overflow-wrap: anywhere;
+}
+
+.ds-page-heading p {
+  max-inline-size: var(--layout-prose);
+  margin: var(--space-2) 0 0;
+  color: var(--ds-muted);
+  font: var(--type-body);
+}
+
+.ds-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ds-stack {
+  display: grid;
+  align-content: start;
+  gap: var(--space-5);
+  min-inline-size: 0;
+}
+
+.ds-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--layout-column)), 1fr));
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.ds-columns > * { min-inline-size: 0; }
+.ds-inset { padding: var(--layout-inset); }
+
+.ds-section-title {
+  margin: 0;
+  color: var(--ds-ink);
+  font: var(--type-section);
+}
+
+.ds-section-description {
+  margin: 0;
+  color: var(--ds-muted);
+  font: var(--type-body);
+}
+
+.ds-inline-link {
+  color: var(--ds-action);
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+.ds-preview {
+  background: var(--ds-canvas);
+}
+
+.ds-preview > .ds-columns > section {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+}
+
+.ds-preview label:has(.ds-field) {
+  display: grid;
+  gap: var(--space-1);
+}

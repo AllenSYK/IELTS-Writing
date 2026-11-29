@@ -13,3 +13,11 @@ Claude APP 和网页为视觉参照。本系统使用同一套公共语义 token
 | 组件预览 | /design-system 在开发或明确隔离测试开关下可用，样例额度和状态为夹具。 |
 
 参数与页面证据见 [视觉验收](UI-VISUAL-ACCEPTANCE.md)。
+
+## 10C V4 · 页面布局
+
+- `PageFrame` 支持表单、阅读、标准、宽工作区四种内容宽度，分别为 32、52、70、86rem。内容宽度含共享边距。
+- `PageHeading` 负责页面标题、可选说明及操作。标题采用编辑字体，正文和控制装置采用界面字体。
+- `ds-stack`、`ds-columns`、`ds-actions`、`ds-inset` 提供纵向节奏、自动折行列、操作区和容器内边距。组件和页面通过同一组语义变量读入尺寸。
+- 交互沿用共享 Button、Input、Select、Checkbox、Radio、TabList、Dialog 和 Drawer。键盘焦点采用统一颜色、宽度和间距。标签页保留紧贴标签区域的轮廓。
+- 页面可调整内容间的布局关系。Task 1 绘图、协议、生成逻辑、变量映射和裁切宽度按图表回归保护。

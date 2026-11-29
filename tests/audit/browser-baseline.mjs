@@ -25,10 +25,11 @@ assert.ok(!(await readdir('.')).some((file) => file === '.env' || (file.startsWi
 
 const fixtures = JSON.parse(await readFile(new URL('./task1-fixtures.json', import.meta.url), 'utf8'))
 const module01 = process.env.MODULE01_BROWSER === '1' || process.env.MODULE01_ONLY === '1'
+const v4Stage = process.env.MODULE10C_V4_STAGE
 const visual10c = process.env.MODULE10C_VISUAL === '1'
 const review = process.env.MODULE10B_REVIEW === '1'
-const module09 = visual10c || review || process.env.MODULE09_ONLY === '1'
-const module08 = visual10c || process.env.MODULE08_ONLY === '1'
+const module09 = Boolean(v4Stage) || visual10c || review || process.env.MODULE09_ONLY === '1'
+const module08 = Boolean(v4Stage) || visual10c || process.env.MODULE08_ONLY === '1'
 const module07 = module09 || process.env.MODULE07_ONLY === '1' || process.env.MODULE07_BROWSER === '1'
 const module06Ai = process.env.MODULE06_AI === '1'
 const module06 = process.env.MODULE06_ONLY === '1' || process.env.MODULE06_BROWSER === '1'
@@ -96,7 +97,7 @@ const fixture = createServer(async (request, response) => {
     return request.headers.authorization === 'Bearer ' + token ? send(actor) : send({}, 401)
   }
   if (module09 && await website.handle(resource, request, url, send, row)) return
-  if (module08 && (!visual10c || !['rpc/get_membership_access_state', 'rpc/get_web_license_access_state', 'rpc/ai_quota_snapshot'].includes(resource)) && await membership.handle(resource, request, url, send, row)) return
+  if (module08 && (!(visual10c || v4Stage) || !['rpc/get_membership_access_state', 'rpc/get_web_license_access_state', 'rpc/ai_quota_snapshot'].includes(resource)) && await membership.handle(resource, request, url, send, row)) return
   if (module07 && await adaptive.handle(resource, request, url, send)) return
   if (!module07 && ['rpc/adaptive_learning_context','rpc/adaptive_learning_task'].includes(resource)) return send({ code: 'PGRST202' }, 404)
   if (module04 && await intakeFixture.handle(resource, request, url, send, row)) return
@@ -118,7 +119,7 @@ const fixture = createServer(async (request, response) => {
       }) } }] })
     }
   }
-  if (resource === 'rpc/ai_quota_snapshot') return send((visual10c || process.env.MODULE03_BROWSER === '1' || process.env.MODULE03_ONLY === '1') ? memberQuotaFixture : { state: 'legacy' })
+  if (resource === 'rpc/ai_quota_snapshot') return send((visual10c || v4Stage || process.env.MODULE03_BROWSER === '1' || process.env.MODULE03_ONLY === '1') ? memberQuotaFixture : { state: 'legacy' })
   if (resource === 'rpc/get_membership_access_state' || module07 && resource === 'rpc/get_web_license_access_state') {
     let identity = actor
     if (module04 || module06 || module09) {
@@ -171,13 +172,14 @@ const fixture = createServer(async (request, response) => {
 
 fixture.listen(47330, '127.0.0.1')
 await once(fixture, 'listening')
-const runtimeArgs = module06Ai ? ['dev', '--webpack'] : ['start']
+const devRuntime = module06Ai || process.env.MODULE10C_V4_DEV === '1'
+const runtimeArgs = devRuntime ? ['dev', '--webpack'] : ['start']
 const app = spawn(process.execPath, ['node_modules/next/dist/bin/next', ...runtimeArgs, '--hostname', '127.0.0.1', '--port', '47331'], {
   // Use a build made with the same local URL. Run from a sandbox copy without .env files.
   env: { PATH: process.env.PATH, NEXT_TELEMETRY_DISABLED: '1', NEXT_PUBLIC_SUPABASE_URL: dbOrigin,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: 'local-fixture-anon', SUPABASE_SERVICE_ROLE_KEY: 'local-fixture-service',
     ...(module08 ? { MEMBERSHIP_TEST_PAYMENTS: 'true', STRIPE_SECRET_KEY: 'sk_test_fixture_only', STRIPE_ACCOUNT_ID: 'acct_loopback' } : {}),
-    IELTS_DESIGN_PREVIEW: module01 || visual10c ? '1' : '',
+    IELTS_DESIGN_PREVIEW: module01 || visual10c || v4Stage ? '1' : '',
     ...(module06Ai ? { AI_PROVIDER: 'qwen', AI_BASE_URL: dbOrigin + '/v1', AI_API_KEY: 'module06-loopback',
       AI_GATEWAY_LOCAL_TEST: '1' } : {}) },
   stdio: ['ignore', 'pipe', 'pipe']
@@ -224,14 +226,17 @@ const writer = '/write/task1?studyPlanTaskId=' + fixtures[0].question.id
 const timed = (t) => Math.round(performance.now() - t)
 
 try {
-  for (let attempt = 0; attempt < (module06Ai ? 120 : 50); attempt++) {
+  for (let attempt = 0; attempt < (devRuntime ? 120 : 50); attempt++) {
     try {
       if ((await fetch(appOrigin + '/robots.txt', { signal: AbortSignal.timeout(1000) })).ok) break
     } catch {}
-    assert.ok(app.exitCode === null && attempt < (module06Ai ? 119 : 49), 'Local production build did not start')
+    assert.ok(app.exitCode === null && attempt < (devRuntime ? 119 : 49), 'Local production build did not start')
     await new Promise((resolve) => setTimeout(resolve, 200))
   }
-  if (visual10c) {
+  if (v4Stage) {
+    const { verifyV4Stage } = await import('./module10c-v4-browser.mjs')
+    report.module10cV4 = await verifyV4Stage({ stage: v4Stage, appOrigin, cookie, adminCookie, writer, recordId, output })
+  } else if (visual10c) {
     const { capture10c } = await import('./module10c-browser.mjs')
     report.module10c = await capture10c({ appOrigin, cookie, adminCookie, writer, recordId, output })
   } else if (review) {

@@ -78,10 +78,10 @@
   border-radius: var(--radius-icon);
 }
 
-:is(.ds-button, .ds-field, .ds-check input, .ds-switch input, .sidebar-link):focus-visible,
+:is(.ds-button, .ds-field, .ds-check input, .ds-switch input, .ds-radio, .ds-inline-link, .sidebar-link):focus-visible,
 .ds-segments label:has(input:focus-visible) {
-  outline: 2px solid var(--ds-focus);
-  outline-offset: -2px;
+  outline: var(--focus-width) solid var(--ds-focus);
+  outline-offset: var(--focus-offset);
   box-shadow: none;
 }
 
@@ -468,40 +468,6 @@ dialog.ds-drawer .centered-dialog-body {
 
 :root.reduce-motion .ds-spinner { animation: none; }
 
-.ds-preview {
-  min-height: 100%;
-  padding: clamp(var(--space-4), 5vw, var(--space-12));
-  background: var(--ds-canvas);
-  color: var(--ds-ink);
-  font-family: var(--font-ui);
-}
-
-.ds-preview > h1 {
-  margin-block: 0 var(--space-8);
-  font: 600 clamp(1.75rem, 4vw, 2.5rem)/1.25 var(--font-editorial);
-}
-
-.ds-preview > section {
-  display: grid;
-  gap: var(--space-3);
-  max-width: 52rem;
-  padding-block: var(--space-6);
-  border-top: 1px solid var(--ds-border);
-}
-
-.ds-preview h2 { margin-block: 0 var(--space-2); }
-
-.ds-preview label:has(.ds-field) {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.ds-preview-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
 .ds-tabs {
   position: relative;
   display: flex;
@@ -524,7 +490,7 @@ dialog.ds-drawer .centered-dialog-body {
 
 .ds-tab.is-active { color: var(--ds-ink); }
 .ds-tab:hover:enabled { background: var(--ds-hover); }
-.ds-tab:focus-visible { outline: none; text-decoration: underline; text-underline-offset: 0.25em; }
+.ds-tab:focus-visible { outline: var(--focus-width) solid var(--ds-focus); outline-offset: calc(-1 * var(--focus-offset)); text-decoration: underline; text-underline-offset: 0.25em; }
 
 .ds-tabs-indicator {
   position: absolute;
