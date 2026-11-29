@@ -1,42 +1,19 @@
-.entries,
-.actions,
-.choices {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2, 8px);
-}
-
-.entries {
-  margin-block-end: var(--space-4, 16px);
-}
-
-.panel,
 .form,
 .task {
   display: grid;
-  gap: var(--space-4, 16px);
-}
-
-.panel {
-  padding: clamp(1rem, 3vw, 1.5rem);
-}
-
-.tasks {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-  gap: var(--space-4, 16px);
+  gap: var(--space-4);
+  min-inline-size: 0;
 }
 
 .task {
   min-inline-size: 0;
   align-content: start;
   border-block-start: 1px solid var(--ds-border);
-  padding-block-start: var(--space-4, 16px);
+  padding-block-start: var(--space-4);
 }
 
 .task h3 {
-  font-size: 1rem;
+  font: var(--type-section);
   margin: 0;
 }
 
@@ -48,57 +25,24 @@
 }
 
 .group legend {
-  margin-block-end: var(--space-2, 8px);
+  margin-block-end: var(--space-2);
   font-weight: 600;
 }
 
 .group details {
-  margin-block-start: var(--space-2, 8px);
+  margin-block-start: var(--space-2);
 }
 
 .group summary {
   inline-size: fit-content;
   cursor: pointer;
-  padding-block: 0.4rem;
+  padding-block: var(--space-2);
   color: var(--ds-muted);
-}
-
-.choice {
-  position: relative;
-  cursor: pointer;
-}
-
-.choice input {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: 50%;
-  inline-size: 1px;
-  block-size: 1px;
-  opacity: 0;
-}
-
-.choice span {
-  display: block;
-  padding: 0.45rem 0.75rem;
-  border: 1px solid var(--ds-border);
-  border-radius: 999px;
-  line-height: 1.35;
-}
-
-.choice input:checked + span {
-  background: var(--ds-hover);
-  border-color: currentColor;
-  font-weight: 650;
-}
-
-.choice input:focus-visible + span {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
 }
 
 .actions {
   border-block-start: 1px solid var(--ds-border);
-  padding-block-start: var(--space-4, 16px);
+  padding-block-start: var(--space-4);
 }
 
 .actions span {
@@ -107,9 +51,9 @@
 }
 
 .dropzone {
-  padding: var(--space-4, 16px);
+  padding: var(--space-4);
   border: 1px dashed var(--ds-border);
-  border-radius: var(--radius-md, 12px);
+  border-radius: var(--radius-field);
 }
 
 .dropzone input {

@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { Upload } from 'lucide-react'
 import { useState, useSyncExternalStore, type ReactNode } from 'react'
-import { Panel, Button } from '@/components/ui/controls'
+import { PageHeading } from '@/components/ui/layout'
+import { Panel, Button, Radio, SegmentedControl } from '@/components/ui/controls'
 import { DraftManager } from '@/components/practice/DraftManager'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
@@ -34,10 +35,10 @@ function Options<T extends string>({ name, values, labels, value, onChange }: {
   value: T
   onChange: (value: T) => void
 }) {
-  return <div className={styles.choices}>
+  return <div className="ds-actions">
     {values.map((option) => (
-      <label className={styles.choice} key={option}>
-        <input type="radio" name={name} value={option} checked={option === value} onChange={() => onChange(option)} />
+      <label className="ds-choice" key={option}>
+        <Radio name={name} value={option} checked={option === value} onChange={() => onChange(option)} />
         <span>{labels[option]}</span>
       </label>
     ))}
@@ -99,20 +100,19 @@ export function WritingModeSelector({
 
   return (
     <>
-      <div className={styles.entries}>
+      <PageHeading title="写作练习" description="选择练习模式，再按题型和主题出题。" actions={<>
         <Link className="ds-button ds-button--secondary" href="/practice/upload"><Upload size={16} aria-hidden />上传题目</Link>
         <DraftManager initialOpen={initialDraftsOpen} initialTab={initialDraftTab} />
-      </div>
-      <Panel className={styles.panel}>
-        <h2 className="ui-title-md" id="ai-practice-heading">AI 出题</h2>
+      </>} />
+      <Panel className="ds-inset ds-stack">
+        <h2 className="ds-section-title" id="ai-practice-heading">AI 出题</h2>
         <form className={styles.form} aria-labelledby="ai-practice-heading" action={`/write/${activeMode}`} onSubmit={(event) => {
           event.preventDefault()
           setConfirmOpen(true)
         }}>
-          <Group label="练习模式">
-            <Options name="mode" values={modes.map((item) => item.mode)} labels={modeLabels} value={activeMode} onChange={setActiveMode} />
-          </Group>
-          <div className={styles.tasks}>
+          <SegmentedControl label="练习模式" options={modes.map(({ mode }) => ({ value: mode, label: modeLabels[mode] }))}
+            value={activeMode} onChange={setActiveMode} />
+          <div className="ds-columns">
             {activeMode !== 'task2' && (
               <section className={styles.task} aria-labelledby="practice-task1">
                 <h3 id="practice-task1">Task 1</h3>
@@ -152,7 +152,7 @@ export function WritingModeSelector({
               </section>
             )}
           </div>
-          <div className={styles.actions}>
+          <div className={`ds-actions ${styles.actions}`}>
             <span>{mode?.minutes} · {mode?.words}</span>
             <Button type="button" variant="secondary" onClick={() => update(DefaultPromptSelection)}>全部随机</Button>
             <Button type="submit">开始练习</Button>

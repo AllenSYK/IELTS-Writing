@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { PageFrame, PageHeading } from '@/components/ui/layout'
 import { useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
 import { safeSourceUrl } from '@/lib/question-bank/source-metadata'
@@ -248,33 +249,27 @@ export default function PastPapersPage() {
     : Array.from({ length: 12 }, (_, i) => 2025 - i).map((y) => ({ value: String(y), label: String(y) }))
 
   return (
-    <main className="ui-page" data-main-content tabIndex={-1}>
-      <section className="analytics-main" style={{ paddingTop: 40 }}>
-        <header className="page-section-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <a href="/practice" className="ds-button ds-button--secondary">
-              <Icon name="arrow_back" size={18} />
-              返回写作练习
-            </a>
-          </div>
-        </header>
-
-        <Panel style={{ padding: 20 }}>
+    <PageFrame width="wide">
+      <PageHeading title="雅思真题" actions={
+        <a href="/practice" className="ds-button ds-button--secondary">返回写作练习</a>
+      } />
+      <div className="ds-stack">
+        <Panel className="ds-inset">
+          <search className="ds-stack" aria-label="真题筛选">
           {/* Sort selector and shuffle button */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12, flexWrap: 'wrap' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ fontSize: 13, color: 'var(--on-surface-variant)' }}>排序</span>
+          <div className="ds-actions">
+            <label className="ds-actions">
+              <span className="ui-label">排序</span>
               <Select
                 className="filter-select"
                 value={sort}
                 onChange={(e) => handleSortChange(e.target.value as SortMode)}
-                style={{ padding: '6px 10px', borderRadius: 8, fontSize: 13 }}
               >
                 {SortOptions.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
               </Select>
             </label>
             {sort === 'random' && (
-              <Button variant="secondary" type="button" onClick={handleShuffle} style={{ fontSize: 13, padding: '6px 12px' }}>
+              <Button variant="secondary" type="button" onClick={handleShuffle}>
                 <Icon name="shuffle" size={16} />
                 换一批
               </Button>
@@ -286,7 +281,7 @@ export default function PastPapersPage() {
             )}
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
+          <div className="ds-filter-grid">
             <FilterSelect label="任务类型" value={filters.taskType} onChange={(v) => updateFilter('taskType', v)}
               options={[{ value: 'all', label: '全部' }, { value: 'task1', label: 'Task 1' }, { value: 'task2', label: 'Task 2' }, { value: 'full_test', label: '完整套题' }]} />
 
@@ -310,13 +305,13 @@ export default function PastPapersPage() {
             variant="secondary"
             type="button"
             onClick={() => setShowAdvanced(!showAdvanced)}
-            style={{ marginBottom: 12, fontSize: 13 }}
+            aria-expanded={showAdvanced} aria-controls="past-paper-advanced"
           >
             {showAdvanced ? '收起高级筛选' : '展开高级筛选'}
           </Button>
 
-          {showAdvanced && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
+          <div id="past-paper-advanced" hidden={!showAdvanced}>
+            {showAdvanced && <div className="ds-filter-grid">
               <FilterSelect label="Task 1 类型" value={filters.task1VisualType} onChange={(v) => updateFilter('task1VisualType', v)}
                 options={[{ value: 'all', label: '全部' }, ...Object.entries(Task1VisualTypeLabels).map(([k, v]) => ({ value: k, label: v }))]} />
 
@@ -329,36 +324,34 @@ export default function PastPapersPage() {
               <FilterSelect label="年份" value={filters.year} onChange={(v) => updateFilter('year', v)}
                 options={[{ value: 'all', label: '全部年份' }, ...yearOptions]} />
 
-              <label>
+              <label className="ds-field-group">
                 <span>考试地区 </span>
                 <Input type="text" value={filters.region ?? ''} maxLength={100}
                   onChange={(e) => updateFilter('region', e.target.value)} />
               </label>
-              <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <span style={{ fontSize: 12, color: 'var(--on-surface-variant)' }}>考试日期从</span>
+              <label className="ds-field-group">
+                <span>考试日期从</span>
                 <Input
                   type="date"
                   value={filters.examDateFrom}
                   onChange={(e) => updateFilter('examDateFrom', e.target.value)}
-                  style={{ padding: '6px 10px', borderRadius: 8, fontSize: 13, border: '1px solid var(--outline-variant)' }}
                 />
               </label>
-              <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <span style={{ fontSize: 12, color: 'var(--on-surface-variant)' }}>到</span>
+              <label className="ds-field-group">
+                <span>到</span>
                 <Input
                   type="date"
                   value={filters.examDateTo}
                   onChange={(e) => updateFilter('examDateTo', e.target.value)}
-                  style={{ padding: '6px 10px', borderRadius: 8, fontSize: 13, border: '1px solid var(--outline-variant)' }}
                 />
               </label>
-            </div>
-          )}
+            </div>}
+          </div>
 
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div className="ds-actions">
             <Input
-              className="history-search"
-              style={{ flex: 1, padding: '8px 12px', borderRadius: 8, border: '1px solid var(--outline-variant)' }}
+              type="search"
+              aria-label="搜索题目、关键词、来源"
               placeholder="搜索题目、关键词、来源"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
@@ -371,6 +364,7 @@ export default function PastPapersPage() {
               </Button>
             )}
           </div>
+          </search>
         </Panel>
 
         {isLoading ? (
@@ -398,7 +392,7 @@ export default function PastPapersPage() {
             )}
           </Panel>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 16 }}>
+          <div className="ds-columns">
             {items.map((item) => (
               <PaperCard key={item.id} item={item} />
             ))}
@@ -412,21 +406,20 @@ export default function PastPapersPage() {
             <Button type="button" variant="secondary" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>下一页</Button>
           </div>
         )}
-      </section>
-    </main>
+      </div>
+    </PageFrame>
   )
 }
 
 function FilterSelect({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: Array<{ value: string; label: string }> }) {
   return (
-    <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <span style={{ fontSize: 12, color: 'var(--on-surface-variant)' }}>{label}</span>
+    <label className="ds-field-group">
+      <span>{label}</span>
       <Select
         className="filter-select"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-label={label}
-        style={{ padding: '6px 10px', borderRadius: 8, fontSize: 13 }}
       >
         {options.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
       </Select>

@@ -115,3 +115,22 @@
     font-size: max(1rem, 1em);
   }
 }
+
+.ds-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-3);
+}
+
+.ds-field-group {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  color: var(--ds-muted);
+  font: var(--type-body);
+}
+
+.exam-brand-row .exam-ielts-mark {
+  color: var(--ds-ink);
+  font: var(--type-section);
+}

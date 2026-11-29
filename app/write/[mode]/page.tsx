@@ -1444,10 +1444,9 @@ export default function WritePage() {
   return (
     <main className="exam-page" data-main-content tabIndex={-1}>
       <header className="exam-topbar">
-        <div className="exam-brand-row ui-inline-row">
+        <div className="exam-brand-row ds-actions">
           <span className="exam-ielts-mark">IELTS</span>
-
-          <span className="ui-body-md">{mode === 'mock' ? `Mock · ${activeMockTask === 'task1' ? 'Task 1' : 'Task 2'}` : activeQuestion.taskType === 'task1' ? 'Task 1' : 'Task 2'}</span>
+          <span className="ds-badge">{mode === 'mock' ? `Mock · ${activeMockTask === 'task1' ? 'Task 1' : 'Task 2'}` : activeQuestion.taskType === 'task1' ? 'Task 1' : 'Task 2'}</span>
         </div>
 
         <div className="exam-info-pill">
@@ -1486,7 +1485,7 @@ export default function WritePage() {
                     : '草稿'}
           </span>
           {draftSaveIssue?.full ? (
-            <a className="exam-exit" href={`/practice?drafts=1&draftTab=${mode}`} target="_blank" rel="noopener noreferrer">管理草稿</a>
+            <a className="ds-button ds-button--quiet exam-exit" href={`/practice?drafts=1&draftTab=${mode}`} target="_blank" rel="noopener noreferrer">管理草稿</a>
           ) : null}
           <Button className="exam-exit" variant="quiet" onClick={() => setShowExitConfirm(true)}>
             <Icon name="logout" size={16} />

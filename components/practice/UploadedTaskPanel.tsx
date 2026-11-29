@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import { useRef, useState, type FormEvent } from 'react'
 import { Task1Visual } from '@/components/task1/Task1Visual'
-import { Input, Select, Textarea, Button } from '@/components/ui/controls'
+import { Input, Select, Textarea, Button, Radio, Checkbox } from '@/components/ui/controls'
 import type { RecognizedQuestion } from '@/lib/question-bank/private-upload'
 import { buildUploadedWritingQuestion, UploadMaxBytes } from '@/lib/uploaded-writing-task'
 import styles from './practice.module.css'
@@ -90,7 +90,7 @@ export function UploadedTaskPanel() {
   }
 
   return (
-    <section className={styles.panel} aria-label="上传题目">
+    <section className="ds-panel ds-inset ds-stack" aria-label="上传题目">
       {preview ? (
         <form className={styles.form} aria-labelledby="upload-preview" method="POST"
           action={`/api/user/uploaded-writing-tasks/${preview.id}`} onSubmit={confirm}>
@@ -122,17 +122,16 @@ export function UploadedTaskPanel() {
             <summary>申请公开收录（可选）</summary>
             <fieldset className={styles.group}>
               <legend>公开收录授权</legend>
-              <label>
-                <input type="checkbox" name="allowReview" checked={allowReview} onChange={(event) => setAllowReview(event.target.checked)} />
+              <Checkbox name="allowReview" checked={allowReview} onChange={(event) => setAllowReview(event.target.checked)}>
                 我有权授权平台审核这份题目及附件，并在通过版权检查后公开收录。
-              </label>
+              </Checkbox>
               <label className="custom-task-editor">
                 <span>来源网址</span>
                 <Input type="url" name="sourceUrl" maxLength={2048} disabled={!allowReview || busy} />
               </label>
             </fieldset>
           </details>
-          <div className={styles.actions}>
+          <div className={`ds-actions ${styles.actions}`}>
             <Button variant="secondary" disabled={busy} onClick={() => {
               requestId.current = undefined
               setMessage('')
@@ -149,9 +148,9 @@ export function UploadedTaskPanel() {
           onChange={() => { requestId.current = undefined }}>
           <fieldset className={styles.group} disabled={busy}>
             <legend>题目来源</legend>
-            <div className={styles.choices}>
-              <label><input type="radio" name="entry" checked={entry === 'file'} onChange={() => setEntry('file')} /> 图片或文件</label>
-              <label><input type="radio" name="entry" checked={entry === 'text'} onChange={() => { setEntry('text'); setFile(null) }} /> 粘贴文字</label>
+            <div className="ds-actions">
+              <label className="ds-choice"><Radio name="entry" checked={entry === 'file'} onChange={() => setEntry('file')} /> 图片或文件</label>
+              <label className="ds-choice"><Radio name="entry" checked={entry === 'text'} onChange={() => { setEntry('text'); setFile(null) }} /> 粘贴文字</label>
             </div>
           </fieldset>
           {entry === 'file' ? (
@@ -165,7 +164,7 @@ export function UploadedTaskPanel() {
                 }
               }}>
               <span>题目文件（PNG、JPEG、WebP 或 UTF-8 TXT，可拖放）</span>
-              <input ref={inputRef} type="file" name="file" required disabled={busy} accept="image/png,image/jpeg,image/webp,.txt,text/plain"
+              <Input ref={inputRef} type="file" name="file" required disabled={busy} accept="image/png,image/jpeg,image/webp,.txt,text/plain"
                 onChange={(event) => setFile(event.currentTarget.files?.[0] ?? null)} />
             </label>
           ) : (
