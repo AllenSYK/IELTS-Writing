@@ -139,7 +139,7 @@ export async function verifyModule01({ appOrigin, dbOrigin, output, cookie, writ
       await page.getByRole('heading', { name: '题库暂时加载失败' }).waitFor({ timeout: 20_000 })
       assert.equal(delivered, 0)
       await page.getByRole('button', { name: '重试', exact: true }).click()
-      const search = page.getByRole('searchbox')
+      const search = page.getByPlaceholder('搜索题目、关键词、来源')
       await search.fill('transport')
       await search.press('Enter')
       await page.getByRole('button', { name: '展开高级筛选' }).click()

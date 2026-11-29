@@ -54,3 +54,13 @@
 `npm run ci` 与 `npm run migration:check`，在无真实环境文件的隔离路径构建。按模块 00 启动回环，运行 `MODULE09_QR_RUNTIME=<隔离二维码依赖> node tests/audit/module10-browser-suite.mjs <证据目录>`。用 `node tests/audit/module10-migration-replay.mjs <安装 embedded-postgres@17.12.0-beta.19 的隔离目录>` 重放冷备恢复。Stripe 沙箱脚本支持 `--api-card` 检查测试卡的支付结果、退款与拒付。
 
 Chrome 158 回环测试实际断网并冻结标签 300 秒。Task 1 倒计时从 20:00 到 14:58，作文保留，恢复连接后保存成功。可在隔离构建中运行 `MODULE10_IDLE_MS=300000 node tests/audit/browser-baseline.mjs <证据目录>`。30 分钟、60 分钟和物理设备隔夜验收仍待执行。用模考或不限时写作保存可辨认草稿，检查恢复后的会话、剩余时间、首次保存，重做断网及多浏览器场景。 [浏览器和恢复证据](evidence/module10-verification.json)
+
+## 模块 10B · 唯一候选与预发布
+
+独立分支 codex/ielts-v8-release-candidate 从 73bdeb2 开始。以测试名对账确认 365 对 316 的净差 49，其中 55 项为工作树新增或改名，6 项为旧候选仍有的替换项。归并 11 个历史迁移和 6 组 SQL，恢复必要的历史错题、作文资料、草稿、自适应兼容与题库源码及可复跑 E2E。精确差集和未覆盖文件见[源码清单](evidence/module10b-git-inventory.json)。
+
+候选修复原生草稿弹窗闭合状态、错题复习浮层视口定位、旧模考/真题 URL、个人学习趋势 Y 轴和旧会员权限读取。区分地图旧读 schema、写入边界和负向测试。外围将 line_graph 归一，并拒绝错配的双饼图降级。既有图表绘制、协议和原始生成文件的异动以[保护范围](TASK1-PROTECTION.md)单列。旧配置价格、权益和会员期限保持原承诺。
+
+已获现有团队、$0 新增费用的隔离环境授权。独立 Supabase 已应用 19 批真实 schema，18 组事务测试通过。Vercel 项目有部署保护并使用独立预览配置。实际部署 SHA、日志和画面证据按[最终报告](FINAL-RELEASE-REPORT.md)验收。正式上线及 R01 生产权限变更另需批准。
+
+[完整要求](V8-REQUIREMENT-TRACEABILITY.md) [阻塞](RELEASE-BLOCKERS.md) [迁移](MIGRATION-RECONCILIATION.md) [算法](FINAL-ALGORITHM-AUDIT.md) [预发布](STAGING-ACCEPTANCE.md)

@@ -1,0 +1,568 @@
+{
+  "scope": "new free isolated hosted Supabase, no imported production rows",
+  "sourceFiles": 71,
+  "batches": [
+    {
+      "name": "v8_stage_schema_01",
+      "sha256": "2a493aebc0de8fe3d6bc8aa4ea2ee5a41f47b743d8061a43850fd19310f83414",
+      "files": [
+        {
+          "source": "20260615000100_license_system.sql",
+          "sha256": "2acb70e79535ebb9c86b7b0b0e1242534b1012156f6e62d557a4be831427a4dc",
+          "adaptations": []
+        },
+        {
+          "source": "20260615052200_admin_update_release_system.sql",
+          "sha256": "beff3e4758219abaacd1a7935aa8ff431cbfe8cc93a58a32f345593d097f8613",
+          "adaptations": []
+        },
+        {
+          "source": "20260615081240_allow_manual_update_release_records.sql",
+          "sha256": "d5fd3741f03f8190b668b0ecf24e062e715a7064afd46a98bfa5a4fffe3480c5",
+          "adaptations": []
+        },
+        {
+          "source": "20260615103000_r2_release_and_annotation_records.sql",
+          "sha256": "a00fd5c4c89dc20b0165a24ebc51d7b88ac3d28b779a9f4094ff0158d801b8e4",
+          "adaptations": []
+        },
+        {
+          "source": "20260616093000_admin_settings.sql",
+          "sha256": "8bc4cef050a63d06d5e0f9c6efc32872267d9b19d6af3f93c9989d230e9a5dfe",
+          "adaptations": []
+        },
+        {
+          "source": "20260616135719_create_support_feedback.sql",
+          "sha256": "ebebf2e94d99703ea99a88115b9879834c590bd3dbbf45fe85314ef816f20d91",
+          "adaptations": []
+        },
+        {
+          "source": "20260616190829_add_support_feedback_priority.sql",
+          "sha256": "8560eba9fae12c11e7834e05d9183b19acd894b41b6e0c359978d99b7ce719de",
+          "adaptations": []
+        },
+        {
+          "source": "20260617170825_web_auth_license_activation.sql",
+          "sha256": "28e6fd627416f59722fb31a67a10feddc1f27abc3eacdeea91f310e606ca46b9",
+          "adaptations": []
+        },
+        {
+          "source": "20260618055858_admin_portal_redesign.sql",
+          "sha256": "988d422e7dc3e4d6f5b1582295af203000ea4a3aa2e41f5ef0acbf2142e563e1",
+          "adaptations": []
+        },
+        {
+          "source": "20260618093000_email_verification_codes.sql",
+          "sha256": "f5f19ff07cd54765678d946e96f824609001e3cea95c7870b8fe8c731d95fb74",
+          "adaptations": []
+        }
+      ]
+    },
+    {
+      "name": "v8_stage_schema_02",
+      "sha256": "7ff2c2691df6fe79fa39562ac89700b70484abac1c0b21dc7f3154cb79459e07",
+      "files": [
+        {
+          "source": "20260618103007_reconcile_admin_portal_schema.sql",
+          "sha256": "328926ff30f0829bf1c6cc85571d10098ea8f58692bd7eb4d656d9353fd92f75",
+          "adaptations": []
+        }
+      ]
+    },
+    {
+      "name": "v8_stage_schema_03",
+      "sha256": "767dbc0fd3a56ffea593452182e3316f43e031fa45049315a36e0a200f2a38d3",
+      "files": [
+        {
+          "source": "20260618122229_fix_license_activation.sql",
+          "sha256": "4341c29a8735e7fbc1061532db0b5cc9b6ce1bfe114ef6d0f8c6eaaa6f7b0849",
+          "adaptations": []
+        },
+        {
+          "source": "20260619232239_account_records_and_agreements.sql",
+          "sha256": "b99f322bbad7940065c03ee5f92c79fc4652952449304c592f272ef1bb6a67ae",
+          "adaptations": []
+        },
+        {
+          "source": "20260620131332_custom_task_uploads_and_phone_profiles.sql",
+          "sha256": "e9b2d80d640c1dabee9513f85284f8c4fe246f5aaee132cf6b10872d17a54273",
+          "adaptations": []
+        },
+        {
+          "source": "20260621040923_automate_uploaded_task_recognition.sql",
+          "sha256": "2406eec36127474601ce4a5f314e8822618ac2c9b38d4e23d58920a9e41e0073",
+          "adaptations": []
+        },
+        {
+          "source": "20260621100700_draft_limits_and_full_test_drafts.sql",
+          "sha256": "2a61b3a1fea1ae5bd99f149cb1a27f2954926084232a0a3b42891ddfe5ff18d8",
+          "adaptations": []
+        }
+      ]
+    },
+    {
+      "name": "v8_stage_schema_04",
+      "sha256": "d9db8a5dd4bba0fadf239271cab5a6bfb6a8d9f1850c0f47ab89de54d13d57a4",
+      "files": [
+        {
+          "source": "20260623120000_study_plans_and_past_papers.sql",
+          "sha256": "b3f01e8d66af9b8932b86399b85a27596a6a5c8f9909e2f20cade1d3d862056e",
+          "adaptations": []
+        },
+        {
+          "source": "20260624120000_exam_sessions_and_recalled_questions.sql",
+          "sha256": "8c8ae9db0524aa57661eb40b468cc1f06eb22a83d46eb15b38e271f9404935e5",
+          "adaptations": []
+        },
+        {
+          "source": "20260624150000_past_paper_admin_editing.sql",
+          "sha256": "f264f224a9e8785273b70f4ccabf0f66e3b8b056ba6d4cef6eb47588a85b96fe",
+          "adaptations": []
+        },
+        {
+          "source": "20260624160000_past_paper_ai_classification.sql",
+          "sha256": "a0f3b11295fcf4fc294f8bf6570c95f73864c75f81aad90fc0eaa03f9a09a600",
+          "adaptations": []
+        },
+        {
+          "source": "20260628120000_increase_draft_delete_limit.sql",
+          "sha256": "b210157204b815708192c7d650fba338778598ea74ac42ba66e1655e37efda48",
+          "adaptations": []
+        },
+        {
+          "source": "20260629120000_admin_audit_logs.sql",
+          "sha256": "3e3ed816c131fd65b626afcc76e4131b4190b973377c4a2c2a0498ddb7d7312d",
+          "adaptations": []
+        },
+        {
+          "source": "20260629120000_enhance_study_plans.sql",
+          "sha256": "1fb895323c1d27e95ebaa50aaf0bece06f487fa78e494aef33a68a1ec83511fe",
+          "adaptations": []
+        }
+      ]
+    },
+    {
+      "name": "v8_stage_schema_05",
+      "sha256": "4684d7bca3b4a91dbfc4c3eba15fe7affe3ee3a697da7bf73f25cb67a4781dca",
+      "files": [
+        {
+          "source": "20260629150000_admin_overview_stats.sql",
+          "sha256": "082c2bb4f8ef2cca8d09d77bf6bc28eb0e29891738a7fc8656340344f32fd478",
+          "adaptations": []
+        },
+        {
+          "source": "20260629160000_restrict_admin_rpc_permissions.sql",
+          "sha256": "e3964e827fec46231aca8e6a5355239266e48c09a5cfdc3b68e70676d4d33ba3",
+          "adaptations": []
+        },
+        {
+          "source": "20260629170000_distributed_rate_limits.sql",
+          "sha256": "159395a39190fce74841636d82050daea4c2e0e4f47fd919e7b9bbb986b991cb",
+          "adaptations": []
+        },
+        {
+          "source": "20260630190000_reconcile_study_plan_schema.sql",
+          "sha256": "c45ea2e5c0d1963058689976b74d268c0b377d2c060c4be3a66076c180f97cf4",
+          "adaptations": []
+        }
+      ]
+    },
+    {
+      "name": "v8_stage_schema_06",
+      "sha256": "d0cfcd05ef83e479a45d0f207929f9e62c62e1187a3dafedcda700fd08ed0af1",
+      "files": [
+        {
+          "source": "20260701120000_study_plan_jobs_and_adjustment_points.sql",
+          "sha256": "9fd3de628e98109cdabcb416eef43bb7faca31cecea0328e8f98f0dc6ca649fa",
+          "adaptations": []
+        },
+        {
+          "source": "20260701150000_fix_background_plan_save.sql",
+          "sha256": "ba4dbee5285ba2d9a8ae5fca7d4ad4d1f90155d263796210bd9226cd9d271a09",
+          "adaptations": []
+        },
+        {
+          "source": "20260702120000_privacy_consents.sql",
+          "sha256": "d14c471a10f9f9a7bcdc227a7acef361fe40967fd8c4f42d1c2b3fa1fdac7118",
+          "adaptations": []
+        },
+        {
+          "source": "20260703120000_question_source_ratio.sql",
+          "sha256": "68894e45aedbd89867784dfbdf7ac6ba236b7339661874a787b67debf3ee4307",
+          "adaptations": []
+        },
+        {
+          "source": "20260704120000_question_bank_display_metadata.sql",
+          "sha256": "151fec6725bd4e6c012275569b16181f93564ac621e3c1594244dfbdd57fe81e",
+          "adaptations": []
+        },
+        {
+          "source": "20260704120001_backfill_question_display_metadata.sql",
+          "sha256": "02c3d58bea7c6f4a1b38f0f9a346c620fdd448d9271f60fba433f58ec0a3f3b1",
+          "adaptations": []
+        }
+      ]
+    },
+    {
+      "name": "v8_stage_schema_07",
+      "sha256": "00ec65bec22b6e73d85e275ecfbee68221c7b118ffb366141d4bdf9a355b71f5",
+      "files": [
+        {
+          "source": "20260705120000_generation_job_reliability.sql",
+          "sha256": "82e0a7e044b4ce0b2efd991563a60206a34e9e540f4a37662b38f382c575bfb1",
+          "adaptations": []
+        },
+        {
+          "source": "20260706120000_analysis_refresh.sql",
+          "sha256": "69edeb4c5678b83e6743eac93418ddc54a08f7283817cb845580cefe16f09fa1",
+          "adaptations": []
+        },
+        {
+          "source": "20260707120000_fix_task_type_and_timeout.sql",
+          "sha256": "5bdc08667bc8f00dbd46c69129099de55074a1c5a49cba37b1fdb0e80c2c5354",
+          "adaptations": []
+        },
+        {
+          "source": "20260707120000_profile_display_name.sql",
+          "sha256": "807b5ff6465e076b66355539bb9993bbfafebed5be36d9aaf5408c1edc1316e6",
+          "adaptations": []
+        },
+        {
+          "source": "20260708120000_past_paper_performance_indexes.sql",
+          "sha256": "26bd764430611d668d344a2f2213c6d8c8b58565e5b56fbf387091d14679f6bd",
+          "adaptations": [
+            "Non-concurrent build for empty isolated database"
+          ]
+        },
+        {
+          "source": "20260725101841_refine_drafts_plan_quota_and_manual_average.sql",
+          "sha256": "ee3aa9880ec6a8b8144a4b698ac47373c93ef85a628338d6cb628bc5fa145f71",
+          "adaptations": []
+        },
+        {
+          "source": "20260725122513_fix_verified_user_experience_issues.sql",
+          "sha256": "ac8f9abd0c0650111b04cc865a618067581dc99d5db0d7a97fad608910c19362",
+          "adaptations": []
+        }
+      ]
+    },
+    {
+      "name": "v8_stage_schema_08",
+      "sha256": "c8762cf63c6ce2aa2b374a4069339d15c8663d028303f704515a4b78962af99e",
+      "files": [
+        {
+          "source": "20260725153201_harden_admin_mutations.sql",
+          "sha256": "c14c81639fbd4be94de07ae24451d17e5cdbab8f1c7ad37bee04535eba03acf0",
+          "adaptations": []
+        },
+        {
+          "source": "20260802095744_navigation_auth_performance.sql",
+          "sha256": "fc4e4b3e98c0d10bbd521aed35dba7e67e0c325e32342acdb7fa0f8b55b6f111",
+          "adaptations": [
+            "Use the enclosing hosted migration transaction"
+          ]
+        },
+        {
+          "source": "20260802184926_password_recovery_request_limits.sql",
+          "sha256": "1a751464f26990bb18096bba897cc7c052d744cf9bbe5b3c18e34d0025ddfecb",
+          "adaptations": []
+        },
+        {
+          "source": "20261024120000_support_feedback_workflow.sql",
+          "sha256": "862b34f990f877c1028f4911d65e2fda2dff1448925964b617fb6e104f4538ac",
+          "adaptations": []
+        },
+        {
+          "source": "20261024130000_admin_list_pagination.sql",
+          "sha256": "c9bada004ed3e3b6af8e9e67314e2b40e56c486cb530ae2ca93158ff69b44fc3",
+          "adaptations": []
+        },
+        {
+          "source": "20261025033357_repair_support_feedback_workflow_schema.sql",
+          "sha256": "00ff4b5f0857e6d018be7c62a06299ecb92ce699037edd237450a9c3610e0933",
+          "adaptations": []
+        }
+      ]
+    },
+    {
+      "name": "v8_stage_schema_09",
+      "sha256": "4094d4498498ec0415f6790cc4672a30dfe9c96d46b93c73df52c92c0dac39bf",
+      "files": [
+        {
+          "source": "20261025160805_stripe_subscriptions.sql",
+          "sha256": "87abb1411cdf7f866c32db29f32ee1b1065057fe44c824854c07efee24dd4497",
+          "adaptations": []
+        },
+        {
+          "source": "20261103194754_stripe_prepaid_memberships.sql",
+          "sha256": "9d6c4a7e73c0fa62395491bfbcea1d2573ba6f85523ee958f6cfc6f4d71d92e0",
+          "adaptations": []
+        },
+        {
+          "source": "20261103231708_stripe_free_trials.sql",
+          "sha256": "7c57077a7d17a2f13fce4daffcbc5b1250edc3b4023634cbf70ce061d433a2d3",
+          "adaptations": []
+        },
+        {
+          "source": "20261103233739_preserve_trial_fields_during_rollout.sql",
+          "sha256": "e86257e0a2023043cdaa8109f46cca560874f77775cec59f9ef4f68bc9127ced",
+          "adaptations": []
+        },
+        {
+          "source": "20261104041614_admin_membership_entitlements.sql",
+          "sha256": "00f472c628d313289b45796a128c52d64b990d4b218054bbda3890328b44d31c",
+          "adaptations": []
+        },
+        {
+          "source": "20261104041909_fix_membership_grant_permissions.sql",
+          "sha256": "b1596e52baf0c39745d58707228008491f8bc674ea0b8e605171ccf5ac885862",
+          "adaptations": []
+        }
+      ]
+    },
+    {
+      "name": "v8_stage_schema_10",
+      "sha256": "1bbb9361520bde82cfdfad66cf04441727bfd90f444c7b27d3da4bb3c5173282",
+      "files": [
+        {
+          "source": "20261109201950_adaptive_study_planner.sql",
+          "sha256": "01dc9e701f075c195377d43657aba4aacd73d32282146f73548ed07f107cccff",
+          "adaptations": []
+        },
+        {
+          "source": "20261113053629_ai_writing_question_bank.sql",
+          "sha256": "019b6ca0070fb23adc820e32cd845bd2e9fbfad16c2cc52a9d33c1c26542e915",
+          "adaptations": []
+        },
+        {
+          "source": "20261126002655_correct_australian_travel_table_growth_rates.sql",
+          "sha256": "2432cd18d7fcf2e0522248eb64a2f59c249eb715d35c1428b84e6ce4d987505b",
+          "adaptations": []
+        },
+        {
+          "source": "20261126013750_protect_learning_data_and_draft_sync.sql",
+          "sha256": "777870cf92ec50e275683e4cd00db3626014ac8f3701be7dd98205543fb9421a",
+          "adaptations": []
+        },
+        {
+          "source": "20261126014638_converge_error_notebook_writes.sql",
+          "sha256": "a18a86fe1162f4d75e0eff0e506e566dbe1fc1504b00d44303b7f658d0f75e42",
+          "adaptations": []
+        }
+      ]
+    },
+    {
+      "name": "v8_stage_schema_11",
+      "sha256": "9d2849ac4153dc449f2717996f52b798628269fa7197ec895ee386be62d5424f",
+      "files": [
+        {
+          "source": "20261126015000_classify_nonpayment_membership_grants.sql",
+          "sha256": "3e3a77debea80cc66f4e21e56daf7783784069342ceeabff4279d560b8fbaf1b",
+          "adaptations": []
+        },
+        {
+          "source": "20261126015240_stabilize_study_plan_generation_and_record_queries.sql",
+          "sha256": "200da63816600281fe208cf6946715503697d7fb9b87f03a81e12a8258f0b097",
+          "adaptations": []
+        },
+        {
+          "source": "20261126054527_save_error_review_atomically.sql",
+          "sha256": "7f270a81f286f2fcef2e28344de53d2f00f81a416a7266f929f0985c36026ac9",
+          "adaptations": []
+        }
+      ]
+    },
+    {
+      "name": "v8_stage_schema_12",
+      "sha256": "716fe4defb22dba6ee1a488fcf7d5aed8acea5b7a4613a1a878ebfd34bde11c3",
+      "files": [
+        {
+          "source": "20261126175750_deduplicate_error_notebook_issues.sql",
+          "sha256": "150ed9c3531c82c1bcd0eb8cbdc1899e220ebaf5843d40df8cbdcd408c5543cf",
+          "adaptations": []
+        }
+      ]
+    },
+    {
+      "name": "v8_stage_schema_13",
+      "sha256": "959da19e42bfd5de535ce81d6fb91aa3c367b54c2bd21414b1bf62577144aed7",
+      "files": [
+        {
+          "source": "20261128093718_ai_gateway_usage_ledger.sql",
+          "sha256": "98f4b7993d891071cbe3c5bc321c3a17a4f4672e3ffd8d0a7b64cd8fd80c6b48",
+          "adaptations": []
+        }
+      ]
+    },
+    {
+      "name": "v8_stage_schema_14",
+      "sha256": "d9b2d0d1b2108f00e0009d1c1171327e0017614648f04ead987fb4233d534de7",
+      "files": [
+        {
+          "source": "20261128101137_ai_member_quota.sql",
+          "sha256": "73a85bcf50e5dc4c331e287dc5a49c9d20c6467e6907491b43c8994d86098cdf",
+          "adaptations": []
+        }
+      ]
+    },
+    {
+      "name": "v8_stage_schema_15",
+      "sha256": "d169b4b754c852258fc96fee19a95d5842f5ccf55bc085633145ff0006a85908",
+      "files": [
+        {
+          "source": "20261128151527_writing_question_intake.sql",
+          "sha256": "3ce66ec4a2a0131c4f00a6810ba845baeae5edd4e26f0c96ea23e7325ee974de",
+          "adaptations": []
+        },
+        {
+          "source": "20261128173000_writing_assessment_versions.sql",
+          "sha256": "ecec0dc5e5f1120b3a04df2a26924f1a5a55e3c512edefd4f4364da763a0b6bc",
+          "adaptations": [
+            "Use the enclosing hosted migration transaction"
+          ]
+        },
+        {
+          "source": "20261128173500_writing_report_history.sql",
+          "sha256": "d3c50bd5d88d7ffa4ee7e3c10c707f5cc6ed4966e6d711923855bc1893a71980",
+          "adaptations": [
+            "Use the enclosing hosted migration transaction"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "v8_stage_schema_16",
+      "sha256": "bf53bf91b1daf90c3acde8bb85f9faed989a25f5f7b5996e5595c1a356708d38",
+      "files": [
+        {
+          "source": "20261128210347_skill_mastery.sql",
+          "sha256": "c95b7619cdddf7b9607bb69832f2d48c518892b1c99a56f1b2d6912c00f482c8",
+          "adaptations": [
+            "Use the enclosing hosted migration transaction"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "v8_stage_schema_17",
+      "sha256": "496b71451a2b5926658fdc5168753b42787fede141192d61c107e6095ad7e586",
+      "files": [
+        {
+          "source": "20261128213959_adaptive_learning_v2.sql",
+          "sha256": "29c54430e48e31ac92764a41cedd4aac2008dc0297778b811a527e248f35a520",
+          "adaptations": [
+            "Use the enclosing hosted migration transaction"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "v8_stage_schema_18",
+      "sha256": "787772731fd81d676b83fd56f6c8ca95a5b29f9c27c65d311565602a2c8a3daf",
+      "files": [
+        {
+          "source": "20261129010933_membership_payments_v2.sql",
+          "sha256": "1ffe0a79633fd4fc615e16a6cf13ba026ddf626c2018a39699832bad4207d2fe",
+          "adaptations": []
+        }
+      ]
+    },
+    {
+      "name": "v8_stage_schema_19",
+      "sha256": "a6c1a673beb8aedd10345683b26f28db400432c4728f3d82ba39b6ca267eea7b",
+      "files": [
+        {
+          "source": "20261129020158_website_announcements_and_feedback_threads.sql",
+          "sha256": "70689a8699ba661a0bb5cd331ce1f8a52653cd0e43c53d6a570439113ff534a6",
+          "adaptations": [
+            "Use the enclosing hosted migration transaction"
+          ]
+        },
+        {
+          "source": "20261129022558_restrict_generation_job_rpc.sql",
+          "sha256": "eeaa70913694e1532e293c3fa7e92a1ce13a81748b8d8ce9196497ec0d0496b7",
+          "adaptations": [
+            "Use the enclosing hosted migration transaction"
+          ]
+        }
+      ]
+    }
+  ],
+  "sqlTests": [
+    {
+      "file": "supabase/tests/adaptive_learning_v2.sql",
+      "result": "pass"
+    },
+    {
+      "file": "supabase/tests/adaptive_study_planner.sql",
+      "result": "pass"
+    },
+    {
+      "file": "supabase/tests/ai_gateway_ledger.sql",
+      "result": "pass"
+    },
+    {
+      "file": "supabase/tests/ai_member_quota.sql",
+      "result": "pass"
+    },
+    {
+      "file": "supabase/tests/ai_writing_question_bank.sql",
+      "result": "pass"
+    },
+    {
+      "file": "supabase/tests/error_notebook_identity.sql",
+      "result": "pass"
+    },
+    {
+      "file": "supabase/tests/error_notebook_reviews.sql",
+      "result": "pass"
+    },
+    {
+      "file": "supabase/tests/learning_data_regressions.sql",
+      "result": "pass"
+    },
+    {
+      "file": "supabase/tests/license_activation.sql",
+      "result": "pass"
+    },
+    {
+      "file": "supabase/tests/membership_entitlements.sql",
+      "result": "pass"
+    },
+    {
+      "file": "supabase/tests/membership_payments_v2.sql",
+      "result": "pass"
+    },
+    {
+      "file": "supabase/tests/stripe_free_trials.sql",
+      "result": "pass"
+    },
+    {
+      "file": "supabase/tests/stripe_prepaid_memberships.sql",
+      "result": "pass"
+    },
+    {
+      "file": "supabase/tests/stripe_subscriptions.sql",
+      "result": "pass"
+    },
+    {
+      "file": "supabase/tests/website_announcements_and_feedback_threads.sql",
+      "result": "pass"
+    },
+    {
+      "file": "supabase/tests/writing_assessment_versions.sql",
+      "result": "pass"
+    },
+    {
+      "file": "supabase/tests/writing_question_intake.sql",
+      "result": "pass"
+    },
+    {
+      "file": "supabase/tests/writing_skill_mastery.sql",
+      "result": "pass"
+    }
+  ],
+  "excludedHistory": [
+    "20260630120000_clean_map_v1_data.sql"
+  ]
+}

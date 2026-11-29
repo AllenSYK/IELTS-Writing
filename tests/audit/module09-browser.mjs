@@ -124,7 +124,7 @@ export async function verifyModule09({ browser, appOrigin, cookie, adminCookie, 
     await home.getByRole('button', { name: '显示密码' }).click()
     assert.equal(await home.locator('input[name="password"]').getAttribute('autocomplete'), 'current-password')
     await home.goto(appOrigin + '/forgot-password')
-    await home.getByRole('heading', { name: '找回密码' }).waitFor()
+    await home.getByRole('heading', { name: '验证你的邮箱' }).waitFor()
 
     await admin.goto(appOrigin + '/admin/announcements')
     await admin.getByLabel('标题').fill('隔离公告验收')

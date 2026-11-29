@@ -1,0 +1,192 @@
+{
+  "observed": "2026-11-29",
+  "scope": "Production Supabase read-only migration ledger and aggregate catalog",
+  "migrations": [
+    {
+      "version": "20260615000100",
+      "name": "license_system"
+    },
+    {
+      "version": "20260615052200",
+      "name": "admin_update_release_system"
+    },
+    {
+      "version": "20260615081240",
+      "name": "allow_manual_update_release_records"
+    },
+    {
+      "version": "20260618123216",
+      "name": "fix_license_activation"
+    },
+    {
+      "version": "20260621042404",
+      "name": "automate_uploaded_task_recognition"
+    },
+    {
+      "version": "20260621125050",
+      "name": "emergency_read_guard"
+    },
+    {
+      "version": "20260621125104",
+      "name": "gate_writing_records_reads_with_runtime_flag"
+    },
+    {
+      "version": "20260621144900",
+      "name": "allow_runtime_flag_read_for_history_policy"
+    },
+    {
+      "version": "20260629120000",
+      "name": "admin_audit_logs"
+    },
+    {
+      "version": "20260629150000",
+      "name": "admin_overview_stats"
+    },
+    {
+      "version": "20260629160000",
+      "name": "restrict_admin_rpc_permissions"
+    },
+    {
+      "version": "20260629170000",
+      "name": "distributed_rate_limits"
+    },
+    {
+      "version": "20260630174846",
+      "name": "add_error_extracted_at_to_writing_records"
+    },
+    {
+      "version": "20260702120000",
+      "name": "privacy_consents"
+    },
+    {
+      "version": "20260725123403",
+      "name": "refine_drafts_plan_quota_and_manual_average"
+    },
+    {
+      "version": "20260725123430",
+      "name": "fix_verified_user_experience_issues"
+    },
+    {
+      "version": "20260802191448",
+      "name": "password_recovery_request_limits"
+    },
+    {
+      "version": "20261025033357",
+      "name": "repair_support_feedback_workflow_schema"
+    },
+    {
+      "version": "20261025160805",
+      "name": "stripe_subscriptions"
+    },
+    {
+      "version": "20261103194754",
+      "name": "stripe_prepaid_memberships"
+    },
+    {
+      "version": "20261103231708",
+      "name": "stripe_free_trials"
+    },
+    {
+      "version": "20261103233739",
+      "name": "preserve_trial_fields_during_rollout"
+    },
+    {
+      "version": "20261104041614",
+      "name": "admin_membership_entitlements"
+    },
+    {
+      "version": "20261104041909",
+      "name": "fix_membership_grant_permissions"
+    },
+    {
+      "version": "20261109201950",
+      "name": "adaptive_study_planner"
+    },
+    {
+      "version": "20261113053629",
+      "name": "ai_writing_question_bank"
+    },
+    {
+      "version": "20261126013750",
+      "name": "protect_learning_data_and_draft_sync"
+    },
+    {
+      "version": "20261126014638",
+      "name": "converge_error_notebook_writes"
+    },
+    {
+      "version": "20261126015000",
+      "name": "classify_nonpayment_membership_grants"
+    },
+    {
+      "version": "20261126015240",
+      "name": "stabilize_study_plan_generation_and_record_queries"
+    },
+    {
+      "version": "20261126054527",
+      "name": "save_error_review_atomically"
+    },
+    {
+      "version": "20261126175750",
+      "name": "deduplicate_error_notebook_issues"
+    }
+  ],
+  "summary": {
+    "entitled_accounts": 5,
+    "sources": {
+      "entitlement": 5
+    },
+    "rpc": [
+      {
+        "anon": false,
+        "args": "p_plan_id uuid, p_user_id uuid, p_lease uuid, p_key text, p_start date, p_through date, p_period_end date, p_diagnosis jsonb, p_preferences jsonb, p_goals jsonb, p_reason text, p_tasks jsonb",
+        "proname": "commit_adaptive_study_plan",
+        "service_role": true,
+        "authenticated": false,
+        "security_definer": false
+      },
+      {
+        "anon": true,
+        "args": "p_user_id uuid",
+        "proname": "get_active_generation_job",
+        "service_role": true,
+        "authenticated": true,
+        "security_definer": true
+      },
+      {
+        "anon": false,
+        "args": "p_user_id uuid",
+        "proname": "get_membership_access_state",
+        "service_role": true,
+        "authenticated": false,
+        "security_definer": false
+      },
+      {
+        "anon": false,
+        "args": "",
+        "proname": "mark_timed_out_generation_jobs",
+        "service_role": true,
+        "authenticated": false,
+        "security_definer": true
+      },
+      {
+        "anon": false,
+        "args": "p_job_id uuid, p_user_id uuid, p_period_start date, p_period_end date, p_through date, p_diagnosis jsonb, p_preferences jsonb, p_goals jsonb, p_tasks jsonb",
+        "proname": "save_adaptive_study_plan",
+        "service_role": true,
+        "authenticated": false,
+        "security_definer": false
+      },
+      {
+        "anon": false,
+        "args": "p_job_id uuid, p_user_id uuid, p_period_start date, p_period_end date, p_diagnosis jsonb, p_preferences jsonb, p_goals jsonb, p_ai_model text, p_tasks jsonb",
+        "proname": "save_generated_study_plan",
+        "service_role": true,
+        "authenticated": false,
+        "security_definer": false
+      }
+    ],
+    "job_rls": true,
+    "budget_table_exists": false
+  }
+}

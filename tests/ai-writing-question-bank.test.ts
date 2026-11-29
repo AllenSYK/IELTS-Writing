@@ -40,7 +40,7 @@ test('map generation retries malformed panels and returns the model’s labeled 
   t.after(setAiTestTransport(async (_url, options) => {
     requests.push(JSON.parse(String(options?.body)))
     return aiResponse({
-      ...prompt, 
+      ...prompt,
       mapSpec: requests.length === 1 ? { ...mapSpec, panels: [] } : mapSpec
     })
   }))
