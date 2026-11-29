@@ -9,7 +9,10 @@
     "lintWarnings": 20,
     "typecheck": true,
     "build": true,
-    "migrationStatic": true
+    "migrationStatic": true,
+    "legacyMapGuard": false,
+    "legacyMapGuardMatched": 6,
+    "earlierUnicodePathGuardResultInvalid": true
   },
   "packageAudit": {
     "next": "16.4.6",
@@ -49,7 +52,8 @@
     ],
     "newJobRpcServiceRoleOnly": true,
     "quotaContenders": 16,
-    "admittedOperations": 1
+    "admittedOperations": 1,
+    "followupReplay": "module10-migration-replay.json"
   },
   "browsers": {
     "01": {
@@ -129,7 +133,11 @@
     "walletAvailable": false,
     "triedHostedCard": true,
     "finishedHostedCard": false,
-    "scope": "test"
+    "scope": "test",
+    "directCardPaymentIntent": true,
+    "directPartialRefund": true,
+    "directFullRefund": true,
+    "directDispute": true
   },
   "performance": {
     "baseline": {
@@ -188,5 +196,13 @@
     "build": true,
     "migrationStatic": true,
     "legacyMapGuard": false
+  },
+  "chromeOfflineFreeze": {
+    "browser": "158.0.8127.37",
+    "frozenForMs": 300008,
+    "timerBefore": 1200,
+    "timerAfter": 898,
+    "draftPreserved": true,
+    "draftSavedAfterReconnect": true
   }
 }

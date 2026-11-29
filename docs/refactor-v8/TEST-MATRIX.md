@@ -149,11 +149,11 @@ AUDIT_PUBLIC_SMOKE=1 node tests/audit/browser-baseline.mjs "$audit_dir/result" "
 
 | 检查 | 实际观察 |
 | --- | --- |
-| 工作树质量 | 365 项测试通过，旧地图守卫、TypeScript、构建、静态迁移检查通过。升级 lint 后 0 错误、20 条警告。 |
-| PostgreSQL | 八组脚本通过。16 连接额度压力、两连接入账或公告竞争、历史兼容与 RLS、旧任务查询函数服务角色授权。 |
-| 浏览器 | 七段回环旅程、两套既有学习 E2E、公开页通过。Playwright Chrome 和 WebKit；Safari 26.5.2 实机验证公开演示及登录。 |
+| 工作树质量 | 365 项单元测试、TypeScript、构建、静态迁移检查通过。此前中文目录下的地图守卫结果因路径未解码无效。修复后真实扫描失败，含一处运行时 schema 和五处旧协议拒绝测试。升级 lint 后 0 错误、20 条警告。 |
+| PostgreSQL | 八组模块脚本通过。16 连接额度压力、两连接入账或公告竞争、历史兼容与 RLS、旧任务查询函数服务角色授权。复验按完整文件名运行 71 个工作区迁移，从隔离冷备恢复，随后 18 组 SQL 测试通过。 |
+| 浏览器 | 七段回环旅程、两套既有学习 E2E、公开页通过。Playwright Chrome 和 WebKit，Safari 26.5.2 实机验证公开演示及登录。Chrome 158 实际断网并冻结 5 分钟，倒计时赶上实时时间，作文保留且重连保存。 |
 | Task 1 和 PDF | 15 样本的 30 张截图逐字节一致，真实导出 PDF 为三页 A4，Poppler 渲染核对了图表、中文评语及分页。 |
-| 依赖和运行时 | `npm audit --omit=dev` 零个已知公告。静态浏览器产物没有命中服务端密钥配置名称。Stripe 测试账户实际创建两个 Checkout，主机卡表单验证未通过。 |
+| 依赖和运行时 | `npm audit --omit=dev` 零个已知公告。静态浏览器产物没有命中服务端密钥配置名称。Stripe 测试账户实际创建两个 Checkout，单独 API 验证测试卡扣款、部分和全额退款、拒付。托管卡表单仍待验。 |
 | 部署候选 | 独立 Git 候选 316 项单元测试、类型检查、构建和静态迁移检查通过。完整 CI 的旧地图守卫失败，仍需解决已登记的历史地图守卫差异、两组重复迁移版本、隔离恢复、真实付款、版本化预算和人工验收。 |
 
-[全量验收与回滚步骤](MODULE-10.md) [机器证据](evidence/module10-verification.json)
+[全量验收与回滚步骤](MODULE-10.md) [机器证据](evidence/module10-verification.json) [迁移和恢复](evidence/module10-migration-replay.json)

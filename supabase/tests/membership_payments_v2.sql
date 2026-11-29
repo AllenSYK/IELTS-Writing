@@ -27,6 +27,7 @@ begin
     or has_function_privilege('authenticated','public.membership_apply_payment(uuid,text,text,jsonb)','EXECUTE') then
     raise exception 'financial writes or proof exposed';
   end if;
+  insert into auth.users(id,email) values (inviter,'inviter@example.invalid') on conflict (id) do nothing;
   select code into strict invite_code from public.membership_invite_codes where user_id=inviter;
   insert into auth.users(id,email,raw_app_meta_data) values
     (buyer,'buyer@example.invalid',jsonb_build_object('membership_invite_code',invite_code));
@@ -34,7 +35,8 @@ begin
     (other_user,'other@example.invalid',jsonb_build_object('membership_invite_code',invite_code)),
     (admin_user,'admin@example.invalid','{}');
   insert into public.profiles(id,license_status,role) values
-    (inviter,'inactive','user'),(buyer,'inactive','user'),(other_user,'inactive','user'),(admin_user,'inactive','admin');
+    (inviter,'inactive','user'),(buyer,'inactive','user'),(other_user,'inactive','user'),(admin_user,'inactive','admin')
+  on conflict (id) do update set license_status=excluded.license_status,role=excluded.role;
   if (select inviter_id from public.membership_invites where invitee_id=buyer) is distinct from inviter
     or exists(select 1 from public.membership_invites where invitee_id=other_user) then
     raise exception 'registration does not enforce trusted metadata';

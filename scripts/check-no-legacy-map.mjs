@@ -13,9 +13,10 @@
  */
 
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join, extname } from 'node:path'
+import { join, extname, relative, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const ROOT = new URL('..', import.meta.url).pathname
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const SRC_DIRS = ['lib', 'components', 'app', 'tests']
 const EXTENSIONS = new Set(['.ts', '.tsx', '.mjs', '.js'])
 
@@ -64,42 +65,27 @@ const SKIP_PATTERNS = [
 
 function walkDir(dir) {
   const files = []
-  try {
-    const entries = readdirSync(dir)
-    for (const entry of entries) {
-      const fullPath = join(dir, entry)
-      if (SKIP_PATTERNS.some((p) => p.test(fullPath))) continue
-      try {
-        const stat = statSync(fullPath)
-        if (stat.isDirectory()) {
-          files.push(...walkDir(fullPath))
-        } else if (EXTENSIONS.has(extname(entry))) {
-          files.push(fullPath)
-        }
-      } catch {
-        // skip unreadable
-      }
+  for (const entry of readdirSync(dir)) {
+    const fullPath = join(dir, entry)
+    if (SKIP_PATTERNS.some((p) => p.test(fullPath))) continue
+    if (statSync(fullPath).isDirectory()) {
+      files.push(...walkDir(fullPath))
+    } else if (EXTENSIONS.has(extname(entry))) {
+      files.push(fullPath)
     }
-  } catch {
-    // skip unreadable dirs
   }
   return files
 }
 
-let failures = []
+const failures = []
 
 for (const dir of SRC_DIRS) {
   const fullPath = join(ROOT, dir)
   const files = walkDir(fullPath)
 
   for (const file of files) {
-    const relPath = file.replace(ROOT, '')
-    let content
-    try {
-      content = readFileSync(file, 'utf-8')
-    } catch {
-      continue
-    }
+    const relPath = relative(ROOT, file).split(sep).join('/')
+    const content = readFileSync(file, 'utf-8')
 
     for (const { pattern, message, allowIn } of FORBIDDEN_PATTERNS) {
       if (allowIn?.some((p) => relPath.endsWith(p))) continue

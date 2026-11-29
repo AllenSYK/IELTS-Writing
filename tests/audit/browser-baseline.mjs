@@ -32,6 +32,8 @@ const module06Ai = process.env.MODULE06_AI === '1'
 const module06 = process.env.MODULE06_ONLY === '1' || process.env.MODULE06_BROWSER === '1'
 const module05 = process.env.MODULE05_ONLY === '1' || process.env.MODULE05_BROWSER === '1'
 const module04 = process.env.MODULE04_BROWSER === '1' || process.env.MODULE04_ONLY === '1'
+const idleMs = Number(process.env.MODULE10_IDLE_MS || 0)
+assert.ok(Number.isSafeInteger(idleMs) && idleMs >= 0 && idleMs <= 15 * 60_000, 'Set a freeze duration below the Task 1 timer.')
 const questions = new Map(fixtures.map(({ question }) => [question.id, question]))
 const actor = { id: '8fb7738d-2286-4435-8fb7-7a679c8ed228', email: 'audit@example.invalid', role: 'authenticated', aud: 'authenticated' }
 const adminActor = { ...actor, id: '00000000-0000-4000-8000-000000000047', email: 'fixture-admin@example.invalid' }
@@ -260,6 +262,46 @@ try {
   } else if (process.env.MODULE01_ONLY === '1') {
     const { verifyModule01 } = await import('./module01-browser.mjs')
     report.module01 = await verifyModule01({ appOrigin, dbOrigin, output, cookie, writer })
+  } else if (idleMs) {
+    browser = await chromium.launch({ channel: 'chrome' })
+    const { context, page } = await open(desktop)
+    await page.goto(appOrigin + writer)
+    const editor = page.getByRole('textbox', { name: 'task1 writing editor' })
+    const timer = page.locator('.exam-timer')
+    const seconds = async () => (await timer.innerText()).trim().split(':').map(Number)
+      .reduce((total, value) => 60 * total + value, 0)
+    const session = await context.newCDPSession(page)
+    const essay = 'The offline audit draft survives a real browser freeze.'
+    await timer.waitFor()
+    await context.setOffline(true)
+    await editor.fill(essay)
+    const before = await seconds()
+    const started = performance.now()
+    await session.send('Page.setWebLifecycleState', { state: 'frozen' })
+    console.log(`Freezing Chrome for ${idleMs} ms with the network offline.`)
+    await new Promise(resolve => setTimeout(resolve, idleMs))
+    await session.send('Page.setWebLifecycleState', { state: 'active' })
+    const frozenForMs = timed(started)
+    assert.equal(await editor.inputValue(), essay)
+    const after = before - Math.floor(frozenForMs / 1000)
+    await page.waitForFunction(expected => {
+      const text = document.querySelector('.exam-timer')?.textContent?.trim()
+      const remaining = text?.split(':').map(Number).reduce((total, value) => 60 * total + value, 0)
+      return remaining >= Math.max(0, expected - 5) && remaining <= expected + 2
+    }, after)
+    const writesBeforeReconnect = draftWrites.length
+    await context.setOffline(false)
+    const updatedEssay = essay + ' Editing resumes after reconnection.'
+    await editor.fill(updatedEssay)
+    const deadline = Date.now() + 20_000
+    while (!draftWrites.slice(writesBeforeReconnect).some(draft => JSON.stringify(draft).includes(updatedEssay))) {
+      assert.ok(Date.now() < deadline, 'No draft persisted after reconnecting')
+      await new Promise(resolve => setTimeout(resolve, 200))
+    }
+    report.lifecycle = { browser: browser.version(), frozenForMs, timerBefore: before, timerAfter: await seconds(),
+      draftPreserved: true, draftSavedAfterReconnect: true }
+    console.log('Verified real Chrome freeze, countdown, draft and reconnect.')
+    await context.close()
   } else {
   if (process.env.AUDIT_PUBLIC_SMOKE === '1') {
     const publicTest = spawn(process.execPath, ['tests/e2e/public-site.mjs'], {

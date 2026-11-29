@@ -88,6 +88,49 @@ try {
   assert.equal(commits.length, 0)
   console.log('PASS real Stripe test-mode CNY one-time Checkout, price/version, reuse, unpaid guard')
 
+  if (process.argv.includes('--api-card')) {
+    // Direct sandbox PaymentIntents exercise Stripe itself without a hosted test card form.
+    // These are deliberately not Checkout orders and must not confer membership access.
+    const amount = 5999
+    const sandboxPayment = (payment_method: string) => stripe.paymentIntents.create({
+      amount, currency: 'cny', payment_method, confirm: true,
+      automatic_payment_methods: { enabled: true, allow_redirects: 'never' },
+      metadata: { purpose: 'module-10-card-api' },
+    })
+    const paid = await sandboxPayment('pm_card_visa')
+    assert.equal(paid.livemode, false)
+    assert.equal(paid.status, 'succeeded')
+    assert.equal(paid.amount_received, amount)
+    assert.equal(paid.currency, 'cny')
+    assert.equal(typeof paid.latest_charge, 'string')
+    const partial = await stripe.refunds.create({ payment_intent: paid.id, amount: 100 })
+    assert.equal(partial.status, 'succeeded')
+    assert.equal(partial.amount, 100)
+    const chargeId = paid.latest_charge as string
+    assert.equal((await stripe.charges.retrieve(chargeId)).amount_refunded, 100)
+    const remainder = await stripe.refunds.create({ payment_intent: paid.id })
+    assert.equal(remainder.status, 'succeeded')
+    assert.equal(remainder.amount, amount - 100)
+    assert.equal((await stripe.charges.retrieve(chargeId)).refunded, true)
+    console.log('PASS real Stripe sandbox CNY PaymentIntent, partial refund and full refund')
+
+    const contested = await sandboxPayment('pm_card_createDispute')
+    assert.equal(contested.livemode, false)
+    assert.equal(contested.status, 'succeeded')
+    let dispute
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const disputes = await stripe.disputes.list({ payment_intent: contested.id, limit: 1 })
+      dispute = disputes.data[0]
+      if (dispute) break
+      await setTimeout(750)
+    }
+    assert.ok(dispute)
+    assert.equal(dispute.livemode, false)
+    assert.equal(dispute.amount, amount)
+    assert.equal(dispute.reason, 'fraudulent')
+    assert.equal(commits.length, 0)
+    console.log('PASS real Stripe sandbox CNY dispute without issuing a membership')
+  }
 
   if (process.argv.includes('--pay-card')) {
     const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chrome' })

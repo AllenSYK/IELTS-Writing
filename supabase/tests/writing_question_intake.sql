@@ -15,6 +15,9 @@ declare
   paper_id uuid;
   candidate uuid;
   result jsonb;
+  initial_papers bigint;
+  initial_visible integer;
+  last_page integer;
 begin
   insert into auth.users(id) values(actor), (member);
   insert into public.writing_task_uploads (
@@ -41,9 +44,11 @@ begin
 
   entry := jsonb_build_object('row',1,'question',base,'raw',base,'issues','[]'::jsonb,'duplicates','[]'::jsonb,
      'features','{"exactHash":"paper-a","vector":{"version":1}}'::jsonb);
+  select count(*) into initial_papers from public.past_paper_questions;
+  initial_visible := (public.browse_question_bank('{}',1,12,'random','seed')->>'total')::integer;
   b1 := public.create_question_bank_preview(actor, 'test.csv', 'csv', jsonb_build_array(entry,
     entry || '{"row":2,"issues":["Missing picture"]}'));
-  if exists (select 1 from public.past_paper_questions) then raise exception 'Preview published a question'; end if;
+  if (select count(*) from public.past_paper_questions) <> initial_papers then raise exception 'Preview published a question'; end if;
   result := public.apply_question_bank_batch(actor, b1, array[1,2]);
   if result <> '{"blocked":1,"created":1}'::jsonb then raise exception 'Unexpected approval result: %', result; end if;
   select id into paper_id from public.past_paper_questions where question_bank_exact_hash = 'paper-a';
@@ -56,7 +61,7 @@ begin
   if result <> '{"linked":1,"ready":1}'::jsonb
      or (select state from public.question_bank_batches where id = b2) <> 'partial' then raise exception 'Chunk apply failed: %', result; end if;
   if public.apply_question_bank_batch(actor, b2, array[1,2]) <> '{"linked":2}'::jsonb then raise exception 'Chunk completion failed'; end if;
-  if (select count(*) from public.past_paper_questions) <> 1
+  if (select count(*) from public.past_paper_questions) <> initial_papers + 1
      or (select count(*) from public.active_question_exam_occurrences where question_id = paper_id) <> 2
      or (select jsonb_array_length(sources) from public.active_question_exam_occurrences where exam_date = '2025-03-01') <> 2 then
      raise exception 'Question, appearance and evidence dedupe failed';
@@ -64,8 +69,10 @@ begin
 
   insert into public.past_paper_questions (task_type,title,question_text,status,source_type,created_by)
     select 'task2','Fixture '||i,'Which policy should change in fixture '||i||'?','published','curated', actor from generate_series(1,355) i;
-  if (public.browse_question_bank('{}',30,12,'random','seed')->>'total')::integer <> 356
-     or jsonb_array_length(public.browse_question_bank('{}',30,12,'random','seed')->'items') <> 8 then
+  last_page := (initial_visible + 356 + 11) / 12;
+  result := public.browse_question_bank('{}',last_page,12,'random','seed');
+  if (result->>'total')::integer <> initial_visible + 356
+     or jsonb_array_length(result->'items') <> initial_visible + 356 - (last_page - 1) * 12 then
     raise exception 'Pagination truncates seeded corpus';
   end if;
   result := public.browse_question_bank('{"taskType":"task2","sourceTypes":["exam_recall"],"topic":"transport","frequencyLevel":"normal",

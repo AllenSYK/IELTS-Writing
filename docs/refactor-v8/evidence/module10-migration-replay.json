@@ -1,0 +1,128 @@
+{
+  "date": "2026-11-29",
+  "scope": "discarded loopback PostgreSQL cluster with simulated Auth and Storage schemas",
+  "includesUncommittedHistoricalMigrations": 11,
+  "postgres": "17.12",
+  "migrationFiles": 72,
+  "applied": 71,
+  "preUpgradeFiles": 51,
+  "upgradeFiles": 21,
+  "skipped": {
+    "name": "20260630120000_clean_map_v1_data.sql",
+    "code": "42601"
+  },
+  "duplicateVersions": [
+    [
+      "20260629120000_admin_audit_logs.sql",
+      "20260629120000_enhance_study_plans.sql"
+    ],
+    [
+      "20260707120000_fix_task_type_and_timeout.sql",
+      "20260707120000_profile_display_name.sql"
+    ]
+  ],
+  "standaloneIndexFile": "20260708120000_past_paper_performance_indexes.sql",
+  "historyPreserved": [
+    "account",
+    "essay",
+    "draft",
+    "paper",
+    "payment",
+    "activation"
+  ],
+  "historicalEntitlementQuota": "legacy",
+  "backupMs": 181,
+  "restoreMs": 260,
+  "sqlTests": [
+    {
+      "name": "adaptive_learning_v2.sql",
+      "result": "pass"
+    },
+    {
+      "name": "adaptive_study_planner.sql",
+      "result": "pass"
+    },
+    {
+      "name": "ai_gateway_ledger.sql",
+      "result": "pass"
+    },
+    {
+      "name": "ai_member_quota.sql",
+      "result": "pass"
+    },
+    {
+      "name": "ai_writing_question_bank.sql",
+      "result": "pass"
+    },
+    {
+      "name": "error_notebook_identity.sql",
+      "result": "pass"
+    },
+    {
+      "name": "error_notebook_reviews.sql",
+      "result": "pass"
+    },
+    {
+      "name": "learning_data_regressions.sql",
+      "result": "pass"
+    },
+    {
+      "name": "license_activation.sql",
+      "result": "pass"
+    },
+    {
+      "name": "membership_entitlements.sql",
+      "result": "pass"
+    },
+    {
+      "name": "membership_payments_v2.sql",
+      "result": "pass"
+    },
+    {
+      "name": "stripe_free_trials.sql",
+      "result": "pass"
+    },
+    {
+      "name": "stripe_prepaid_memberships.sql",
+      "result": "pass"
+    },
+    {
+      "name": "stripe_subscriptions.sql",
+      "result": "pass"
+    },
+    {
+      "name": "website_announcements_and_feedback_threads.sql",
+      "result": "pass"
+    },
+    {
+      "name": "writing_assessment_versions.sql",
+      "result": "pass"
+    },
+    {
+      "name": "writing_question_intake.sql",
+      "result": "pass"
+    },
+    {
+      "name": "writing_skill_mastery.sql",
+      "result": "pass"
+    }
+  ],
+  "readOnlyProduction": {
+    "resultsFrom": "module10-migration-readonly.sql",
+    "trackedHistoricalVersion": {
+      "version": "20260629120000",
+      "name": "admin_audit_logs"
+    },
+    "mapValidationFunctions": 0,
+    "mapValidationTriggers": 0,
+    "generationJobExecute": {
+      "anon": true,
+      "authenticated": true,
+      "service_role": true
+    },
+    "activeLegacyEntitlementUsers": 5,
+    "quotaBillingPeriodsTable": false,
+    "membershipOrdersTable": false,
+    "modelConfigsTable": false
+  }
+}
