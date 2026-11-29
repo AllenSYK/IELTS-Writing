@@ -1,5 +1,6 @@
 'use client'
 
+import { PageFrame, PageHeading } from '@/components/ui/layout'
 import { Suspense } from 'react'
 import { AdaptiveWorkspace } from '@/components/adaptive-learning/Workspace'
 import { Button, Panel, SegmentedControl } from '@/components/ui/controls'
@@ -301,8 +302,8 @@ function AnalyticsContent() {
   const isEmptyRange = scopedRecords.length === 0 && records.length > 0 && range !== 'all'
 
   return (
-    <main className="ui-page" data-main-content tabIndex={-1}>
-      <section className="analytics-main">
+    <PageFrame width="wide">
+      <div className="ds-stack">
         {refreshing ? (
           <div style={{ position: 'fixed', top: 0, left: 0, right: 0, height: 2, zIndex: 9999, background: 'rgba(0,88,188,0.15)', overflow: 'hidden' }}>
             <div style={{ height: '100%', width: '40%', background: 'var(--ds-control-border)', borderRadius: 1, animation: 'analytics-loading-slide 1.2s ease-in-out infinite' }} />
@@ -316,10 +317,10 @@ function AnalyticsContent() {
           </div>
         ) : null}
 
-        <header className="page-section-header analytics-header">
+        <PageHeading title="学习分析" actions={
           <SegmentedControl label="分析时间范围" value={range} onChange={setRange}
             options={rangeOptions.map(({ id, label }) => ({ value: id, label }))} />
-        </header>
+        } />
 
         {fetchError && records.length === 0 ? (
           <Panel className="analytics-empty-state">
@@ -455,7 +456,7 @@ function AnalyticsContent() {
             </Panel>
           </>
         ) : null}
-      </section>
-    </main>
+      </div>
+    </PageFrame>
   )
 }

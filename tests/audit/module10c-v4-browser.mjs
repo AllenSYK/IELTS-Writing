@@ -98,6 +98,29 @@ const stages = {
     await go('/result/print/' + recordId, 'member')
     await page.getByRole('button', { name: '打印或保存为 PDF' }).waitFor()
     await shot('print')
+  },
+  E: async ({ go, page, shot }) => {
+    await go('/study-plan', 'member')
+    const calendar = page.getByRole('table', { name: /学习日历/ })
+    await calendar.waitFor()
+    const month = await calendar.getByRole('caption').textContent()
+    await page.getByRole('button', { name: '下个月' }).click()
+    await page.waitForFunction(previous => document.querySelector('.ds-calendar caption')?.textContent !== previous, month)
+    await shot('calendar')
+    await page.getByRole('button', { name: /目标设置|设置学习目标/ }).click()
+    await page.getByRole('dialog', { name: '目标设置' }).getByRole('button', { name: '保存设置' }).waitFor()
+    await shot('plan-settings')
+    await go('/analytics', 'member')
+    const range = page.getByRole('combobox', { name: '统计范围' })
+    await range.selectOption('30')
+    await page.getByRole('heading', { name: /近\s*30\s*天写作趋势与题型/ }).waitFor()
+    await shot('analysis')
+    await go('/study-plan/errors', 'member')
+    await page.getByRole('combobox', { name: '分类' }).waitFor()
+    await shot('notebook')
+    await page.getByRole('link', { name: '写作专项与错题复习' }).click()
+    await page.getByRole('heading', { name: '专项练习', exact: true }).waitFor()
+    await shot('skills')
   }
 }
 

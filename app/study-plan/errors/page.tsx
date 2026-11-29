@@ -1,5 +1,6 @@
 'use client'
 
+import { PageFrame, PageHeading } from '@/components/ui/layout'
 import { Button, Select, Panel } from '@/components/ui/controls'
 import { useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
@@ -43,9 +44,9 @@ export default function ErrorNotebookPage() {
 
 function NotebookFrame({ children }: { children: React.ReactNode }) {
   return (
-    <main className="ui-page" data-main-content tabIndex={-1}>
-      <section className={`analytics-main ${styles.notebook}`} aria-label="错题本">{children}</section>
-    </main>
+    <PageFrame width="wide">
+      <div className="ds-stack">{children}</div>
+    </PageFrame>
   )
 }
 
@@ -168,8 +169,8 @@ function ErrorNotebook({ userId, recordId, onClearScope }: { userId: string; rec
 
   return (
     <NotebookFrame>
-      <header className={styles.header}>
-        <a className="ds-button ds-button--secondary" href={recordId ? `/study-plan/errors/skills?record=${encodeURIComponent(recordId)}` : '/study-plan/errors/skills'}>写作专项与错题复习</a>
+      <PageHeading title="错题本" actions={<a className="ds-button ds-button--secondary" href={recordId ? `/study-plan/errors/skills?record=${encodeURIComponent(recordId)}` : '/study-plan/errors/skills'}>写作专项与错题复习</a>} />
+      <div className="ds-stack">
         {recordId ? (
           <div className={styles.scope}>
             <a href={`/result?id=${encodeURIComponent(recordId)}`}>{overview?.recordTitle || '查看本篇批改报告'}</a>
@@ -198,10 +199,10 @@ function ErrorNotebook({ userId, recordId, onClearScope }: { userId: string; rec
           )}
         </div>
         {queueError && <p role="status">{queueError}</p>}
-      </header>
+      </div>
 
-      <Panel className={styles.filters}>
-        <div className={styles.filter}>
+      <search className="ds-panel ds-inset ds-filter-grid" aria-label="错题筛选">
+        <div className="ds-field-group">
           <label htmlFor="notebook-filter-start">分类</label>
           <Select id="notebook-filter-start" ref={categoryFilter} value={category} onChange={(event) => changeCategory(event.target.value)}>
             <option value="">全部分类</option>
@@ -212,14 +213,14 @@ function ErrorNotebook({ userId, recordId, onClearScope }: { userId: string; rec
             ))}
           </Select>
         </div>
-        <div className={styles.filter}>
+        <div className="ds-field-group">
           <label htmlFor="notebook-filter-status">状态</label>
           <Select id="notebook-filter-status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1) }}>
             <option value="">全部状态</option>
             {Object.entries(ErrorPatternStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </Select>
         </div>
-        <div className={styles.filter}>
+        <div className="ds-field-group">
           <label htmlFor="notebook-filter-sort">排序</label>
           <Select id="notebook-filter-sort" value={sort} onChange={(event) => { setSort(event.target.value); setPage(1) }}>
             <option value="recent">最近出现</option>
@@ -227,7 +228,7 @@ function ErrorNotebook({ userId, recordId, onClearScope }: { userId: string; rec
             <option value="mastery">掌握度</option>
           </Select>
         </div>
-      </Panel>
+      </search>
 
       <div className={styles.utilities}>
         {!recordId && <HistoryAnalysis userId={userId} onAnalyzed={refresh} />}

@@ -1,5 +1,6 @@
 'use client'
 
+import { PageFrame, PageHeading } from '@/components/ui/layout'
 import { Button, Panel } from '@/components/ui/controls'
 import dynamic from 'next/dynamic'
 import { useSearchParams } from 'next/navigation'
@@ -760,8 +761,8 @@ function StudyPlanWorkspace({ userId }: { userId: string }) {
 
   if (state.viewMode === 'failed' && !plan && !isJobActive(state.activeJob)) {
     return (
-      <main className="ui-page" data-main-content tabIndex={-1}>
-        <section className="study-plan-page">
+      <PageFrame width="wide">
+        <div className="ds-stack">
           <StudyPlanHeader quota={quota} />
           <Panel style={styles.emptyCard}>
             <Icon name="error" size={48} />
@@ -773,15 +774,15 @@ function StudyPlanWorkspace({ userId }: { userId: string }) {
               重新加载
             </Button>
           </Panel>
-        </section>
-      </main>
+        </div>
+      </PageFrame>
     )
   }
 
   if (state.viewMode === 'empty' || (!plan && !isJobActive(state.activeJob) && state.viewMode !== 'replan-setup')) {
     return (
-      <main className="ui-page" data-main-content tabIndex={-1}>
-        <section className="study-plan-page">
+      <PageFrame width="wide">
+        <div className="ds-stack">
           <StudyPlanHeader quota={quota} />
           {isJobFailed(state.activeJob) && (
             <Panel style={styles.failedBanner}>
@@ -806,8 +807,8 @@ function StudyPlanWorkspace({ userId }: { userId: string }) {
               onClose={() => setShowCreate(false)}
             />
           )}
-        </section>
-      </main>
+        </div>
+      </PageFrame>
     )
   }
 
@@ -821,8 +822,8 @@ function StudyPlanWorkspace({ userId }: { userId: string }) {
   const planEnded = Boolean(plan?.periodEnd && plan.periodEnd < today)
 
   return (
-    <main className="ui-page" data-main-content tabIndex={-1}>
-      <section className="study-plan-page">
+    <PageFrame width="wide">
+      <div className="ds-stack">
         <StudyPlanHeader quota={quota} />
 
         {plan && !isGenerating && (examDatePassed || planEnded) ? (
@@ -971,24 +972,16 @@ function StudyPlanWorkspace({ userId }: { userId: string }) {
             </div>
           </CenteredDialog>
         )}
-      </section>
-    </main>
+      </div>
+    </PageFrame>
   )
 }
 
 function StudyPlanHeader({ quota }: { quota?: StudyPlanGenerationQuota }) {
   return (
-    <header className="page-section-header study-plan-header">
-      <div>
-        <p className="ui-body-md">根据你的目标、剩余时间和真实写作表现，动态安排整个备考周期。</p>
-      </div>
-      {quota ? <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <span className="task-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-          <Icon name="event_repeat" size={14} />
-          本月可调整：{quota.remainingCount}/{quota.limit} 次
-        </span>
-      </div> : null}
-    </header>
+    <PageHeading title="学习规划" actions={quota ? (
+      <span className="ds-badge">本月可调整 {quota.remainingCount}/{quota.limit} 次</span>
+    ) : null} />
   )
 }
 

@@ -1,53 +1,23 @@
-.page {
-  width: 100%;
-  max-width: 1500px;
-  margin-inline: auto;
-}
-
-.header,
 .sectionHeader,
 .actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: .5rem;
+  gap: var(--space-2);
 }
 
-.header,
-.sectionHeader {
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: .75rem;
-}
-
-.page h1,
-.page h2,
-.page h3 {
-  margin-block: 0 .5rem;
-}
-
-.header {
-  padding-block-end: 1.2rem;
-}
-
-.header h1 {
-  margin: 0;
-}
-
-.actions {
-  flex-wrap: wrap;
-}
+.sectionHeader { justify-content: space-between; }
 
 .summary,
-.section,
-.calendarLayout {
-  padding-block: 1.25rem;
+.section {
+  padding-block: var(--space-5);
   border-block-start: 1px solid var(--ds-border);
 }
 
 .metrics {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-  gap: .75rem 1.2rem;
+  gap: var(--space-3) var(--space-5);
   margin: 0;
 }
 
@@ -59,7 +29,7 @@
 
 .metrics dd {
   margin: .25rem 0 0;
-  font: 400 clamp(1.25rem, 2.5vw, 2rem)/1.15 var(--font-display, Georgia, serif);
+  font: 400 clamp(1.25rem, 2.5vw, 2rem)/1.15 var(--font-editorial);
   font-variant-numeric: tabular-nums;
 }
 
@@ -72,7 +42,7 @@
 .analysisGrid {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(15rem, 1fr);
-  gap: clamp(1rem, 3vw, 2rem);
+  gap: var(--layout-gutter);
 }
 
 .analysisGrid {
@@ -99,20 +69,13 @@
   font-weight: 500;
 }
 
-.day {
+.calendar td .day {
   inline-size: 100%;
-  min-block-size: clamp(2.75rem, 6vw, 4.25rem);
-  display: flex;
+  min-block-size: var(--control-touch);
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: .18rem;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md, 10px);
-  color: var(--ds-ink);
-  background: transparent;
-  font: inherit;
-  cursor: pointer;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  font-variant-numeric: tabular-nums;
 }
 
 .day[data-outside] {
@@ -134,11 +97,6 @@
   text-underline-offset: .2em;
 }
 
-.day:focus-visible {
-  outline: 2px solid var(--ds-action);
-  outline-offset: -2px;
-}
-
 .dot {
   inline-size: .35rem;
   block-size: .35rem;
@@ -149,12 +107,6 @@
 .rest {
   color: var(--ds-muted);
   font-size: .62rem;
-}
-
-.dayPanel {
-  min-inline-size: 0;
-  padding-inline-start: clamp(.5rem, 2vw, 1.5rem);
-  border-inline-start: 1px solid var(--ds-border);
 }
 
 .list,
@@ -199,30 +151,10 @@
   gap: .35rem;
 }
 
-.form input:not([type="checkbox"]),
-.form select,
-.range select {
-  min-block-size: 2.75rem;
-  max-inline-size: 100%;
-  padding: .45rem;
-  border: 1px solid var(--ds-control-border);
-  border-radius: var(--radius-md, 10px);
-  background: var(--ds-canvas);
-  color: var(--ds-ink);
-  font: inherit;
-}
-
 .weekdays {
   display: flex;
   flex-wrap: wrap;
-  gap: .25rem 1rem;
-}
-
-.weekdays label {
-  display: inline-flex;
-  min-block-size: 2.75rem;
-  align-items: center;
-  gap: .3rem;
+  gap: var(--space-1) var(--space-4);
 }
 
 .dataTable th,
@@ -248,8 +180,7 @@
   background: var(--ds-action);
 }
 
-.section summary,
-.dayPanel summary {
+.section summary {
   cursor: pointer;
   margin-block: .65rem;
 }
@@ -257,13 +188,6 @@
 @media (max-width: 900px) {
   .calendarLayout {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .dayPanel {
-    padding-inline-start: 0;
-    border-inline-start: 0;
-    border-block-start: 1px solid var(--ds-border);
-    padding-block-start: 1rem;
   }
 }
 

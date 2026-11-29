@@ -10,7 +10,8 @@ import { trendCardFromAnalysis } from '@/lib/share-cards'
 import { useAuth } from '@/components/auth/UserSessionProvider'
 import { PageSkeleton } from '@/components/loading/PageSkeleton'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
-import { Input, Select, Button, Calendar } from '@/components/ui/controls'
+import { PageFrame, PageHeading } from '@/components/ui/layout'
+import { Input, Select, Button, Calendar, Checkbox, Panel } from '@/components/ui/controls'
 import { addDaysToDateKey } from '@/lib/date-utils'
 import { ApiError, fetchJson } from '@/lib/api/client'
 import { subscribeToBrowserRecovery } from '@/lib/browser-recovery'
@@ -78,14 +79,12 @@ function AdaptiveContent({ userId, view, legacy }: { userId: string; view: View;
   </main>
   if (!data) return <PageSkeleton variant="chart" />
   const title = view === 'plan' ? '学习规划' : '学习分析'
-  return <main className={`ui-page ${styles.page}`} data-main-content tabIndex={-1}>
-    <header className={styles.header}>
-      <h1>{title}</h1>
-      <nav className={styles.actions} aria-label={title}>
-        <Link className="ds-button" href={view === 'plan' ? '/analytics' : '/study-plan'}>{view === 'plan' ? '学习分析' : '学习规划'}</Link>
-        {view === 'plan' && <Button ref={settingsButton} onClick={() => setEditing(true)}>{data.configured ? '目标设置' : '设置学习目标'}</Button>}
-      </nav>
-    </header>
+  return <PageFrame width="wide">
+    <PageHeading title={title} actions={<nav className="ds-actions" aria-label="学习工作区">
+      <Link className="ds-button ds-button--secondary" href={view === 'plan' ? '/analytics' : '/study-plan'}>{view === 'plan' ? '学习分析' : '学习规划'}</Link>
+      {view === 'plan' && <Button ref={settingsButton} onClick={() => setEditing(true)}>{data.configured ? '目标设置' : '设置学习目标'}</Button>}
+    </nav>} />
+    <div className="ds-stack">
     {error && <p role="status">{error.message} <Button variant="secondary" onClick={() => void mutate()}>重试</Button></p>}
     {view === 'plan' ? <>
       <PlanSummary data={data} />
@@ -100,7 +99,8 @@ function AdaptiveContent({ userId, view, legacy }: { userId: string; view: View;
       {editing && <GoalDialog initial={data.settings} today={data.today} timezone={timezone} triggerRef={settingsButton}
         onClose={() => setEditing(false)} onSaved={() => { setEditing(false); setMonth(undefined); void mutate() }} />}
     </> : <LearningAnalysis data={data} selectedRange={range} onRange={setRange} />}
-  </main>
+    </div>
+  </PageFrame>
 }
 
 function PlanSummary({ data }: { data: Data }) {
@@ -109,15 +109,15 @@ function PlanSummary({ data }: { data: Data }) {
     ? `当前阶段目标 ${displayBand(Math.floor(data.plan.stage * 2 + 1e-10) / 2)}`
     : data.plan.status === 'met' ? '近期 Writing 估分已达到目标'
       : data.plan.status === 'baseline' ? '先积累有效评分和练习记录，再评估阶段目标' : ''
-  return <section aria-label="目标和任务概况" className={styles.summary}>
+  return <Panel aria-label="目标和任务概况" className="ds-inset ds-stack">
     <dl className={styles.metrics}>
       <div><dt>当前 Writing 估分</dt><dd>{displayBand(data.analytics.ability.overall?.display)}</dd></div>
       <div><dt>Writing 目标</dt><dd>{data.configured ? displayBand(data.settings.target) : '—'}</dd></div>
       <div><dt>今日剩余</dt><dd>{remaining}<small> 分钟</small></dd></div>
       <div><dt>本周计划完成</dt><dd>{data.progress.completed}<small> / {data.progress.scheduled}</small></dd></div>
     </dl>
-    {data.configured && note && <p>{note}</p>}
-  </section>
+    {data.configured && note && <p className="ds-section-description">{note}</p>}
+  </Panel>
 }
 
 function GoalDialog({ initial, today, timezone, triggerRef, onClose, onSaved }: {
@@ -150,8 +150,8 @@ function GoalDialog({ initial, today, timezone, triggerRef, onClose, onSaved }: 
       <fieldset><legend>每周学习日</legend><div className={styles.weekdays}>
         {Weekdays.map((label, index) => {
           const day = (index + 1) % 7
-          return <label key={day}><input type="checkbox" checked={days.includes(day)}
-            onChange={(event) => setDays(event.target.checked ? [...days, day] : days.filter((value) => value !== day))} />{label}</label>
+          return <Checkbox key={day} checked={days.includes(day)}
+            onChange={(event) => setDays(event.target.checked ? [...days, day] : days.filter((value) => value !== day))}>{label}</Checkbox>
         })}
       </div></fieldset>
       <p className={styles.meta}>平台估分用于制定练习目标。考试日期按 {timezone} 计算。</p>
@@ -205,7 +205,7 @@ function PlanCalendar({ data, onMonth, onRefresh }: { data: Data; onMonth: (mont
           const allDone = items.length > 0 && items.every((task) => task.status === 'completed')
           const free = !data.settings.days.includes(new Date(day).getUTCDay())
           const state = allDone ? '任务全部完成' : items.length ? `${items.length} 项任务` : free ? '休息' : '暂无任务'
-          return <td key={day}><button type="button" className={styles.day} data-outside={day.slice(0, 7) !== month || undefined}
+          return <td key={day}><Button variant="quiet" className={styles.day} data-outside={day.slice(0, 7) !== month || undefined}
             aria-label={DayLabel.format(new Date(day)) + '，' + state} aria-current={day === data.today ? 'date' : undefined}
             aria-pressed={day === selected} onClick={() => {
               setShowCompleted(false)
@@ -215,13 +215,13 @@ function PlanCalendar({ data, onMonth, onRefresh }: { data: Data; onMonth: (mont
             <time dateTime={day}>{Number(day.slice(8))}</time>
             {allDone ? <Check size={14} aria-hidden="true" /> : items.length
               ? <span className={styles.dot} aria-hidden="true" /> : free ? <span className={styles.rest} aria-hidden="true">休</span> : null}
-          </button></td>
+          </Button></td>
         })}</tr>)}</tbody>
       </table>
       <p className={styles.meta}>圆点表示有任务 · 对勾表示全部完成 · 休表示休息日</p>
     </Calendar>
-    <section className={styles.dayPanel} aria-labelledby="adaptive-day-heading">
-      <div className={styles.sectionHeader}><h2 id="adaptive-day-heading">{DayLabel.format(new Date(selected))}</h2></div>
+    <Panel className="ds-inset ds-stack" aria-labelledby="adaptive-day-heading">
+      <div className={styles.sectionHeader}><h2 id="adaptive-day-heading" className="ds-section-title">{DayLabel.format(new Date(selected))}</h2></div>
       {!list.length ? <p className={styles.meta}>{data.configured ? '这一天暂无学习任务。' : '设置目标和时间后，日历会安排学习任务。'}</p>
         : <>
           <ul className={styles.list}>{visible.map((task) => <TaskRow task={task} key={task.id} onRefresh={onRefresh} />)}</ul>
@@ -234,7 +234,7 @@ function PlanCalendar({ data, onMonth, onRefresh }: { data: Data; onMonth: (mont
         <ul className={styles.list}>{tasks.filter((task) => task.status === 'in_progress' && task.date !== selected)
           .map((task) => <TaskRow task={task} key={task.id} onRefresh={onRefresh} showDate />)}</ul>
       </details>}
-    </section>
+    </Panel>
   </div>
 }
 

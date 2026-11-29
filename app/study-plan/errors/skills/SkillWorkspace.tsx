@@ -1,5 +1,6 @@
 'use client'
 
+import { PageFrame, PageHeading } from '@/components/ui/layout'
 import Link from 'next/link'
 import { useId, useRef, useState, type FormEvent } from 'react'
 import useSWR from 'swr'
@@ -26,20 +27,17 @@ async function fetchSkills<T>(url: string, body?: Record<string, unknown>): Prom
 
 export function SkillWorkspace({ record, attempt, skill, task }: { record?: string; attempt?: string; skill?: SkillId; task?: SkillTask }) {
   const { userId } = useUserSession()
-  return <main className={`ui-page ${styles.main}`} data-main-content tabIndex={-1}>
-    <div className={styles.workspace}>
-      <header>
-        <nav className={styles.links} aria-label="错题与专项">
-          <Link href={record ? '/study-plan/errors?record=' + record : '/study-plan/errors'}>错题本</Link>
-          {record && <Link href="/study-plan/errors/skills">全部专项</Link>}
-        </nav>
-        <h1>写作专项与错题复习</h1>
-        {record && <Link href={'/result?id=' + record}>查看本篇批改报告</Link>}
-      </header>
+  return <PageFrame width="reading">
+    <div className="ds-stack">
+      <PageHeading title="写作专项与错题复习" actions={<nav className="ds-actions" aria-label="错题与专项">
+        <Link className="ds-button ds-button--secondary" href={record ? '/study-plan/errors?record=' + record : '/study-plan/errors'}>错题本</Link>
+        {record && <Link className="ds-inline-link" href="/study-plan/errors/skills">全部专项</Link>}
+        {record && <Link className="ds-inline-link" href={'/result?id=' + record}>查看本篇批改报告</Link>}
+      </nav>} />
       {userId ? <WorkspaceContent key={[userId, record, skill, task].join('/')} userId={userId} record={record} initialAttempt={attempt} initialSkill={skill} initialTask={task} />
         : <p role="status">正在读取学习记录…</p>}
     </div>
-  </main>
+  </PageFrame>
 }
 
 function WorkspaceContent({ userId, record, initialAttempt, initialSkill, initialTask }: { userId: string; record?: string; initialAttempt?: string; initialSkill?: SkillId; initialTask?: SkillTask }) {

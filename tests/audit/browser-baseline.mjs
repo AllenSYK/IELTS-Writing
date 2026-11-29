@@ -32,7 +32,7 @@ const module09 = Boolean(v4Stage) || visual10c || review || process.env.MODULE09
 const module08 = Boolean(v4Stage) || visual10c || process.env.MODULE08_ONLY === '1'
 const module07 = module09 || process.env.MODULE07_ONLY === '1' || process.env.MODULE07_BROWSER === '1'
 const module06Ai = process.env.MODULE06_AI === '1'
-const module06 = process.env.MODULE06_ONLY === '1' || process.env.MODULE06_BROWSER === '1'
+const module06 = ['E', 'all'].includes(v4Stage) || process.env.MODULE06_ONLY === '1' || process.env.MODULE06_BROWSER === '1'
 const module05 = process.env.MODULE05_ONLY === '1' || process.env.MODULE05_BROWSER === '1'
 const module04 = process.env.MODULE04_BROWSER === '1' || process.env.MODULE04_ONLY === '1'
 const idleMs = Number(process.env.MODULE10_IDLE_MS || 0)

@@ -134,3 +134,7 @@
   color: var(--ds-ink);
   font: var(--type-section);
 }
+
+.app-content:has(> .ds-page) {
+  padding-inline: 0;
+}
