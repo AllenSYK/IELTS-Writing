@@ -16,7 +16,7 @@ import { validateMapSchemaStrict, MapSchemaValidationError } from '@/lib/validat
 import { measureGradingStage } from '@/lib/grading-performance'
 import { storeWritingErrors } from '@/lib/error-notebook-persistence'
 import { canSaveWritingSubmission } from '@/lib/trusted-writing-submission'
-import { syncPendingWritingCompletion } from '@/lib/shared-question-pool/completions'
+import { extractSubmittedTasksFromRecord, findWritingAttempt, syncPendingWritingCompletion } from '@/lib/shared-question-pool/completions'
 
 /**
  * Validate any mapSpec fields within a writing record at the API write boundary.
@@ -123,6 +123,14 @@ export async function POST(request: Request) {
   }
   if (!canSaveWritingSubmission(prepared.record, previous ? writingRecordFromRow(previous) : null)) {
     return json({ success: false, message: '批改结果未通过验证。' }, { status: 422 })
+  }
+
+  if (!previous) {
+    const tasks = extractSubmittedTasksFromRecord(prepared.record)
+    const signed = tasks.some(task => task.assessmentId)
+    if (!signed && !(await Promise.all(tasks.map(task => findWritingAttempt(service, user.id, prepared.record.requestId, task)))).some(Boolean)) {
+      return json({ success: false, message: '写作提交尚未经服务器确认。' }, { status: 422 })
+    }
   }
 
   const { record: normalized, row } = prepared

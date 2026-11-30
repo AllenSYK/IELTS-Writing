@@ -90,7 +90,8 @@ export async function POST(request: Request) {
   const periodEnd = addDays(periodStart, 7)
 
   const { data: rpcResult, error: rpcError } = await service
-    .rpc('generate_study_plan_slot', {
+    .rpc('generate_study_plan_slot_for_user', {
+      p_user: userId,
       p_period_start: periodStart,
       p_period_end: periodEnd,
       p_diagnosis: diagnosis,

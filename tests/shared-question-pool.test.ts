@@ -101,7 +101,17 @@ function createInMemorySharedPoolService() {
       if (name === 'release_shared_question_generation' || name === 'release_shared_question_reservation') {
         return { data: null, error: null }
       }
-      if (name === 'register_canonical_question') {
+      if (name === 'register_task1_question_identity' || name === 'register_task2_question_identity') {
+        const question = params.p_question as WritingQuestion
+        const identity = canonicalIdentityForQuestion(question)
+        const existing = question.taskType === 'task2' ? [...canonicals.values()].find(row => row.task_type === 'task2' &&
+          normalizeCanonicalText(row.prompt_text) === normalizeCanonicalText(String(params.p_prompt))) : undefined
+        params = { ...params, p_fingerprint: existing?.fingerprint ?? identity.fingerprint,
+          p_canonical_question_id: identity.canonicalQuestionId, p_short_code: identity.shortCode,
+          p_task_type: question.taskType, p_question_type: question.questionType,
+          p_prompt_text: params.p_prompt, p_question_payload: question,
+          p_source_record_id: params.p_source_id, p_is_shareable: params.p_shareable }
+
         const fp = String(params.p_fingerprint)
         const existingId = byFingerprint.get(fp)
         if (existingId) {
@@ -623,4 +633,21 @@ test('Near-duplicate detector flags highly overlapping prompts for review withou
   assert.equal(candidates.length, 1)
   assert.equal(candidates[0].canonicalQuestionId, 'Q-T2-bbb')
   assert.ok(candidates[0].similarity >= 0.78)
+})
+
+test('Task 1 v2 preserves meaningful case, units, Unicode symbols, and typed chart data', () => {
+  const source = sampleTask1Line()
+  const changed = (unit: string, caseChanged = false) => sampleTask1Line({
+    promptLead: caseChanged ? source.promptLead.replace('solar', 'Solar') : source.promptLead,
+    chartSpec: { ...source.chartSpec!, yAxis: { label: 'Output', unit } }
+  })
+  const fingerprint = (question: WritingQuestion) => canonicalIdentityForQuestion(question).fingerprint
+  assert.notEqual(fingerprint(source), fingerprint(changed('gwh')))
+  assert.notEqual(fingerprint(source), fingerprint(changed('ＧＷｈ')))
+  assert.notEqual(fingerprint(source), fingerprint(changed('GWh', true)))
+  assert.equal(canonicalIdentityForQuestion(source).canonicalizationVersion, 'canonical-v2')
+  const chart = source.chartSpec!
+  assert.notEqual(fingerprint(source), fingerprint(sampleTask1Line({
+    chartSpec: { ...chart, xAxis: { ...chart.xAxis!, categories: [...chart.xAxis!.categories!].reverse() } }
+  })))
 })

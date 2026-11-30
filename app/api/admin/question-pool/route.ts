@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { json } from '@/lib/http'
 import { adminApiError, requireAdminService } from '@/lib/web-license/admin-api'
 import { backfillHistoricalCompletions } from '@/lib/shared-question-pool/completions'
+import { backfillSourceIdentities } from '@/lib/shared-question-pool/backfill-identities'
 
 const ActionSchema = z.discriminatedUnion('action', [
   z.object({
@@ -13,6 +14,12 @@ const ActionSchema = z.discriminatedUnion('action', [
     action: z.literal('review_duplicate'),
     candidateId: z.string().uuid(),
     decision: z.enum(['confirmed_equivalent', 'rejected_distinct'])
+  }),
+  z.object({
+    action: z.literal('backfill_identities'),
+    source: z.enum(['paper', 'ai', 'built_in']),
+    limit: z.number().int().min(1).max(200).optional(),
+    after: z.string().min(1).max(180).optional()
   }),
   z.object({
     action: z.literal('backfill_completions'),
@@ -37,6 +44,7 @@ export async function GET(request: Request) {
       service
         .from('canonical_questions')
         .select('canonical_question_id, short_code, task_type, question_type, subtype, topic, source_kind, is_shareable, is_valid, status, model_id, prompt_text, created_at')
+        .neq('source_kind', 'private_upload')
         .order('created_at', { ascending: false })
         .limit(40),
       service
@@ -67,15 +75,17 @@ export async function GET(request: Request) {
     let trace: Record<string, unknown> | null = null
     if (query) {
       const [byCode, byAlias, byAttempt] = await Promise.all([
-        service
+        /^Q-T[12]-[0-9a-f]{64}$|^T[12]-[0-9a-f]{8,16}$/i.test(query) ? service
           .from('canonical_questions')
           .select('canonical_question_id, short_code, fingerprint, task_type, question_type, subtype, topic, source_kind, is_shareable, is_valid, status, source_table, source_record_id, model_id, prompt_text, created_at')
+          .neq('source_kind', 'private_upload')
           .or(`canonical_question_id.eq.${query},short_code.eq.${query.toUpperCase()}`)
-          .limit(5),
+          .limit(5) : Promise.resolve({ data: [], error: null }),
         service
           .from('question_identity_aliases')
           .select('source_kind, source_question_id, canonical_question_id, equivalence_type, created_at')
           .eq('source_question_id', query)
+          .neq('source_kind', 'private_upload')
           .limit(10),
         /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(query)
           ? service
@@ -108,7 +118,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const { service, user: adminUser } = await requireAdminService()
+    const { service, user: adminUser } = await requireAdminService(request)
     const body = ActionSchema.parse(await request.json())
 
     if (body.action === 'update_status') {
@@ -121,39 +131,16 @@ export async function POST(request: Request) {
     }
 
     if (body.action === 'review_duplicate') {
-      const { data: candidate, error: readErr } = await service
-        .from('question_duplicate_candidates')
-        .select('id, canonical_question_id, candidate_canonical_question_id')
-        .eq('id', body.candidateId)
-        .maybeSingle()
-      if (readErr || !candidate) return json({ message: '未找到近重复候选记录。' }, { status: 404 })
+      const { data, error } = await service.rpc('review_question_identity_duplicate', {
+        p_admin: adminUser.id, p_candidate: body.candidateId, p_decision: body.decision
+      })
+      if (error) throw error
+      return data === true ? json({ ok: true }) : json({ message: '该候选已处理或题目内容不同。' }, { status: 409 })
+    }
 
-      const { error: updateErr } = await service
-        .from('question_duplicate_candidates')
-        .update({
-          review_status: body.decision,
-          reviewed_by: adminUser.id,
-          reviewed_at: new Date().toISOString()
-        })
-        .eq('id', body.candidateId)
-      if (updateErr) return json({ message: '审核状态更新失败。' }, { status: 500 })
-
-      if (body.decision === 'confirmed_equivalent') {
-        await service.from('question_identity_aliases').upsert({
-          source_kind: 'ai_generated',
-          source_question_id: candidate.candidate_canonical_question_id,
-          canonical_question_id: candidate.canonical_question_id,
-          equivalence_type: 'confirmed_equivalent',
-          confirmed_by: adminUser.id,
-          notes: 'Confirmed equivalent via admin review'
-        }, { onConflict: 'source_kind,source_question_id' })
-        await service
-          .from('canonical_questions')
-          .update({ status: 'archived', is_shareable: false, updated_at: new Date().toISOString() })
-          .eq('canonical_question_id', candidate.candidate_canonical_question_id)
-      }
-
-      return json({ ok: true })
+    if (body.action === 'backfill_identities') {
+      const backfill = await backfillSourceIdentities(service, body.source, body.limit ?? 100, body.after)
+      return json({ ok: true, backfill })
     }
 
     const backfill = await backfillHistoricalCompletions(service, {

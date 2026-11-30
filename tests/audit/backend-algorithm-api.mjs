@@ -67,6 +67,7 @@ const fixture = createServer(async (request, response) => {
       return row(saved)
     }
     if (path === 'question_identity_aliases') return row({ canonical_question_id: canonical })
+    if (path === 'canonical_questions') return send([])
     if (path === 'rpc/record_user_question_completion') {
       const body = await read()
       assert.equal(body.p_assessment_id, receipt)

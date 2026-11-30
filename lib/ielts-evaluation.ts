@@ -59,6 +59,8 @@ export const EssayEvaluationInputSchema = z.object({
   taskType: z.enum(['task1', 'task2']).default('task2'),
   prompt: z.string().max(4_000).optional(),
   questionType: z.string().max(80).optional(),
+  questionId: z.string().max(180).optional(),
+  draftId: z.string().max(180).optional(),
   visualContext: z.string().max(24_000).optional(),
   phase: z.enum(['quick', 'detailed', 'full']).default('full'),
   promptVersion: z.string().max(120).optional()

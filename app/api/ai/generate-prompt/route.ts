@@ -11,6 +11,7 @@ import {
 } from '@/lib/ai-provider'
 import { generateWritingPromptWithAi } from '@/lib/writing-prompt-generation'
 import { selectOrGenerateSharedQuestion } from '@/lib/shared-question-pool/pool'
+import { allocateBuiltInQuestion } from '@/lib/shared-question-pool/fallback'
 import { recordAiUsage } from '@/lib/ai-usage'
 import { apiError, json } from '@/lib/http'
 import { requireActiveWebLicense } from '@/lib/web-license/auth'
@@ -108,6 +109,15 @@ export async function POST(request: Request) {
       error,
       model: promptModel
     }))
+    if (error instanceof AiConfigurationError || error instanceof AiProviderError) {
+      try {
+        const fallback = await allocateBuiltInQuestion(createSupabaseServiceRoleClient(), check.user.id, promptInput(body))
+        if (fallback) return json({ ok: true, ...fallback })
+      } catch (fallbackError) {
+        console.error('[built-in-question-allocation]', fallbackError)
+        return json({ error: 'ai_prompt_unavailable', message: '暂时无法获取题目，请稍后重试。' }, { status: 503 })
+      }
+    }
     if (error instanceof AiConfigurationError) {
       return json({ error: 'ai_not_configured', message: 'AI 出题暂时不可用，请稍后重试。' }, { status: 503 })
     }
@@ -151,16 +161,23 @@ async function prepareMock(request: Request, userId: string, eligibleUntil: stri
     })
     return Promise.allSettled(tasks.map((body) => {
       let taskModel: string | null = null
+      const input = promptInput(body)
       return selectOrGenerateSharedQuestion({
         service,
         userId,
-        input: promptInput(body),
+        input,
         modelMeta: () => ({ modelId: taskModel }),
         generate: async (input) => {
           const config = await configFor(input.taskType)
           taskModel = config.model
           return generateWritingPromptWithAi(input, { config })
         }
+      }).catch(async (error: unknown) => {
+        if (error instanceof AiConfigurationError || error instanceof AiProviderError) {
+          const fallback = await allocateBuiltInQuestion(service, userId, input)
+          if (fallback) return fallback
+        }
+        throw error
       })
     }))
   })

@@ -331,7 +331,9 @@ export async function refreshAdaptivePlan(db: Db, userId: string, timeZone: stri
       p_profile_stamp: current.profile?.updated_at ?? null, p_day: today, p_from: from, p_through: snapshot.horizon,
       p_settings: settings, p_snapshot: snapshot, p_tasks: tasks
     })
-    if (error) throw new Error(error.code)
+    if (error && (error.code !== '23514' || error.message !== 'Previously submitted question cannot be assigned')) {
+      throw new Error(error.code)
+    }
     if (data === true) return true
   }
   return false

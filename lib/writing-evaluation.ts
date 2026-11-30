@@ -19,6 +19,8 @@ export type EssayEvaluationRequest = {
   prompt: string
   questionType: string
   visualContext?: string
+  questionId?: string
+  draftId?: string
 }
 
 export type EvaluationErrorKind =

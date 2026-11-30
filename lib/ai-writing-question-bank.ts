@@ -4,6 +4,7 @@ import { createSupabaseServiceRoleClient } from '@/lib/supabase/service'
 import { AiResponseError } from '@/lib/ai-provider'
 import type { PromptGenerationInput } from '@/lib/writing-prompt-generation'
 import { normalizeTask2Topic } from '@/lib/writing-options'
+import { canonicalIdentityForQuestion } from '@/lib/shared-question-pool/canonical'
 
 type Service = ReturnType<typeof createSupabaseServiceRoleClient>
 type Selection = Pick<PromptGenerationInput, 'taskType' | 'selection'>
@@ -17,6 +18,7 @@ function questionPrefix(taskType: WritingQuestion['taskType']) {
 }
 
 export function numberAiWritingQuestion(question: WritingQuestion): WritingQuestion {
+  if (question.taskType === 'task1') return { ...question, id: questionPrefix('task1') + canonicalIdentityForQuestion(question).fingerprint }
   const wording = [question.promptLead, question.promptDetail]
     .map((text) => text.normalize('NFKC').toLowerCase().trim().replace(/\s+/g, ' '))
   const digest = createHash('sha256')

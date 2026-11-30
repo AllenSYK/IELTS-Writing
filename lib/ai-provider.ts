@@ -472,6 +472,9 @@ export async function executeAI<T = string>(
   messages: AiMessage[],
   options: CompletionOptions & { stream: boolean; validate?: (value: unknown) => T }
 ): Promise<T> {
+  if (process.env.IELTS_AI_PROVIDER_DISABLED === 'true') {
+    throw new AiProviderError('AI 模型调用已停用。', 503, 'ai_model_disabled')
+  }
   const { validate, stream, requestId } = options
   const settings = config.gateway?.settings
   const maxTokens = settings ? Math.min(options.maxTokens, settings.maxOutputTokens) : options.maxTokens

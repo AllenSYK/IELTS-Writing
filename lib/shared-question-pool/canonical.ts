@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
 import type { WritingQuestion } from '@/lib/ielts-questions'
 
-export const CANONICALIZATION_VERSION = 'canonical-v1'
+export const LEGACY_CANONICALIZATION_VERSION = 'canonical-v1'
+export const TASK1_CANONICALIZATION_VERSION = 'canonical-v2'
 
 export type QuestionSourceKind = 'real_exam' | 'ai_generated' | 'authorized_public' | 'private_upload'
 
@@ -16,6 +17,7 @@ export type CanonicalQuestionInput = {
   mapSpec?: unknown
   processSpec?: unknown
   structuredData?: unknown
+  image?: string | null
 }
 
 export function normalizeCanonicalText(value: string | null | undefined): string {
@@ -76,13 +78,32 @@ function normalizeQuestionTypeForFingerprint(taskType: 'task1' | 'task2', rawTyp
   return normalized
 }
 
-export function buildCanonicalPayload(input: CanonicalQuestionInput): Record<string, unknown> {
+export function buildCanonicalPayload(input: CanonicalQuestionInput, legacy = false): Record<string, unknown> {
   const prompt = normalizedPromptParts(input)
   const questionType = normalizeQuestionTypeForFingerprint(input.taskType, input.questionType)
 
+  if (input.taskType === 'task1' && !legacy) {
+    const promptText = [input.promptLead, input.promptDetail].filter(Boolean).join(' ') || input.promptText
+    const trainingType = normalizeCanonicalText(input.trainingType)
+    const hasVisual = input.chartSpec != null || input.mapSpec != null || input.processSpec != null
+    return {
+      version: TASK1_CANONICALIZATION_VERSION,
+      taskType: input.taskType,
+      trainingType: trainingType === 'general_training' || questionType === 'letter' ? 'general' : trainingType || 'academic',
+      questionType,
+      prompt: normalizeTask1Prompt(promptText),
+      chartSpec: preserveJson(input.chartSpec),
+      mapSpec: preserveJson(input.mapSpec),
+      processSpec: preserveJson(input.processSpec),
+      // Structured fallback visuals are used only when the original has no typed visual.
+      structuredData: hasVisual ? null : preserveJson(input.structuredData),
+      image: hasVisual || !input.image?.startsWith('/ielts/') ? null : input.image
+    }
+  }
+
   if (input.taskType === 'task1') {
     return {
-      version: CANONICALIZATION_VERSION,
+      version: LEGACY_CANONICALIZATION_VERSION,
       taskType: 'task1',
       trainingType: normalizeCanonicalText(input.trainingType) || (questionType === 'letter' ? 'general_training' : 'academic'),
       questionType,
@@ -94,16 +115,28 @@ export function buildCanonicalPayload(input: CanonicalQuestionInput): Record<str
   }
 
   return {
-    version: CANONICALIZATION_VERSION,
+    version: LEGACY_CANONICALIZATION_VERSION,
     taskType: 'task2',
     questionType,
     prompt: prompt.combined
   }
 }
 
-export function computeQuestionFingerprint(input: CanonicalQuestionInput): string {
-  const payload = buildCanonicalPayload(input)
-  return createHash('sha256').update(JSON.stringify(payload)).digest('hex')
+export function normalizeTask1Prompt(value: string | null | undefined) {
+  return (value ?? '').replace(/[ \t\r\n]+/g, ' ').replace(/^ | $/g, '')
+}
+
+function preserveJson(value: unknown): unknown {
+  if (value == null) return null
+  if (Array.isArray(value)) return value.map(preserveJson)
+  if (typeof value !== 'object') return value
+  return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined)
+    .sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)
+    .map(([key, item]) => [key, preserveJson(item)]))
+}
+
+export function computeQuestionFingerprint(input: CanonicalQuestionInput, legacy = false): string {
+  return createHash('sha256').update(JSON.stringify(buildCanonicalPayload(input, legacy))).digest('hex')
 }
 
 export function buildCanonicalQuestionId(taskType: 'task1' | 'task2', fingerprint: string): string {
@@ -114,23 +147,20 @@ export function buildShortQuestionCode(taskType: 'task1' | 'task2', fingerprint:
   return `${taskType === 'task1' ? 'T1-' : 'T2-'}${fingerprint.slice(0, 8).toUpperCase()}`
 }
 
-export function canonicalIdentityForQuestion(question: WritingQuestion) {
-  const fingerprint = computeQuestionFingerprint({
-    taskType: question.taskType,
-    questionType: question.questionType,
-    trainingType: question.trainingType,
-    promptLead: question.promptLead,
-    promptDetail: question.promptDetail,
-    chartSpec: question.chartSpec,
-    mapSpec: question.mapSpec,
-    processSpec: question.processSpec
-  })
+export function canonicalIdentityForQuestion(question: CanonicalQuestionInput) {
+  const fingerprint = computeQuestionFingerprint(question)
   return {
     fingerprint,
     canonicalQuestionId: buildCanonicalQuestionId(question.taskType, fingerprint),
     shortCode: buildShortQuestionCode(question.taskType, fingerprint),
-    canonicalizationVersion: CANONICALIZATION_VERSION
+    canonicalizationVersion: question.taskType === 'task1' ? TASK1_CANONICALIZATION_VERSION : LEGACY_CANONICALIZATION_VERSION
   }
+}
+
+export function hasTask1IdentityData(question: CanonicalQuestionInput) {
+  return question.taskType === 'task1' && Boolean(question.questionType === 'letter' ||
+    question.chartSpec || question.mapSpec || question.processSpec || question.structuredData ||
+    question.image?.startsWith('/ielts/'))
 }
 
 export function tokenizePromptWords(text: string): Set<string> {

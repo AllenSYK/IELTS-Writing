@@ -86,7 +86,7 @@ test('study plan question-bank tasks open the exact assigned backend question', 
   ])
   assert.match(assignedQuestionRoute, /\.eq\('user_id', check\.user\.id\)/)
   assert.match(assignedQuestionRoute, /export async function POST/)
-  assert.match(assignedQuestionRoute, /\.update\(\{ question_id: question\.id \}\)/)
+  assert.match(assignedQuestionRoute, /rpc\('start_legacy_writing_task'/)
   assert.match(assignedQuestionRoute, /questionIsReady/)
   assert.match(assignedQuestionRoute, /\.eq\('is_visible', true\)/)
   assert.match(assignedQuestionRoute, /\.eq\('status', 'published'\)/)

@@ -7,9 +7,8 @@ import { resolvePromptRandomness } from '@/lib/prompt-request-selection'
 import { normalizeTask2Topic } from '@/lib/writing-options'
 import { AiResponseError } from '@/lib/ai-provider'
 import { numberAiWritingQuestion } from '@/lib/ai-writing-question-bank'
-import { buildSkillFeatures } from '@/lib/skill-mastery/features'
+import { registerQuestionIdentity } from './identity'
 import {
-  CANONICALIZATION_VERSION,
   canonicalIdentityForQuestion,
   findNearDuplicateCandidates,
   normalizeCanonicalText
@@ -303,36 +302,11 @@ async function selectOrGenerateInternal({
         ? (generationSelection.task2Topic !== 'random' ? generationSelection.task2Topic : normalizeTask2Topic(numbered.topic))
         : null
       const meta = modelMeta?.() ?? {}
-      const features = buildSkillFeatures(numbered)
-
-      // Persist immediately into canonical_questions (shared asset ready for other users!) + legacy ai_writing_questions.
-      const registered = await service.rpc('register_canonical_question', {
-        p_canonical_question_id: identity.canonicalQuestionId,
-        p_short_code: identity.shortCode,
-        p_fingerprint: identity.fingerprint,
-        p_canonicalization_version: CANONICALIZATION_VERSION,
-        p_task_type: numbered.taskType,
-        p_question_type: numbered.questionType,
-        p_subtype: generatedSubtype,
-        p_topic: resolvedTopic && resolvedTopic !== 'random' ? resolvedTopic : null,
-        p_difficulty: 0.5,
-        p_source_kind: 'ai_generated',
-        p_is_shareable: true,
-        p_is_valid: true,
-        p_source_table: 'ai_writing_questions',
-        p_source_record_id: numbered.id,
-        p_model_id: meta.modelId ?? null,
-        p_model_version: meta.modelVersion ?? null,
-        p_prompt_text: promptText,
-        p_question_payload: numbered,
-        p_feature_vector: features,
-        p_created_by: userId
+      const { canonicalQuestionId, shortCode } = await registerQuestionIdentity(service, {
+        question: numbered, sourceKind: 'ai_generated', sourceTable: 'ai_writing_questions', sourceId: numbered.id,
+        userId, shareable: true, subtype: generatedSubtype, topic: resolvedTopic === 'random' ? null : resolvedTopic,
+        modelId: meta.modelId, modelVersion: meta.modelVersion
       })
-
-      if (registered.error) throw registered.error
-      const regRow = Array.isArray(registered.data) ? registered.data[0] : registered.data
-      const canonicalQuestionId = regRow?.canonical_question_id ? String(regRow.canonical_question_id) : identity.canonicalQuestionId
-      const shortCode = regRow?.short_code ? String(regRow.short_code) : identity.shortCode
 
       const reservation = await service.rpc('reserve_shared_pool_question', {
         p_user_id: userId, p_canonical_question_id: canonicalQuestionId

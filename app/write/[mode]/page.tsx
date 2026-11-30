@@ -26,10 +26,8 @@ import { Button } from '@/components/ui/controls'
 import { CenteredDialog } from '@/components/ui/CenteredDialog'
 import { Task1Visual } from '@/components/task1/Task1Visual'
 import {
-  buildMockQuestionSetForSelection,
   buildPrompt,
   getQuestionById,
-  randomQuestionForSelection,
   type WritingQuestion
 } from '@/lib/ielts-questions'
 import {
@@ -243,10 +241,6 @@ const IsolatedTimer = memo(function IsolatedTimer({
     </div>
   )
 })
-
-function defaultQuestionFor(mode: WritingTaskType, selection = DefaultPromptSelection) {
-  return randomQuestionForSelection(mode === 'task1' ? 'task1' : 'task2', selection)
-}
 
 function questionFromDraftTask(task: DraftTask | undefined, taskType: MockTaskType) {
   if (!task) return null
@@ -588,7 +582,6 @@ export default function WritePage() {
           const fullDraft = managedDraft?.kind === 'full_test'
             ? managedDraft
             : initialManagedDraft('mock', selection) as FullTestDraftData
-          const fallback = buildMockQuestionSetForSelection(selection)
           const restoredTask1 = sourceRecord?.components?.task1?.essay || fullDraft.task1.essay
           const restoredTask2 = sourceRecord?.components?.task2?.essay || fullDraft.task2.essay
           const preparation = !sourceRecord && !restoredTask1 && !restoredTask2
@@ -631,7 +624,7 @@ export default function WritePage() {
             }
             return questionFromDraftTask(fullDraft.task1, 'task1')
               || assignedQuestions.task1
-              || (restoredTask1 ? fallback.task1 : preparation ? preparation.then(([first]) => first) : generateInitialQuestion('task1', selection))
+              || (preparation ? preparation.then(([first]) => first) : generateInitialQuestion('task1', selection))
           })()
 
           const task2QuestionPromise = (async () => {
@@ -655,7 +648,7 @@ export default function WritePage() {
             }
             return questionFromDraftTask(fullDraft.task2, 'task2')
               || assignedQuestions.task2
-              || (restoredTask2 ? fallback.task2 : preparation ? preparation.then(([, second]) => second) : generateInitialQuestion('task2', selection))
+              || (preparation ? preparation.then(([, second]) => second) : generateInitialQuestion('task2', selection))
           })()
 
           const [task1Question, task2Question] = await Promise.all([
@@ -708,7 +701,7 @@ export default function WritePage() {
             if (question.taskType !== taskType) throw new Error('上传题目类型与当前写作任务不一致。')
           }
           if (!question) {
-            question = restoredEssay ? defaultQuestionFor(taskType, selection) : await generateInitialQuestion(taskType, selection)
+            question = await generateInitialQuestion(taskType, selection)
           }
           if (cancelled) return
           setSingleQuestion(question)
@@ -1046,6 +1039,8 @@ export default function WritePage() {
         taskType: activeQuestion.taskType,
         prompt: buildPrompt(activeQuestion),
         questionType: activeQuestion.questionType,
+        questionId: activeQuestion.id,
+        draftId,
         visualContext: writingVisualContext(activeQuestion)
       }, essayHashKey, abortController.signal)
 
@@ -1183,13 +1178,17 @@ export default function WritePage() {
           taskType: 'task1',
           prompt: buildPrompt(mockQuestions.task1),
           questionType: mockQuestions.task1.questionType,
+          questionId: mockQuestions.task1.id,
+          draftId,
           visualContext: writingVisualContext(mockQuestions.task1)
         },
         {
           essay: mockEssays.task2,
           taskType: 'task2',
           prompt: buildPrompt(mockQuestions.task2),
-          questionType: mockQuestions.task2.questionType
+          questionType: mockQuestions.task2.questionType,
+          questionId: mockQuestions.task2.id,
+          draftId
         }
       ], { signal: abortController.signal, timeoutMs: AI_EVALUATION_TIMEOUT_MS })
       if (abortController.signal.aborted) {

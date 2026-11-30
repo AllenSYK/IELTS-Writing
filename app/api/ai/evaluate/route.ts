@@ -7,8 +7,10 @@ import {
   apiStatusForAiError,
   getEffectiveGradingAiConfig
 } from '@/lib/ai-provider'
-import { assertAssessableEssay, evaluateEssayWithAi, planEssayGrading } from '@/lib/ielts-evaluation'
+import { evaluateEssayWithAi, planEssayGrading } from '@/lib/ielts-evaluation'
 import { issueWritingAssessment } from '@/lib/writing-assessment-server'
+import { beginWritingSubmissions, releaseWritingSubmissions } from '@/lib/writing-submission-server'
+import { createSupabaseServiceRoleClient } from '@/lib/supabase/service'
 import { recordAiUsage } from '@/lib/ai-usage'
 import { apiError, json } from '@/lib/http'
 import { EssayEvaluationInputSchema, type EssayEvaluationInput } from '@/lib/ielts-evaluation'
@@ -56,39 +58,51 @@ export async function POST(request: Request) {
   }
 
   let gradingModel: string | null = null
+  let attemptId: string | null = null
+  const service = createSupabaseServiceRoleClient()
   try {
-    assertAssessableEssay(body.essay)
-    const config = await getEffectiveGradingAiConfig()
-    gradingModel = config.model
-    const evaluation = await withAiOperation({ userId: check.user.id, request, eligible: true, eligibleUntil: check.activation.expires_at, operationId: requestId }, () => evaluateEssayWithAi(body, {
-      requestId,
-      cacheScope: check.user.id,
-      config
-    }))
-    await measureGradingStage({
-      requestId,
-      model: evaluation.model || 'unknown',
-      stage: 'usage-record-storage',
-      run: () => recordAiUsage({
-        check,
-        action: 'evaluate',
-        inputCharacters: `${body.prompt || ''}\n${body.essay}`.length,
-        result: evaluation,
-        model: evaluation.model
+    const [submission] = await beginWritingSubmissions(service, check.user.id, [body])
+    attemptId = submission.attemptId
+    if (submission.evaluation) return json({ ...submission.evaluation, protected: true, attemptId })
+    if (submission.busy) {
+      return json({ error: 'ai_operation_busy', message: '该作文正在批改，请稍后重试。', attemptId }, { status: 409 })
+    }
+    body = submission.input
+    try {
+      const config = await getEffectiveGradingAiConfig()
+      gradingModel = config.model
+      const evaluation = await withAiOperation({ userId: check.user.id, request, eligible: true, eligibleUntil: check.activation.expires_at, operationId: requestId }, () => evaluateEssayWithAi(body, {
+        requestId,
+        cacheScope: check.user.id,
+        config
+      }))
+      await measureGradingStage({
+        requestId,
+        model: evaluation.model || 'unknown',
+        stage: 'usage-record-storage',
+        run: () => recordAiUsage({
+          check,
+          action: 'evaluate',
+          inputCharacters: `${body.prompt || ''}\n${body.essay}`.length,
+          result: evaluation,
+          model: evaluation.model
+        })
       })
-    })
-    logGradingStage({
-      requestId,
-      model: evaluation.model || 'unknown',
-      stage: 'request-total',
-      durationMs: Math.round(performance.now() - routeStartedAt),
-      attempt: 1,
-      success: true
-    })
-    return json({
-      ...(body.phase === 'quick' ? evaluation : await issueWritingAssessment(check.user.id, body, evaluation)),
-      protected: true
-    })
+      logGradingStage({
+        requestId,
+        model: evaluation.model || 'unknown',
+        stage: 'request-total',
+        durationMs: Math.round(performance.now() - routeStartedAt),
+        attempt: 1,
+        success: true
+      })
+      return json({
+        ...(body.phase === 'quick' ? evaluation : await issueWritingAssessment(check.user.id, body, evaluation, submission.lease)),
+        protected: true, attemptId
+      })
+    } finally {
+      await releaseWritingSubmissions(service, [submission])
+    }
   } catch (error) {
     await measureGradingStage({
       requestId,
@@ -120,6 +134,7 @@ export async function POST(request: Request) {
             ? '请联系管理员在管理端配置 API 密钥。'
             : '模型名称或 API Base URL 不正确。',
           requestId,
+          attemptId,
           missing: error.missing
         },
         { status: 503 }
@@ -131,12 +146,13 @@ export async function POST(request: Request) {
           error: error.code,
           message: error.message,
           requestId,
+          attemptId,
           providerStatus: error.status
         },
-        { status: error.code === 'ai_essay_unassessable' ? 422 : apiStatusForAiError(error) }
+        { status: error.status === 422 ? 422 : apiStatusForAiError(error) }
       )
     }
-    return json({ error: 'ai_evaluation_failed', message: '批改服务暂时无法完成请求。', requestId }, { status: 500 })
+    return json({ error: 'ai_evaluation_failed', message: '批改服务暂时无法完成请求。', requestId, attemptId }, { status: 500 })
   }
 }
 
@@ -147,29 +163,54 @@ async function evaluateMock(
   requestId: string,
   tasks: [EssayEvaluationInput, EssayEvaluationInput]
 ) {
+  const service = createSupabaseServiceRoleClient()
+  let submissions: Awaited<ReturnType<typeof beginWritingSubmissions>> = []
   try {
-    const config = await getEffectiveGradingAiConfig()
-    const results = await withAiOperation({
-      userId: check.user.id, request, eligible: true, eligibleUntil: check.activation.expires_at, operationId: requestId, kind: 'mock_grading'
-    }, async () => {
-      planEssayGrading(config, tasks)
-      return Promise.allSettled(tasks.map((task) => evaluateEssayWithAi(task, {
-        config, cacheScope: check.user.id, requestId: `${requestId}-${task.taskType}`
-      })))
+    submissions = await beginWritingSubmissions(service, check.user.id, tasks)
+    const pending = submissions.filter(item => !item.evaluation && !item.busy)
+    let evaluations: PromiseSettledResult<unknown>[] = []
+    if (pending.length) {
+      const config = await getEffectiveGradingAiConfig()
+      evaluations = await withAiOperation({
+        userId: check.user.id, request, eligible: true, eligibleUntil: check.activation.expires_at,
+        operationId: requestId, kind: 'mock_grading'
+      }, async () => {
+        planEssayGrading(config, pending.map(item => item.input))
+        return Promise.allSettled(pending.map(async (item) => {
+          const { input, lease } = item
+          const evaluation = await evaluateEssayWithAi(input, {
+            config, cacheScope: check.user.id, requestId: `${requestId}-${input.taskType}`
+          })
+          return input.phase === 'quick' ? evaluation : issueWritingAssessment(check.user.id, input, evaluation, lease)
+        }))
+      })
+    }
+    const results = submissions.map(item => {
+      if (item.evaluation) return { evaluation: item.evaluation, attemptId: item.attemptId }
+      if (item.busy) return { message: '该作文正在批改，请稍后重试。', attemptId: item.attemptId }
+      const result = evaluations[pending.indexOf(item)]
+      return result.status === 'fulfilled' ? { evaluation: result.value, attemptId: item.attemptId } : {
+        message: result.reason instanceof AiProviderError ? result.reason.message : '批改暂时失败，请稍后重试。',
+        attemptId: item.attemptId
+      }
     })
-    const failed = results.find((result) => result.status === 'rejected')
-    if (failed && results.every((result) => result.status === 'rejected') && failed.reason instanceof AiProviderError) {
+    const failed = evaluations.find(result => result.status === 'rejected')
+    if (results.every(result => !result.evaluation) && failed?.reason instanceof AiProviderError) {
       throw failed.reason
     }
-    return json({
-      results: await Promise.all(results.map(async (result, index) => result.status === 'fulfilled' ? { evaluation: tasks[index].phase === 'quick' ? result.value : await issueWritingAssessment(check.user.id, tasks[index], result.value) } : {
-        message: result.reason instanceof AiProviderError ? result.reason.message : '批改暂时失败，请稍后重试。'
-      }))
-    })
+    return json({ results })
   } catch (error) {
+    const attemptIds = submissions.map(item => item.attemptId)
+    const priorReport = submissions.some(item => item.evaluation)
+    if (priorReport) return json({ results: submissions.map(item => item.evaluation
+      ? { evaluation: item.evaluation, attemptId: item.attemptId }
+      : { message: '批改暂时失败，请稍后重试。', attemptId: item.attemptId }) })
     if (error instanceof AiProviderError) {
-      return json({ error: error.code, message: error.message, requestId }, { status: error.code === 'ai_essay_unassessable' ? 422 : apiStatusForAiError(error) })
+      return json({ error: error.code, message: error.message, requestId, attemptIds },
+        { status: error.status === 422 ? 422 : apiStatusForAiError(error) })
     }
-    return json({ error: 'ai_evaluation_failed', message: '模考批改暂时无法完成。', requestId }, { status: 503 })
+    return json({ error: 'ai_evaluation_failed', message: '模考批改暂时无法完成。', requestId, attemptIds }, { status: 503 })
+  } finally {
+    await releaseWritingSubmissions(service, submissions)
   }
 }
