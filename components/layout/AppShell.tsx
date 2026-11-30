@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import { AppHeader } from './AppHeader'
 import { Drawer } from '@/components/ui/overlays'
@@ -11,6 +11,7 @@ const routeMeta: Array<{ match: (pathname: string) => boolean; title: string }> 
   { match: (pathname) => pathname === '/billing/invitations', title: '邀请好友' },
   { match: (pathname) => pathname === '/settings', title: '账号设置' },
   { match: (pathname) => ['/dashboard', '/billing'].includes(pathname), title: '会员中心' },
+  { match: (pathname) => pathname.startsWith('/study-plan/errors/skills'), title: '专项训练' },
   { match: (pathname) => pathname.startsWith('/study-plan/errors'), title: '错题本' },
   { match: (pathname) => pathname.startsWith('/study-plan'), title: '学习规划' },
   { match: (pathname) => pathname === '/practice/upload', title: '上传题目' },
@@ -28,14 +29,14 @@ function pageMeta(pathname: string) {
   return routeMeta.find((item) => item.match(pathname)) ?? routeMeta[0]
 }
 
-const contentHeadingRoutes = new Set([
-  '/practice', '/practice/upload', '/result', '/history', '/study-plan', '/analytics',
-  '/study-plan/errors', '/study-plan/errors/skills', '/billing', '/billing/invitations', '/settings', '/support'
-])
+// Only /result renders the essay title as an in-content <h1>; all other workspace routes
+// render a single authoritative <h1> in AppHeader to prevent duplicate page headings.
+const contentHeadingRoutes = new Set(['/result'])
 
 const mobileQuery = '(max-width: 820px)'
 const navigationPreference = 'ielts-writing-sidebar'
 const navigationPreferenceChanged = 'ielts:sidebar-changed'
+const keyboardFocusKeys = new Set(['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'])
 
 function subscribeToViewport(notify: () => void) {
   const query = window.matchMedia(mobileQuery)
@@ -71,6 +72,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     pathname === '/' ||
     pathname === '/design-system' ||
     pathname.startsWith('/result/print/') ||
+    pathname.startsWith('/analytics/print') ||
     pathname === '/resources' ||
     pathname.startsWith('/resources/') ||
     pathname.startsWith('/write') ||
@@ -79,9 +81,40 @@ export function AppShell({ children }: { children: ReactNode }) {
     pathname.startsWith('/register') ||
     pathname.startsWith('/forgot-password') ||
     pathname.startsWith('/reset-password') ||
-    pathname.startsWith('/activate')
-    || pathname.startsWith('/pricing')
+    pathname.startsWith('/activate') ||
+    pathname.startsWith('/pricing')
   const meta = pageMeta(pathname)
+
+  // Global pointer vs keyboard modality tracking for all internal/auth/admin routes.
+  // Strictly inactive on frozen homepage ('/') so homepage CSS and pixels are 100% untouched.
+  useEffect(() => {
+    const root = document.documentElement
+    if (pathname === '/') {
+      delete root.dataset.appModality
+      return
+    }
+    root.dataset.appModality = 'pointer'
+    const onPointerDown = () => {
+      root.dataset.appModality = 'pointer'
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return
+      const target = event.target as HTMLElement | null
+      const editable = Boolean(
+        target && (target.isContentEditable || target.matches('textarea, input:not([type="radio"], [type="checkbox"]), select'))
+      )
+      if (event.key === 'Tab' || (!editable && keyboardFocusKeys.has(event.key))) {
+        root.dataset.appModality = 'keyboard'
+      }
+    }
+    window.addEventListener('pointerdown', onPointerDown, true)
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown, true)
+      window.removeEventListener('keydown', onKeyDown, true)
+      delete root.dataset.appModality
+    }
+  }, [pathname])
 
   useWorkspaceScroll(contentRef, pathname)
 

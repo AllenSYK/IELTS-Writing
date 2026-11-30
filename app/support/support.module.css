@@ -1,0 +1,220 @@
+.pageStack {
+  display: grid;
+  gap: 24px;
+}
+
+.introBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.introCopy {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ds-muted);
+}
+
+.sectionPanel {
+  padding: 24px;
+  display: grid;
+  gap: 16px;
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--ds-ink);
+}
+
+.ticketBadge {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ds-action);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Continuous editorial FAQ accordion (no pill-in-card modal jumps) */
+.faqList {
+  border-top: 1px solid var(--ds-border);
+}
+
+.faqItem {
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.faqItem summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--ds-ink);
+  cursor: pointer;
+}
+
+.faqItem summary::-webkit-details-marker {
+  display: none;
+}
+
+.faqChevron {
+  flex: none;
+  color: var(--ds-muted);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.faqItem[open] .faqChevron {
+  transform: rotate(180deg);
+}
+
+.faqBody {
+  padding: 0 0 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.faqAnswer {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ds-muted);
+}
+
+.faqInlineAction {
+  justify-self: start;
+  padding-inline: 10px;
+  font-size: 13px;
+}
+
+/* Crisp bordered form fields (never collides with legacy white-border .field) */
+.feedbackForm {
+  display: grid;
+  gap: 16px;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.fieldGroup {
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.fieldWide {
+  grid-column: 1 / -1;
+}
+
+.fieldLabel {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ds-ink);
+}
+
+.fieldHint {
+  font-size: 12px;
+  color: var(--ds-muted);
+}
+
+.fieldError {
+  font-size: 12.5px;
+  color: var(--ds-danger);
+}
+
+.submitBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ds-border);
+}
+
+.submitMessage {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ds-muted);
+  flex: 1 1 16rem;
+}
+
+.submitMessage[data-tone="error"] {
+  color: var(--ds-danger);
+}
+
+.submitMessage[data-tone="success"] {
+  color: var(--ds-ink);
+  font-weight: 500;
+}
+
+/* Compact unified footer strip */
+.footerStrip {
+  padding-top: 18px;
+  border-top: 1px solid var(--ds-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+  font-size: 13px;
+  color: var(--ds-muted);
+}
+
+.footerMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+
+.footerMeta a {
+  color: var(--ds-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.footerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.footerActions a {
+  color: var(--ds-muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.footerActions a:hover {
+  color: var(--ds-ink);
+}
+
+@media (max-width: 680px) {
+  .formGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sectionPanel {
+    padding: 18px;
+  }
+}

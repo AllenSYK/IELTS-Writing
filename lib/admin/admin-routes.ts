@@ -92,6 +92,11 @@ export const adminRouteMeta: AdminRouteMeta[] = [
     eyebrow: 'Announcements',
   },
   {
+    match: (path) => path === '/admin/question-pool',
+    title: '共享题库',
+    eyebrow: 'Question Pool',
+  },
+  {
     match: (path) => path === '/admin/learning',
     title: '学习与专项诊断',
     eyebrow: 'Learning',
@@ -148,6 +153,7 @@ export const adminPageTitles: Record<string, string> = {
   '/admin/bindings': '邮箱绑定',
   '/admin/users': '用户管理',
   '/admin/past-papers': '真题题库',
+  '/admin/question-pool': '共享题库',
   '/admin/past-papers/new': '新增真题',
   '/admin/models': '模型配置',
   '/admin/settings': '系统设置',

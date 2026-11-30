@@ -62,3 +62,18 @@
 - [ ] B–G 各阶段按修订稿提供实际页面、数据链路和人工确认。
 - [ ] 最终候选在同一完整 Git SHA 通过完整 CI、E2E、生产构建和隔离 Preview 验收。
 - [ ] 统一生产发布经用户明确批准。
+
+
+## Antigravity 全站接管（隔离 Preview 候选验收）
+
+- [x] 冻结官网首页 11 个源文件 SHA-256 11/11 一致，视觉与计算样式验证无退化。
+- [x] 受保护 Task 1 34 个源文件零改动，15 样本 30 张桌面/移动图表 PNG 回归一致。
+- [x] 完成共享题库与跨来源永久完成去重（迁移、指纹、校验、0-AI 复用、同步落库、安全回填、管理端 `/admin/question-pool` 及 7 项单测）。
+- [x] 完成全站学习自然日统一北京时间（`Asia/Shanghai`）并保持会员 AI 额度真实 UTC 滚动时长（3 项单测）。
+- [x] 完成学习分析零 AI 调用真实多页中文 PDF / UTF-8 TXT 导出与 `/analytics/print`（2 项单测 + 浏览器实测下载 + Quick Look 渲染核验）。
+- [x] 完成 `AssessmentReveal` 品牌成绩单揭晓动效与真实单题/模考批改状态机（3 项单测 + Chromium 真实取消与揭晓跳转录屏）。
+- [x] 完成全站 UI 同步、Safari 友好 `DateRangePicker`（WebKit 实测）、单标题收敛、36px 零偏差工具栏、无鼠标焦点框与编辑器零变色/零棕线整改，362/362 单测 + `tsc` + `eslint` + `next build` 全绿。
+- [x] 补齐 17 份交付与审计文档，并在隔离分支 `antigravity/ielts-v8-v5-takeover` 干净提交、部署独立隔离 Vercel Staging Preview。
+- [ ] **【生产阻塞】** 在隔离 Staging Supabase 真库重放 `20261130060000_shared_question_pool_and_completions.sql` 及历史未登记迁移，验证 RLS 与回填流程后再做生产数据库冷备与对账（本轮严禁写入生产数据库）。
+- [ ] **【生产阻塞】** 解决历史遗留生产阻塞项：R01 RPC 权限收敛、5 个旧会员预算回填双人签核、真实 Stripe/微信/支付宝支付通道验证、真实匿名历史数据算法回测与校准、`ALGORITHMS.md`（`strict-rubric-v6`）与源码（`strict-rubric-v7`）版本核对、滚动额度边界与后台算法停用总开关确认。
+- [ ] **【生产阻塞】** 用户在原生 Safari、物理手机及隔离 Staging Preview 完成人工体验并明确批准统一生产发布（`ieltswriting.online`）。

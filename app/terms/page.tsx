@@ -1,3 +1,4 @@
+import { WorkspaceFrame } from '@/components/ui/WorkspaceControls'
 import { Panel } from '@/components/ui/controls'
 import { LegalSections } from '@/components/legal/LegalSections'
 import { TermsSections, TermsEffectiveDate, TermsLastUpdatedDate } from '@/lib/legal-content'
@@ -6,20 +7,15 @@ export const metadata = { title: '服务条款', alternates: { canonical: '/term
 
 export default function TermsPage() {
   return (
-    <main className="ui-page" data-main-content tabIndex={-1}>
-      <section className="legal-main">
-        <header className="page-section-header">
-          <div>
-            <p className="ui-body-md">空与梦的雅思写作</p>
-            <p className="ui-body-md" style={{ color: 'var(--text-secondary)', marginTop: 4 }}>
-              生效日期：{TermsEffectiveDate} · 最近更新：{TermsLastUpdatedDate}
-            </p>
-          </div>
-        </header>
-        <Panel className="legal-card">
+    <WorkspaceFrame width="reading" aria-label="服务条款">
+      <div className="ds-stack">
+        <p style={{ margin: 0, fontSize: 13.5, color: 'var(--ds-muted)' }}>
+          空与梦的雅思写作 · 生效日期：{TermsEffectiveDate} · 最近更新：{TermsLastUpdatedDate}
+        </p>
+        <Panel className="ds-inset">
           <LegalSections sections={TermsSections} />
         </Panel>
-      </section>
-    </main>
+      </div>
+    </WorkspaceFrame>
   )
 }

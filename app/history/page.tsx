@@ -1,16 +1,17 @@
 'use client'
 
-import { PageFrame, PageHeading } from '@/components/ui/layout'
-import { Button, Input, Select, Panel } from '@/components/ui/controls'
-import { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import { memo, useCallback, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { RefreshCw } from 'lucide-react'
+import { WorkspaceFrame, Toolbar, SearchInput } from '@/components/ui/WorkspaceControls'
+import { Button, Select, Panel } from '@/components/ui/controls'
 import { ConfirmDialog, EmptyState, useDebouncedValue, useToast } from '@/components/interaction-system'
 import { PageSkeleton } from '@/components/loading/PageSkeleton'
 import { Icon } from '@/components/app-ui'
 import { QuestionTypeLabels } from '@/lib/ielts-questions'
-import styles from './history.module.css'
+import { useRouteState } from '@/lib/use-route-state'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
+import { getBeijingDateKey, addDaysToDateKey } from '@/lib/date-utils'
 import {
   TaskTypeLabels,
   deleteWritingRecord,
@@ -21,65 +22,99 @@ import {
   type WritingTaskType
 } from '@/lib/writing-records'
 import { useWritingRecordList } from '@/lib/user-route-cache'
-import { userScopedStorageKey } from '@/lib/user-storage'
+import styles from './history.module.css'
 
 type TaskFilter = 'all' | WritingTaskType
 type RangeFilter = '7' | '30' | 'year' | 'all'
 type SortFilter = 'newest' | 'oldest' | 'score-high' | 'score-low'
 type ScoreFilter = 'all' | 'below6' | '6to7' | 'above7'
 
-const HistoryFilterStorageKey = 'ielts-writing-history-filters-v1'
-
 function inDateRange(record: WritingRecordListItem, range: RangeFilter) {
   if (range === 'all') return true
-  const submitted = new Date(record.submittedAt).getTime()
-  const now = Date.now()
+  const submittedKey = getBeijingDateKey(record.submittedAt)
+  const todayKey = getBeijingDateKey()
   if (range === 'year') {
-    return new Date(record.submittedAt).getFullYear() === new Date().getFullYear()
+    return submittedKey.slice(0, 4) === todayKey.slice(0, 4)
   }
-  const days = Number(range)
-  return now - submitted <= days * 24 * 60 * 60 * 1000
+  const cutoff = addDaysToDateKey(todayKey, -Number(range))
+  return submittedKey >= cutoff
+}
+
+function validScore(raw: string | null | undefined, status?: string): number | null {
+  if (status === 'failed') return null
+  const val = scoreValue(raw ?? undefined)
+  if (val === null || !Number.isFinite(val) || val <= 0 || val > 9) return null
+  return val
 }
 
 function matchesScore(record: WritingRecordListItem, scoreFilter: ScoreFilter) {
   if (scoreFilter === 'all') return true
-  const score = scoreValue(record.overallBand ?? undefined)
+  const score = validScore(record.overallBand, record.processingStatus)
   if (score === null) return false
   if (scoreFilter === 'below6') return score < 6
   if (scoreFilter === '6to7') return score >= 6 && score < 7
   return score >= 7
 }
 
-const HistoryCard = memo(function HistoryCard({ record, deleting, onDelete }: { record: WritingRecordListItem; deleting: boolean; onDelete: (record: WritingRecordListItem) => void }) {
+const HistoryRow = memo(function HistoryRow({
+  record,
+  deleting,
+  onDelete
+}: {
+  record: WritingRecordListItem
+  deleting: boolean
+  onDelete: (record: WritingRecordListItem) => void
+}) {
   const taskLabel = TaskTypeLabels[record.taskType as WritingTaskType] ?? record.taskType
+  const isFailed = record.processingStatus === 'failed'
+  const overallDisplay = isFailed ? '—' : formatBand(record.overallBand ?? undefined)
   const criteria = [
-    ...(record.taskType !== 'task2' ? [{ label: 'TA', value: formatBand(record.taScore ?? undefined) }] : []),
-    ...(record.taskType !== 'task1' ? [{ label: 'TR', value: formatBand(record.trScore ?? undefined) }] : []),
-    { label: 'CC', value: formatBand(record.ccScore ?? undefined) },
-    { label: 'LR', value: formatBand(record.lrScore ?? undefined) },
-    { label: 'GRA', value: formatBand(record.graScore ?? undefined) }
+    ...(record.taskType !== 'task2' ? [{ label: 'TA', value: isFailed ? '—' : formatBand(record.taScore ?? undefined) }] : []),
+    ...(record.taskType !== 'task1' ? [{ label: 'TR', value: isFailed ? '—' : formatBand(record.trScore ?? undefined) }] : []),
+    { label: 'CC', value: isFailed ? '—' : formatBand(record.ccScore ?? undefined) },
+    { label: 'LR', value: isFailed ? '—' : formatBand(record.lrScore ?? undefined) },
+    { label: 'GRA', value: isFailed ? '—' : formatBand(record.graScore ?? undefined) }
   ]
 
   return (
-    <li className={`history-card ${styles.row}`}>
+    <li className={styles.row}>
       <div className={styles.description}>
-        <h2>{record.title}</h2>
+        <h2>{record.title || '未命名练习'}</h2>
         <div className={styles.metadata}>
           <span>{taskLabel}</span>
+          <span>·</span>
           <time dateTime={record.submittedAt}>{formatDate(record.submittedAt)}</time>
-          {record.processingStatus === 'failed' && <span>批改失败</span>}
-          {record.processingStatus === 'partial' && <span>部分完成</span>}
+          {isFailed && <span className={styles.statusDanger}>· 批改失败</span>}
+          {record.processingStatus === 'partial' && <span className={styles.statusWarn}>· 部分完成</span>}
         </div>
       </div>
-      <div className={styles.score}><span>Overall</span><strong>{formatBand(record.overallBand ?? undefined)}</strong></div>
+      <div className={styles.score}>
+        <span>Overall</span>
+        <strong>{overallDisplay}</strong>
+      </div>
       <dl className={styles.criteria} aria-label="分项评分">
-        {criteria.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+        {criteria.map(({ label, value }) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
       </dl>
       <div className={styles.actions}>
-        <Link className="ds-button ds-button--secondary" href={`/result?id=${record.id}`}>查看详情</Link>
-        <Link className={styles.pdf} href={`/result/print/${record.id}`} prefetch={false} aria-label={`导出 ${record.title} PDF`}>PDF</Link>
-        <button className="danger-link history-delete" type="button" aria-label={`删除记录 ${record.title}`} disabled={deleting} onClick={() => onDelete(record)}>
-          <Icon name="delete" size={18} />
+        <Link className={`ds-button ds-button--secondary ${styles.actionBtn}`} href={`/result?id=${record.id}`}>
+          查看详情
+        </Link>
+        <Link className={styles.pdf} href={`/result/print/${record.id}`} prefetch={false} aria-label={`导出 ${record.title} PDF`}>
+          PDF
+        </Link>
+        <button
+          className={`danger-link ${styles.deleteBtn}`}
+          type="button"
+          aria-label={`删除记录 ${record.title}`}
+          disabled={deleting}
+          onClick={() => onDelete(record)}
+        >
+          <Icon name="delete" size={16} />
         </button>
       </div>
     </li>
@@ -90,47 +125,17 @@ export default function HistoryPage() {
   const { pushToast } = useToast()
   const { userId, status: sessionStatus, retryAuth } = useUserSession()
   const { records, isLoading, error, refreshList } = useWritingRecordList(userId)
+  const route = '/history'
   const [isRefreshing, setIsRefreshing] = useState(false)
-  const [preferencesLoaded, setPreferencesLoaded] = useState(false)
-  const [taskFilter, setTaskFilter] = useState<TaskFilter>('all')
-  const [rangeFilter, setRangeFilter] = useState<RangeFilter>('all')
-  const [sortFilter, setSortFilter] = useState<SortFilter>('newest')
-  const [scoreFilter, setScoreFilter] = useState<ScoreFilter>('all')
-  const [query, setQuery] = useState('')
-  const [questionFilter, setQuestionFilter] = useState('all')
+  const [taskFilter, setTaskFilter] = useRouteState<TaskFilter>(userId, route, 'task', 'all')
+  const [rangeFilter, setRangeFilter] = useRouteState<RangeFilter>(userId, route, 'range', 'all')
+  const [sortFilter, setSortFilter] = useRouteState<SortFilter>(userId, route, 'sort', 'newest')
+  const [scoreFilter, setScoreFilter] = useRouteState<ScoreFilter>(userId, route, 'score', 'all')
+  const [query, setQuery] = useRouteState(userId, route, 'query', '')
+  const [questionFilter, setQuestionFilter] = useRouteState(userId, route, 'question', 'all')
   const [pendingDelete, setPendingDelete] = useState<WritingRecordListItem | null>(null)
   const [pendingRemoval, setPendingRemoval] = useState<string | null>(null)
   const debouncedQuery = useDebouncedValue(query, 220)
-
-  useEffect(() => {
-    if (!userId) return
-    window.queueMicrotask(() => {
-      try {
-        const stored = JSON.parse(window.localStorage.getItem(userScopedStorageKey(HistoryFilterStorageKey, userId)) || '{}') as Partial<{
-          taskFilter: TaskFilter
-          rangeFilter: RangeFilter
-          sortFilter: SortFilter
-          scoreFilter: ScoreFilter
-          query: string
-          questionFilter: string
-        }>
-        if (stored.taskFilter) setTaskFilter(stored.taskFilter)
-        if (stored.rangeFilter) setRangeFilter(stored.rangeFilter)
-        if (stored.sortFilter) setSortFilter(stored.sortFilter)
-        if (stored.scoreFilter) setScoreFilter(stored.scoreFilter)
-        if (stored.questionFilter) setQuestionFilter(stored.questionFilter)
-        setQuery(new URLSearchParams(window.location.search).get('q') || stored.query || '')
-      } catch {
-        setQuery(new URLSearchParams(window.location.search).get('q') || '')
-      }
-      setPreferencesLoaded(true)
-    })
-  }, [userId])
-
-  useEffect(() => {
-    if (!preferencesLoaded || !userId) return
-    window.localStorage.setItem(userScopedStorageKey(HistoryFilterStorageKey, userId), JSON.stringify({ taskFilter, rangeFilter, sortFilter, scoreFilter, questionFilter, query }))
-  }, [preferencesLoaded, query, questionFilter, rangeFilter, scoreFilter, sortFilter, taskFilter, userId])
 
   const handleRefresh = useCallback(async () => {
     if (isRefreshing) return
@@ -150,46 +155,42 @@ export default function HistoryPage() {
     }
   }, [isRefreshing, pushToast, refreshList])
 
-  const visibleRecords = useMemo(
-    () => {
-      const normalized = debouncedQuery.trim().toLowerCase()
-      const filtered = records.filter((record) => {
-        if (record.id === pendingRemoval) return false
-        const taskMatches = taskFilter === 'all' || record.taskType === taskFilter
-        const textMatches =
-          !normalized ||
-          `${record.title} ${TaskTypeLabels[record.taskType as WritingTaskType] ?? ''} ${record.summary || ''}`.toLowerCase().includes(normalized)
-        const questionMatches = questionFilter === 'all' || record.questionTypes?.includes(questionFilter)
-        return taskMatches && questionMatches && inDateRange(record, rangeFilter) && matchesScore(record, scoreFilter) && textMatches
-      })
-      return filtered.sort((a, b) => {
-        if (sortFilter === 'oldest') return new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime()
-        if (sortFilter === 'score-high' || sortFilter === 'score-low') {
-          const first = scoreValue(a.overallBand ?? undefined)
-          const second = scoreValue(b.overallBand ?? undefined)
-          if (first === null) return second === null ? 0 : 1
-          if (second === null) return -1
-          return sortFilter === 'score-high' ? second - first : first - second
-        }
-        return new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
-      })
-    },
-    [debouncedQuery, pendingRemoval, questionFilter, rangeFilter, records, scoreFilter, sortFilter, taskFilter]
+  const visibleRecords = useMemo(() => {
+    const normalized = debouncedQuery.trim().toLowerCase()
+    const filtered = records.filter((record) => {
+      if (record.id === pendingRemoval) return false
+      const taskMatches = taskFilter === 'all' || record.taskType === taskFilter
+      const textMatches =
+        !normalized ||
+        `${record.title} ${TaskTypeLabels[record.taskType as WritingTaskType] ?? ''} ${record.summary || ''}`.toLowerCase().includes(normalized)
+      const questionMatches = questionFilter === 'all' || record.questionTypes?.includes(questionFilter)
+      return taskMatches && questionMatches && inDateRange(record, rangeFilter) && matchesScore(record, scoreFilter) && textMatches
+    })
+    return filtered.sort((a, b) => {
+      if (sortFilter === 'oldest') return new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime()
+      if (sortFilter === 'score-high' || sortFilter === 'score-low') {
+        const first = validScore(a.overallBand, a.processingStatus)
+        const second = validScore(b.overallBand, b.processingStatus)
+        if (first === null) return second === null ? 0 : 1
+        if (second === null) return -1
+        return sortFilter === 'score-high' ? second - first : first - second
+      }
+      return new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
+    })
+  }, [debouncedQuery, pendingRemoval, questionFilter, rangeFilter, records, scoreFilter, sortFilter, taskFilter])
+
+  const hasActiveFilters = Boolean(
+    query.trim() || taskFilter !== 'all' || rangeFilter !== 'all' || scoreFilter !== 'all' || questionFilter !== 'all'
   )
 
-  const filterOptions: Array<{ id: TaskFilter; label: string }> = [
-    { id: 'all', label: '全部任务' },
-    { id: 'task1', label: 'IELTS Task 1' },
-    { id: 'task2', label: 'IELTS Task 2' },
-    { id: 'mock', label: '完整模考' }
-  ]
-
-  const scoreOptions: Array<{ id: ScoreFilter; label: string }> = [
-    { id: 'all', label: '全部分数' },
-    { id: 'below6', label: '< 6.0' },
-    { id: '6to7', label: '6.0–6.9' },
-    { id: 'above7', label: '7.0+' }
-  ]
+  function clearFilters() {
+    setQuery('')
+    setTaskFilter('all')
+    setRangeFilter('all')
+    setScoreFilter('all')
+    setQuestionFilter('all')
+    setSortFilter('newest')
+  }
 
   function confirmDelete() {
     if (!pendingDelete || !userId || pendingRemoval) return
@@ -198,13 +199,16 @@ export default function HistoryPage() {
     setPendingRemoval(id)
 
     const finalize = window.setTimeout(() => {
-      void deleteWritingRecord(userId, id).then(() => refreshList()).catch((error) => {
-        pushToast({ kind: 'error', title: '删除失败', message: error instanceof Error ? error.message : '请稍后重试。' })
+      void deleteWritingRecord(userId, id).then(() => refreshList()).catch((err) => {
+        pushToast({ kind: 'error', title: '删除失败', message: err instanceof Error ? err.message : '请稍后重试。' })
       }).finally(() => setPendingRemoval(null))
     }, 8000)
 
     pushToast({
-      kind: 'warning', title: '记录已从列表移除', actionLabel: '撤销', durationMs: 8000,
+      kind: 'warning',
+      title: '记录已从列表移除',
+      actionLabel: '撤销',
+      durationMs: 8000,
       onAction: () => {
         window.clearTimeout(finalize)
         setPendingRemoval(null)
@@ -212,111 +216,114 @@ export default function HistoryPage() {
     })
   }
 
-  if (!preferencesLoaded || sessionStatus === 'loading' || isLoading) return <PageSkeleton />
+  if (sessionStatus === 'loading' || isLoading) return <PageSkeleton />
 
   if (error) {
     return (
-      <main className="ui-page" data-main-content tabIndex={-1}>
-        <section className="history-main">
-          <Panel className="empty-state" style={{ textAlign: 'center', padding: 48 }}>
-            <Icon name="error" size={48} />
-            <h2 className="ui-title-headline" style={{ marginTop: 16 }}>历史记录加载失败</h2>
-            <p className="ui-body" style={{ marginTop: 8, color: 'var(--on-surface-variant, #5a5f6a)' }}>
-              {error.message || '网络异常或登录状态已过期，请重试。'}
-            </p>
-            <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 16 }}>
-              <Button variant="primary" type="button" onClick={handleRefresh}>重新加载</Button>
-              <Button variant="secondary" type="button" onClick={() => retryAuth()}>重新验证登录</Button>
-            </div>
-          </Panel>
-        </section>
-      </main>
+      <WorkspaceFrame width="wide" aria-label="历史记录">
+        <Panel className={styles.errorPanel}>
+          <Icon name="error" size={32} />
+          <h2>历史记录加载失败</h2>
+          <p>{error.message || '网络异常或登录状态已过期，请重试。'}</p>
+          <div className={styles.actions}>
+            <Button variant="primary" type="button" onClick={handleRefresh}>重新加载</Button>
+            <Button variant="secondary" type="button" onClick={() => retryAuth()}>重新验证登录</Button>
+          </div>
+        </Panel>
+      </WorkspaceFrame>
     )
   }
 
-  return (
-    <PageFrame width="wide">
-      <PageHeading title="历史记录" description="查找已提交的作文、批改和模考。" actions={
-        <Button variant="secondary" type="button" onClick={handleRefresh} busy={isRefreshing}>
-          <RefreshCw size={16} aria-hidden="true" />
-          {isRefreshing ? '刷新中…' : '刷新记录'}
-        </Button>
-      } />
+  const questionTypes = Array.from(new Set(records.flatMap((record) => record.questionTypes ?? [])))
+    .filter((type) => type !== 'mock')
+    .sort()
 
-      <div className="ds-stack">
-        <Panel className="ds-inset ds-stack">
-          <search aria-label="筛选历史记录" className="ds-stack">
-            <label className="ds-field-group">
-              <span>搜索历史记录</span>
-              <Input data-search-input value={query} onChange={(event) => setQuery(event.target.value)}
-                placeholder="题目或批改记录" />
-            </label>
-            <div className="ds-filter-grid">
-              <label className="ds-field-group">
-                <span>考试类型</span>
-                <Select value={taskFilter} onChange={(event) => setTaskFilter(event.target.value as TaskFilter)}>
-                  {filterOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
-                </Select>
-              </label>
-              <label className="ds-field-group">
-                <span>时间范围</span>
-                <Select value={rangeFilter} onChange={(event) => setRangeFilter(event.target.value as RangeFilter)}>
-                  <option value="7">最近 7 天</option>
-                  <option value="30">最近 30 天</option>
-                  <option value="year">今年</option>
-                  <option value="all">全部时间</option>
-                </Select>
-              </label>
-              <div className="ds-field-group">
-                <label htmlFor="history-question-filter">题型</label>
-                <Select id="history-question-filter" value={questionFilter} onChange={(event) => setQuestionFilter(event.target.value)}>
-                  <option value="all">全部题型</option>
-                  {Array.from(new Set(records.flatMap((record) => record.questionTypes ?? []))).filter((type) => type !== 'mock').sort()
-                    .map((type) => <option key={type} value={type}>{QuestionTypeLabels[type as keyof typeof QuestionTypeLabels] ?? type}</option>)}
-                </Select>
-              </div>
-              <label className="ds-field-group">
-                <span>分数范围</span>
-                <Select value={scoreFilter} onChange={(event) => setScoreFilter(event.target.value as ScoreFilter)}>
-                  {scoreOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
-                </Select>
-              </label>
-              <label className="ds-field-group">
-                <span>排序方式</span>
-                <Select value={sortFilter} onChange={(event) => setSortFilter(event.target.value as SortFilter)}>
-                  <option value="newest">最新优先</option>
-                  <option value="oldest">最早优先</option>
-                  <option value="score-high">分数从高到低</option>
-                  <option value="score-low">分数从低到高</option>
-                </Select>
-              </label>
-            </div>
-          </search>
-        </Panel>
-        <p className="ds-section-description" role="status">显示 {visibleRecords.length} / {records.length} 条记录</p>
-        <div className="history-list">
-          {visibleRecords.length > 0 ? (
-            <ul className={styles.list} role="list">
-              {visibleRecords.map((record) => (
-                <HistoryCard key={record.id} record={record} deleting={Boolean(pendingRemoval)} onDelete={setPendingDelete} />
-              ))}
-            </ul>
-          ) : (
-            <EmptyState title="暂无匹配记录" message="请调整搜索或筛选条件，或完成一次批改后再查看。" href="/practice" action="开始练习" />
-          )}
-        </div>
+  return (
+    <WorkspaceFrame width="wide" aria-label="历史记录">
+      <div className={styles.pageStack}>
+        <search aria-label="筛选历史记录" className={styles.filterBlock}>
+          <Toolbar label="历史记录工具栏">
+            <SearchInput
+              data-search-input
+              aria-label="搜索历史记录"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="搜索题目或批改记录"
+            />
+            <Select aria-label="考试类型" value={taskFilter} onChange={(event) => setTaskFilter(event.target.value as TaskFilter)}>
+              <option value="all">全部任务</option>
+              <option value="task1">Task 1</option>
+              <option value="task2">Task 2</option>
+              <option value="mock">完整模考</option>
+            </Select>
+            <Select aria-label="时间范围" value={rangeFilter} onChange={(event) => setRangeFilter(event.target.value as RangeFilter)}>
+              <option value="all">全部时间</option>
+              <option value="7">近 7 天</option>
+              <option value="30">近 30 天</option>
+              <option value="year">今年</option>
+            </Select>
+            {questionTypes.length > 0 && (
+              <Select aria-label="题型" value={questionFilter} onChange={(event) => setQuestionFilter(event.target.value)}>
+                <option value="all">全部题型</option>
+                {questionTypes.map((type) => (
+                  <option key={type} value={type}>{QuestionTypeLabels[type as keyof typeof QuestionTypeLabels] ?? type}</option>
+                ))}
+              </Select>
+            )}
+            <Select aria-label="分数范围" value={scoreFilter} onChange={(event) => setScoreFilter(event.target.value as ScoreFilter)}>
+              <option value="all">全部分数</option>
+              <option value="below6">&lt; 6.0</option>
+              <option value="6to7">6.0–6.9</option>
+              <option value="above7">7.0+</option>
+            </Select>
+            <Select aria-label="排序方式" value={sortFilter} onChange={(event) => setSortFilter(event.target.value as SortFilter)}>
+              <option value="newest">最新优先</option>
+              <option value="oldest">最早优先</option>
+              <option value="score-high">分数从高到低</option>
+              <option value="score-low">分数从低到高</option>
+            </Select>
+            <Button variant="secondary" type="button" onClick={handleRefresh} busy={isRefreshing}>
+              <RefreshCw size={15} aria-hidden="true" />
+              {isRefreshing ? '刷新中…' : '刷新'}
+            </Button>
+          </Toolbar>
+
+          <div className={styles.countBar}>
+            <p className={styles.countText} role="status">
+              共 {records.length} 条记录{hasActiveFilters ? `，当前匹配 ${visibleRecords.length} 条` : ''}
+            </p>
+            {hasActiveFilters ? (
+              <Button variant="quiet" type="button" onClick={clearFilters}>清除筛选</Button>
+            ) : null}
+          </div>
+        </search>
+
+        {visibleRecords.length > 0 ? (
+          <ul className={styles.list} role="list">
+            {visibleRecords.map((record) => (
+              <HistoryRow key={record.id} record={record} deleting={Boolean(pendingRemoval)} onDelete={setPendingDelete} />
+            ))}
+          </ul>
+        ) : (
+          <EmptyState
+            title={hasActiveFilters ? '没有符合筛选条件的记录' : '暂无写作记录'}
+            message={hasActiveFilters ? '尝试调整筛选条件或清除关键词。' : '完成一次写作批改后，历史成绩与逐句批注会保存在这里。'}
+            href="/practice"
+            action="开始练习"
+          />
+        )}
       </div>
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}
         title="删除这条练习记录？"
-        message="确认后有 8 秒可撤销，随后删除记录。"
+        message="确认后有 8 秒可撤销，随后将从账号记录中移除。"
         confirmLabel="删除"
         cancelLabel="取消"
         tone="danger"
         onCancel={() => setPendingDelete(null)}
         onConfirm={confirmDelete}
       />
-    </PageFrame>
+    </WorkspaceFrame>
   )
 }

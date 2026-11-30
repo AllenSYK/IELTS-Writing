@@ -1,8 +1,18 @@
 'use client'
 
 import { WritingTextArea } from '@/components/writing/WritingTextArea'
+import { AssessmentReveal } from '@/components/writing/AssessmentReveal'
+import {
+  clearPendingRevealSession,
+  extractRevealResultFromRecord,
+  INITIAL_ASSESSMENT_REVEAL_STATE,
+  isAssessmentRevealBusy,
+  readPendingRevealSession,
+  savePendingRevealSession,
+  transitionAssessmentReveal
+} from '@/lib/assessment-reveal-state'
 
-import { memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { memo, useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { fetchJson } from '@/lib/api/client'
@@ -308,7 +318,7 @@ export default function WritePage() {
   const [hydrated, setHydrated] = useState(false)
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('restoring')
   const [submitStatus, setSubmitStatus] = useState<SubmitStatus>('idle')
-  const [stageIndex, setStageIndex] = useState(0)
+  const [revealState, dispatchReveal] = useReducer(transitionAssessmentReveal, INITIAL_ASSESSMENT_REVEAL_STATE)
   const [showShortfallConfirm, setShowShortfallConfirm] = useState(false)
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false)
   const [showExitConfirm, setShowExitConfirm] = useState(false)
@@ -328,7 +338,6 @@ export default function WritePage() {
   const [questionLoadError, setQuestionLoadError] = useState('')
   const [questionLoadAttempt, setQuestionLoadAttempt] = useState(0)
   const [promptSelection, setPromptSelection] = useState<PromptSelection>(DefaultPromptSelection)
-  const [promptGenerationNotice, setPromptGenerationNotice] = useState('')
   const [evaluationStartTime, setEvaluationStartTime] = useState<number | null>(null)
   const [elapsedTime, setElapsedTime] = useState(0)
   const [studyPlanTaskId, setStudyPlanTaskId] = useState<string | null>(null)
@@ -357,7 +366,26 @@ export default function WritePage() {
     [mockEssays]
   )
   const totalMockWords = mockWordCounts.task1 + mockWordCounts.task2
-  const loading = submitStatus !== 'idle' && submitStatus !== 'error' && submitStatus !== 'success'
+  const loading = isAssessmentRevealBusy(revealState.phase)
+    || (submitStatus !== 'idle' && submitStatus !== 'error' && submitStatus !== 'success')
+
+  const handleOpenRevealedReport = useCallback((recordId: string) => {
+    clearPendingRevealSession()
+    dispatchReveal({ type: 'OPEN_REPORT' })
+    window.location.assign(`/result?id=${recordId}`)
+  }, [])
+
+  const handleAdvanceReveal = useCallback(() => {
+    dispatchReveal({ type: 'BEGIN_REVEAL' })
+  }, [])
+
+  useEffect(() => {
+    const pending = readPendingRevealSession()
+    if (pending?.recordId && window.location.pathname.startsWith('/write/')) {
+      clearPendingRevealSession()
+      window.location.assign(`/result?id=${pending.recordId}`)
+    }
+  }, [])
   const timerKey = draftOwner && draftId ? timerKeyFor(draftOwner, mode, draftId) : ''
   const positionKey = draftOwner ? userScopedStorageKey(`ielts-writing-editor-position-${mode}-${activeTaskType}`, draftOwner) : ''
   const splitKey = draftOwner ? userScopedStorageKey(`writingEditorSplitRatio-${mode}`, draftOwner) : ''
@@ -474,7 +502,7 @@ export default function WritePage() {
   const generateInitialQuestion = useEffectEvent(generateQuestionFor)
   const prepareInitialMock = useEffectEvent((selection: PromptSelection) => {
     if (!userId) throw new Error('用户身份尚未确认。')
-    return prepareMockQuestions(userId, selection, setPromptGenerationNotice)
+    return prepareMockQuestions(userId, selection, () => {})
   })
   const notifyInitialRestore = useEffectEvent(pushToast)
 
@@ -964,7 +992,7 @@ export default function WritePage() {
       taskType,
       selection,
       userId,
-      onNotice: setPromptGenerationNotice
+      onNotice: () => {}
     })
   }
 
@@ -1002,7 +1030,7 @@ export default function WritePage() {
     abortControllerRef.current = abortController
     let succeeded = false
     setSubmitStatus('saving')
-    setStageIndex(0)
+    dispatchReveal({ type: 'START_SUBMIT', stageLabel: '正在整理并保存稿件' })
     setEvaluationStartTime(Date.now())
     setElapsedTime(0)
     try {
@@ -1011,7 +1039,7 @@ export default function WritePage() {
         throw new WritingEvaluationError('cancelled', '批改已取消。')
       }
       setSubmitStatus('submitting')
-      setStageIndex(1)
+      dispatchReveal({ type: 'ENTER_PROCESSING', stageLabel: '正在按雅思四项标准批改' })
 
       const evaluation = await evaluateEssay({
         essay,
@@ -1024,11 +1052,9 @@ export default function WritePage() {
       if (abortController.signal.aborted) {
         throw new WritingEvaluationError('cancelled', '批改已取消。')
       }
-      setStageIndex(2)
-      setStageIndex(3)
 
       setSubmitStatus('organizing')
-      setStageIndex(4)
+      dispatchReveal({ type: 'UPDATE_STAGE', stageLabel: '正在保存完整评分与批注报告' })
 
       const now = new Date().toISOString()
       const record: WritingRecord = {
@@ -1081,19 +1107,26 @@ export default function WritePage() {
         try { removeLocalManagedDraft(userId, draftId) } catch { /* Submission is already saved. */ }
       }
       try { window.localStorage.removeItem(timerKey) } catch { /* Submission is already saved. */ }
-      setStageIndex(5)
       setSubmitStatus('success')
       succeeded = true
-      pushToast({ kind: 'success', title: '批改完成', message: '正在打开结果页。' })
-      window.location.assign(`/result?id=${savedRecord.id}`)
+      const revealResult = extractRevealResultFromRecord(savedRecord)
+      if (revealResult) {
+        savePendingRevealSession(revealResult)
+        dispatchReveal({ type: 'RESULT_PERSISTED', result: revealResult })
+      } else {
+        pushToast({ kind: 'success', title: '批改完成', message: '正在打开结果页。' })
+        window.location.assign(`/result?id=${savedRecord.id}`)
+      }
     } catch (caught) {
       const presentation = evaluationErrorMessage(caught)
       if (caught instanceof WritingEvaluationError && caught.kind === 'cancelled') {
+        dispatchReveal({ type: 'CONFIRM_CANCELED' })
         pushToast({ kind: 'info', ...presentation })
       } else {
         setError(presentation.message)
         setErrorType('submit')
         setSubmitStatus('error')
+        dispatchReveal({ type: 'FAIL', message: presentation.message })
         pushToast({ kind: 'error', ...presentation })
       }
     } finally {
@@ -1107,8 +1140,8 @@ export default function WritePage() {
 
   function cancelEvaluation() {
     if (abortControllerRef.current) {
+      dispatchReveal({ type: 'REQUEST_CANCEL' })
       abortControllerRef.current.abort()
-      pushToast({ kind: 'info', title: '正在取消', message: '正在取消批改，请稍候。' })
     }
   }
 
@@ -1133,13 +1166,16 @@ export default function WritePage() {
     abortControllerRef.current = abortController
     let succeeded = false
     setSubmitStatus('saving')
-    setStageIndex(0)
+    dispatchReveal({ type: 'START_SUBMIT', stageLabel: '正在整理并保存双篇模考稿件' })
     setEvaluationStartTime(Date.now())
     setElapsedTime(0)
     try {
       await flushDraftSave()
+      if (abortController.signal.aborted) {
+        throw new WritingEvaluationError('cancelled', '批改已取消。')
+      }
       setSubmitStatus('submitting')
-      setStageIndex(1)
+      dispatchReveal({ type: 'ENTER_PROCESSING', stageLabel: '正在同步批改 Task 1 与 Task 2' })
 
       const [task1, task2] = await requestMockEvaluation([
         {
@@ -1156,9 +1192,11 @@ export default function WritePage() {
           questionType: mockQuestions.task2.questionType
         }
       ], { signal: abortController.signal, timeoutMs: AI_EVALUATION_TIMEOUT_MS })
+      if (abortController.signal.aborted) {
+        throw new WritingEvaluationError('cancelled', '批改已取消。')
+      }
       const { evaluation: task1Evaluation, error: task1Error } = task1
       const { evaluation: task2Evaluation, error: task2Error } = task2
-      setStageIndex(2)
 
       if (!task1Evaluation && !task2Evaluation) {
         throw new WritingEvaluationError('service', 'Task 1 和 Task 2 批改均失败，请稍后重试。')
@@ -1166,9 +1204,8 @@ export default function WritePage() {
 
       const partialFailed = Boolean(task1Error || task2Error)
 
-      setStageIndex(3)
       setSubmitStatus('organizing')
-      setStageIndex(4)
+      dispatchReveal({ type: 'UPDATE_STAGE', stageLabel: '正在汇总双篇模考成绩与批注' })
 
       const now = new Date().toISOString()
       const elapsedSeconds = durationMinutes * 60 - timeLeftRef.current
@@ -1268,23 +1305,33 @@ export default function WritePage() {
         try { removeLocalManagedDraft(userId, draftId) } catch { /* Submission is already saved. */ }
       }
       try { window.localStorage.removeItem(timerKey) } catch { /* Submission is already saved. */ }
-      setStageIndex(5)
       setSubmitStatus('success')
       succeeded = true
-      if (partialFailed) {
-        pushToast({ kind: 'warning', title: '模考部分完成', message: `Task ${task1Error ? '1' : '2'}批改失败，已保存成功部分。` })
+      const warningMessage = partialFailed
+        ? `Task ${task1Error ? '1' : '2'} 批改未完成，已保存成功部分供查看。`
+        : undefined
+      const revealResult = extractRevealResultFromRecord(savedRecord, { partialFailed, warningMessage })
+      if (revealResult) {
+        savePendingRevealSession(revealResult)
+        dispatchReveal({ type: 'RESULT_PERSISTED', result: revealResult })
       } else {
-        pushToast({ kind: 'success', title: '模考批改完成', message: '正在打开完整结果。' })
+        if (partialFailed) {
+          pushToast({ kind: 'warning', title: '模考部分完成', message: `Task ${task1Error ? '1' : '2'}批改失败，已保存成功部分。` })
+        } else {
+          pushToast({ kind: 'success', title: '模考批改完成', message: '正在打开完整结果。' })
+        }
+        window.location.assign(`/result?id=${savedRecord.id}`)
       }
-      window.location.assign(`/result?id=${savedRecord.id}`)
     } catch (caught) {
       const presentation = evaluationErrorMessage(caught)
       if (caught instanceof WritingEvaluationError && caught.kind === 'cancelled') {
+        dispatchReveal({ type: 'CONFIRM_CANCELED' })
         pushToast({ kind: 'info', ...presentation })
       } else {
         setError(presentation.message)
         setErrorType('submit')
         setSubmitStatus('error')
+        dispatchReveal({ type: 'FAIL', message: presentation.message })
         pushToast({ kind: 'error', ...presentation })
       }
     } finally {
@@ -1421,7 +1468,6 @@ export default function WritePage() {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             <Button variant="primary" type="button" onClick={() => {
               setQuestionLoadError('')
-              setPromptGenerationNotice('')
               setQuestionLoadAttempt((attempt) => attempt + 1)
             }}>重试</Button>
             <a className="ds-button ds-button--secondary" href={studyPlanTaskId ? '/study-plan' : '/practice'}>
@@ -1446,7 +1492,9 @@ export default function WritePage() {
       <header className="exam-topbar">
         <div className="exam-brand-row ds-actions">
           <span className="exam-ielts-mark">IELTS</span>
-          <span className="ds-badge">{mode === 'mock' ? `Mock · ${activeMockTask === 'task1' ? 'Task 1' : 'Task 2'}` : activeQuestion.taskType === 'task1' ? 'Task 1' : 'Task 2'}</span>
+          <span className="exam-task-label">
+            · {mode === 'mock' ? `Mock · ${activeMockTask === 'task1' ? 'Task 1' : 'Task 2'}` : activeQuestion.taskType === 'task1' ? 'Task 1' : 'Task 2'}
+          </span>
         </div>
 
         <div className="exam-info-pill">
@@ -1652,20 +1700,6 @@ export default function WritePage() {
           </div>
 
           <div className="editor-canvas">
-            {promptGenerationNotice ? (
-              <div className="prompt-generation-notice" role="alert">
-                <div className="notice-icon">
-                  <Icon name="info" size={20} />
-                </div>
-                <div className="notice-content">
-                  <strong>题目生成提示</strong>
-                  <span>{promptGenerationNotice}</span>
-                </div>
-                <button className="notice-dismiss" type="button" onClick={() => setPromptGenerationNotice('')}>
-                  知道了
-                </button>
-              </div>
-            ) : null}
             {error && errorType === 'submit' ? (
               <div className="editor-error" role="alert">
                 <span>{error}</span>
@@ -1691,18 +1725,27 @@ export default function WritePage() {
               aria-label={`${activeQuestion.taskType} writing editor`}
             />
             <div className="editor-footer" />
-            {loading ? (
-              <section className="editor-progress-panel">
-                <div role="status">
-                  <strong>{stageIndex < 3 ? '正在批改作文' : '正在整理批改结果'}</strong>
-                  <span className="elapsed-time">已用时 {elapsedTime} 秒</span>
-                </div>
-                <Button variant="quiet" onClick={cancelEvaluation}>取消</Button>
-              </section>
-            ) : null}
           </div>
         </section>
       </section>
+
+      <AssessmentReveal
+        state={revealState}
+        elapsedSeconds={elapsedTime}
+        onCancel={cancelEvaluation}
+        onRetry={() => {
+          setError('')
+          setErrorType(null)
+          dispatchReveal({ type: 'RESET' })
+          void submitCurrent()
+        }}
+        onReturnToEditor={() => {
+          dispatchReveal({ type: 'RESET' })
+          setSubmitStatus('idle')
+        }}
+        onOpenReport={handleOpenRevealedReport}
+        onAdvanceReveal={handleAdvanceReveal}
+      />
 
       <ConfirmDialog
         open={showShortfallConfirm}

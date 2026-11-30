@@ -1,7 +1,17 @@
+import { readFileSync } from 'node:fs'
+
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
+const shortSha = (process.env.VERCEL_GIT_COMMIT_SHA || process.env.NEXT_PUBLIC_COMMIT_SHA || '').slice(0, 7)
+const resolvedAppVersion = process.env.NEXT_PUBLIC_APP_VERSION
+  || (shortSha ? `v${pkg.version} (${shortSha})` : `v${pkg.version}`)
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  env: {
+    NEXT_PUBLIC_APP_VERSION: resolvedAppVersion
+  },
   experimental: {
     serverActions: {
       bodySizeLimit: '2mb'

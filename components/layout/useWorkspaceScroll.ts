@@ -20,26 +20,51 @@ export function useWorkspaceScroll(content: RefObject<HTMLDivElement | null>, pa
     const node = container
     node.scrollTo({ top: saved, left: 0, behavior: 'instant' })
     let pending = saved > node.scrollTop
-    const observer = new ResizeObserver(() => {
+    let observedChild: Element | null = null
+
+    const tryRestore = () => {
       if (!pending) return
       node.scrollTo({ top: saved, left: 0, behavior: 'instant' })
       if (node.scrollTop >= saved) stopWaiting()
+    }
+
+    const resizeObserver = new ResizeObserver(tryRestore)
+
+    const bindChild = () => {
+      const nextChild = node.firstElementChild
+      if (nextChild && nextChild !== observedChild) {
+        if (observedChild) resizeObserver.unobserve(observedChild)
+        observedChild = nextChild
+        resizeObserver.observe(nextChild)
+      }
+      tryRestore()
+    }
+
+    const mutationObserver = new MutationObserver(() => {
+      if (pending) bindChild()
     })
+
     function stopWaiting() {
       pending = false
-      observer.disconnect()
+      resizeObserver.disconnect()
+      mutationObserver.disconnect()
     }
     function write() {
       if (!key || pending) return
       try { window.sessionStorage.setItem(key, String(node.scrollTop)) } catch {}
     }
-    if (pending && node.firstElementChild) observer.observe(node.firstElementChild)
+
+    if (pending) {
+      bindChild()
+      mutationObserver.observe(node, { childList: true })
+    }
     node.addEventListener('scroll', write, { passive: true })
     node.addEventListener('wheel', stopWaiting, { passive: true })
     node.addEventListener('touchstart', stopWaiting, { passive: true })
     node.addEventListener('keydown', stopWaiting)
     return () => {
-      observer.disconnect()
+      resizeObserver.disconnect()
+      mutationObserver.disconnect()
       node.removeEventListener('scroll', write)
       node.removeEventListener('wheel', stopWaiting)
       node.removeEventListener('touchstart', stopWaiting)

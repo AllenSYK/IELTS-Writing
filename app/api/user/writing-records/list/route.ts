@@ -9,10 +9,13 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 function parseCriterionScore(value: unknown): number | null {
-  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (typeof value === 'number' && Number.isFinite(value)) return value > 0 && value <= 9 ? value : null
   if (typeof value === 'string') {
     const match = value.match(/\d+(?:\.\d+)?/)
-    if (match) return Number(match[0])
+    if (match) {
+      const parsed = Number(match[0])
+      return Number.isFinite(parsed) && parsed > 0 && parsed <= 9 ? parsed : null
+    }
   }
   if (isObject(value)) {
     const obj = value as Record<string, unknown>
@@ -73,7 +76,7 @@ function extractOverallBand(evaluation: Record<string, unknown> | null | undefin
   ]
   for (const candidate of candidates) {
     const parsed = parseBand(candidate as string | number | null | undefined)
-    if (parsed !== null) return formatScore(parsed)
+    if (parsed !== null && parsed > 0 && parsed <= 9) return formatScore(parsed)
   }
   return null
 }

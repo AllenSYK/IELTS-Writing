@@ -118,3 +118,23 @@
     gap: var(--space-1) var(--space-5);
   }
 }
+
+/* Scoped strictly to authenticated /result workspace so frozen homepage WebsiteDemoReport stays pixel-identical.
+ * Enforces symmetric 4-column desktop or 2x2 narrow criteria layout (never awkward 3+1 wrapping). */
+:global([data-workspace="report"]) .summary :global(.criteria-grid) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 1040px) {
+  :global([data-workspace="report"]) .summary :global(.criteria-grid) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  :global([data-workspace="report"]) .summary :global(.criteria-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

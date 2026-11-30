@@ -1,12 +1,12 @@
 'use client'
 
-import { PageFrame, PageHeading } from '@/components/ui/layout'
 import Link from 'next/link'
-import { useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import useSWR from 'swr'
+import { WorkspaceFrame, Toolbar } from '@/components/ui/WorkspaceControls'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
 import { Task1Visual } from '@/components/task1/Task1Visual'
-import { Input, Select, Textarea, Button } from '@/components/ui/controls'
+import { Input, Select, Textarea, Button, Panel, SegmentedControl } from '@/components/ui/controls'
 import { WritingSkills, SkillsById, type SkillId, type SkillTask } from '@/lib/skill-mastery/catalog'
 import type { DrillSession } from '@/lib/skill-mastery/drills'
 import type { ErrorGroup, ErrorOccurrence, SkillState, SkillWorkspaceData } from '@/lib/skill-mastery/workspace-types'
@@ -16,7 +16,7 @@ import styles from './skills.module.css'
 const endpoint = '/api/study-plan/skills'
 const labels = { weak: '未掌握', consolidating: '巩固中', mastered: '已掌握' }
 const groups = { task1: 'Task 1', task2: 'Task 2', language: '共用语言' }
-const date = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium' })
+const date = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeZone: 'Asia/Shanghai' })
 
 async function fetchSkills<T>(url: string, body?: Record<string, unknown>): Promise<T> {
   return fetchJson<T>(url, {
@@ -27,17 +27,31 @@ async function fetchSkills<T>(url: string, body?: Record<string, unknown>): Prom
 
 export function SkillWorkspace({ record, attempt, skill, task }: { record?: string; attempt?: string; skill?: SkillId; task?: SkillTask }) {
   const { userId } = useUserSession()
-  return <PageFrame width="reading">
-    <div className="ds-stack">
-      <PageHeading title="写作专项与错题复习" actions={<nav className="ds-actions" aria-label="错题与专项">
-        <Link className="ds-button ds-button--secondary" href={record ? '/study-plan/errors?record=' + record : '/study-plan/errors'}>错题本</Link>
-        {record && <Link className="ds-inline-link" href="/study-plan/errors/skills">全部专项</Link>}
-        {record && <Link className="ds-inline-link" href={'/result?id=' + record}>查看本篇批改报告</Link>}
-      </nav>} />
-      {userId ? <WorkspaceContent key={[userId, record, skill, task].join('/')} userId={userId} record={record} initialAttempt={attempt} initialSkill={skill} initialTask={task} />
-        : <p role="status">正在读取学习记录…</p>}
-    </div>
-  </PageFrame>
+  return (
+    <WorkspaceFrame width="reading" aria-label="专项训练">
+      <div className={styles.pageStack}>
+        <nav className={styles.topNav} aria-label="错题与专项导航">
+          <Link className="ds-button ds-button--secondary" href={record ? '/study-plan/errors?record=' + record : '/study-plan/errors'}>
+            返回错题本
+          </Link>
+          {record && <Link className="ds-inline-link" href="/study-plan/errors/skills">全部专项</Link>}
+          {record && <Link className="ds-inline-link" href={'/result?id=' + record}>查看本篇批改报告</Link>}
+        </nav>
+        {userId ? (
+          <WorkspaceContent
+            key={[userId, record, skill, task].join('/')}
+            userId={userId}
+            record={record}
+            initialAttempt={attempt}
+            initialSkill={skill}
+            initialTask={task}
+          />
+        ) : (
+          <p role="status" className={styles.muted}>正在读取学习记录…</p>
+        )}
+      </div>
+    </WorkspaceFrame>
+  )
 }
 
 function WorkspaceContent({ userId, record, initialAttempt, initialSkill, initialTask }: { userId: string; record?: string; initialAttempt?: string; initialSkill?: SkillId; initialTask?: SkillTask }) {
@@ -49,14 +63,21 @@ function WorkspaceContent({ userId, record, initialAttempt, initialSkill, initia
   const restore = useSWR<{ session: DrillSession }>(restoreId ? [endpoint + '?id=' + restoreId, userId] : null,
     ([path]: [string, string]) => fetchSkills(path), { shouldRetryOnError: false, revalidateOnFocus: false })
   const active = session ?? restore.data?.session
+  const [browseTab, setBrowseTab] = useState<'errors' | 'skills'>(() => (initialSkill ? 'skills' : 'errors'))
   const [filter, setFilter] = useState('active')
   const [languageTask, setLanguageTask] = useState<SkillTask>(initialTask ?? 'task2')
   const [kind, setKind] = useState<keyof typeof groups>(SkillsById.get(initialSkill ?? '')?.group ?? 'task1')
   const [failure, setFailure] = useState('')
   const [busy, setBusy] = useState(false)
-  const pending = useRef(false)
   const heading = useRef<HTMLHeadingElement>(null)
-  const errorHeading = useRef<HTMLHeadingElement>(null)
+  const returnHeading = useRef<HTMLHeadingElement>(null)
+  const [savedScroll, setSavedScroll] = useState(0)
+  const activeId = active?.id ?? null
+
+  useEffect(() => {
+    if (activeId) heading.current?.focus()
+  }, [activeId])
+
   const states = new Map(data?.states.map((state) => [state.skill_id, state]))
   const today = data?.asOf ?? 0
   const due = (item: ErrorGroup) => !item.due_at || Date.parse(item.due_at) <= today
@@ -75,18 +96,17 @@ function WorkspaceContent({ userId, record, initialAttempt, initialSkill, initia
   }
 
   async function start(skill: SkillId, pattern?: string, previousId?: string, task?: SkillTask) {
-    if (pending.current) return
-    pending.current = true
+    if (busy) return
+    const scroller = document.querySelector('.app-content')
+    if (!active && scroller) setSavedScroll(scroller.scrollTop)
     setBusy(true)
     setFailure('')
     try {
       const result = await fetchSkills<{ session: DrillSession }>(endpoint, { action: 'start', skill, pattern, previousId, task })
       changeSession(result.session)
-      requestAnimationFrame(() => heading.current?.focus())
     } catch (error) {
       setFailure(error instanceof Error ? error.message : '无法打开专项。')
     } finally {
-      pending.current = false
       setBusy(false)
     }
   }
@@ -94,74 +114,144 @@ function WorkspaceContent({ userId, record, initialAttempt, initialSkill, initia
   function finishSession() {
     changeSession(null)
     setFailure('')
-    requestAnimationFrame(() => errorHeading.current?.focus())
+    const targetScroll = savedScroll
+    requestAnimationFrame(() => {
+      const scroller = document.querySelector('.app-content')
+      if (scroller && targetScroll > 0) scroller.scrollTop = targetScroll
+      returnHeading.current?.focus({ preventScroll: true })
+    })
   }
 
-  return <>
-    <p role="alert">{failure || (restore.error && '无法恢复专项作答。可从下方重新进入。')}</p>
-    {active && <DrillForm key={active.id} value={active} heading={heading} nextBusy={busy}
-      onUpdate={(result) => { changeSession(result); void mutate() }}
-      onNext={() => {
-        const next = active.pattern && states.get(active.exercise.skill)?.due_at &&
-          record && visible.find((item) => item.pattern_id !== active.pattern && due(item))
-        if (next) void start(next.skill_id, next.pattern_id, undefined, next.task_type ?? undefined)
-        else void start(active.exercise.skill, active.pattern, active.id, active.task)
-      }}
-      onExit={finishSession} />}
+  const alertMessage = failure || (restore.error ? '无法恢复专项作答，可从下方重新进入。' : '')
 
-    <section>
-      <h2 ref={errorHeading} tabIndex={-1}>错题复习</h2>
-      {error && <p role="alert">记录暂时无法读取。 <Button variant="secondary" onClick={() => void mutate()}>重试</Button></p>}
-      {!data && !error && <p role="status">正在读取…</p>}
-      {data && <>
-        <div className={styles.toolbar}>
-          <label>显示范围
-            <Select value={filter} onChange={(event) => setFilter(event.target.value)}>
-              <option value="active">待巩固</option><option value="due">待复习</option>
-              <option value="archived">已掌握归档</option><option value="all">全部</option>
+  // Focused training state: isolate DrillForm cleanly and hide browsing lists underneath!
+  if (active) {
+    return (
+      <>
+        {alertMessage ? <p role="alert" className={styles.alertBanner}>{alertMessage}</p> : null}
+        <DrillForm
+          key={active.id}
+          value={active}
+          heading={heading}
+          nextBusy={busy}
+          onUpdate={(result) => { changeSession(result); void mutate() }}
+          onNext={() => {
+            const next = active.pattern && states.get(active.exercise.skill)?.due_at &&
+              record && visible.find((item) => item.pattern_id !== active.pattern && due(item))
+            if (next) void start(next.skill_id, next.pattern_id, undefined, next.task_type ?? undefined)
+            else void start(active.exercise.skill, active.pattern, active.id, active.task)
+          }}
+          onExit={finishSession}
+        />
+      </>
+    )
+  }
+
+  return (
+    <>
+      {alertMessage ? <p role="alert" className={styles.alertBanner}>{alertMessage}</p> : null}
+
+      <SegmentedControl
+        label="学习模式切换"
+        value={browseTab}
+        onChange={(next) => setBrowseTab(next as 'errors' | 'skills')}
+        options={[
+          { value: 'errors', label: `错题复习${data?.groups.length ? ` (${data.groups.length})` : ''}` },
+          { value: 'skills', label: `专项练习 (${WritingSkills.length})` }
+        ]}
+      />
+
+      {browseTab === 'errors' ? (
+        <Panel className={styles.sectionPanel}>
+          <div className={styles.sectionHeader}>
+            <h2 ref={returnHeading} tabIndex={-1} className={styles.sectionTitle}>错题复习</h2>
+            {review ? (
+              <Button busy={busy} onClick={() => void start(review.skill_id, review.pattern_id, undefined, review.task_type ?? undefined)}>
+                开始到期复习
+              </Button>
+            ) : null}
+          </div>
+          {error && <p role="alert" className={styles.alertBanner}>记录暂时无法读取。 <Button variant="secondary" onClick={() => void mutate()}>重试</Button></p>}
+          {!data && !error && <p role="status" className={styles.muted}>正在读取…</p>}
+          {data && (
+            <>
+              <Toolbar label="错题复习筛选">
+                <Select aria-label="显示范围" value={filter} onChange={(event) => setFilter(event.target.value)}>
+                  <option value="active">待巩固</option>
+                  <option value="due">待复习</option>
+                  <option value="archived">已掌握归档</option>
+                  <option value="all">全部错题</option>
+                </Select>
+              </Toolbar>
+              {!visible.length ? (
+                <p className={styles.muted}>
+                  {record ? '本篇没有符合当前范围的有效错题。' : '当前范围暂无待复习错题，可切换至“专项练习”针对薄弱维度训练。'}
+                </p>
+              ) : (
+                Object.entries(groups).map(([group, label]) => {
+                  const members = visible.filter((item) => SkillsById.get(item.skill_id)?.group === group)
+                  if (!members.length) return null
+                  return (
+                    <section key={group} className={styles.groupBlock}>
+                      <h3 className={styles.groupTitle}>{label}</h3>
+                      <ul className={styles.rows}>
+                        {members.map((item) => (
+                          <li key={item.pattern_id}>
+                            <OccurrenceDetails
+                              item={item}
+                              record={record}
+                              userId={userId}
+                              onPractice={() => void start(item.skill_id, item.pattern_id, undefined, item.task_type ?? undefined)}
+                              busy={busy}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )
+                })
+              )}
+            </>
+          )}
+        </Panel>
+      ) : (
+        <Panel className={styles.sectionPanel}>
+          <div className={styles.sectionHeader}>
+            <h2 ref={returnHeading} tabIndex={-1} className={styles.sectionTitle}>专项练习</h2>
+          </div>
+          <Toolbar label="专项技能筛选">
+            <Select aria-label="技能类别" value={kind} onChange={(event) => setKind(event.target.value as keyof typeof groups)}>
+              {Object.entries(groups).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </Select>
-          </label>
-          {review && <Button busy={busy} onClick={() => void start(review.skill_id, review.pattern_id, undefined, review.task_type ?? undefined)}>开始到期复习</Button>}
-        </div>
-        {!visible.length && <p>{record ? '本篇没有符合当前范围的有效错题。' : '当前范围暂无错题记录。可以直接开始专项练习。'}</p>}
-        {Object.entries(groups).map(([group, label]) => {
-          const members = visible.filter((item) => SkillsById.get(item.skill_id)?.group === group)
-          if (!members.length) return null
-          return <section key={group}>
-            <h3>{label}</h3>
-            <ul className={styles.rows}>
-              {members.map((item) => <li key={item.pattern_id}>
-                <OccurrenceDetails item={item} record={record} userId={userId}
-                  onPractice={() => void start(item.skill_id, item.pattern_id, undefined, item.task_type ?? undefined)} busy={busy} />
-              </li>)}
-            </ul>
-          </section>
-        })}
-      </>}
-    </section>
-
-    <section>
-      <h2>专项练习</h2>
-      <div className={styles.toolbar}>
-        <label>技能类别
-          <Select value={kind} onChange={(event) => setKind(event.target.value as keyof typeof groups)}>
-            {Object.entries(groups).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </Select>
-        </label>
-        {kind === 'language' && <label>写作场景
-          <Select value={languageTask} onChange={(event) => setLanguageTask(event.target.value as SkillTask)}>
-            <option value="task1">Task 1</option><option value="task2">Task 2</option>
-          </Select>
-        </label>}
-      </div>
-      <ul className={styles.rows}>
-        {WritingSkills.filter((skill) => skill.group === kind).map((skill) => <li className={styles.skill} key={skill.id} id={'skill-' + skill.id}>
-          <div><strong>{skill.label}</strong><SkillStatus state={states.get(skill.id)} asOf={data?.asOf} /></div>
-          <Button variant="secondary" disabled={busy} onClick={() => void start(skill.id, undefined, undefined, kind === 'language' ? languageTask : undefined)} aria-label={`练习 ${skill.label}`}>练习</Button>
-        </li>)}
-      </ul>
-    </section>
-  </>
+            {kind === 'language' && (
+              <Select aria-label="写作场景" value={languageTask} onChange={(event) => setLanguageTask(event.target.value as SkillTask)}>
+                <option value="task1">Task 1</option>
+                <option value="task2">Task 2</option>
+              </Select>
+            )}
+          </Toolbar>
+          <ul className={styles.rows}>
+            {WritingSkills.filter((skill) => skill.group === kind).map((skill) => (
+              <li className={styles.skill} key={skill.id} id={'skill-' + skill.id}>
+                <div className={styles.skillMeta}>
+                  <strong>{skill.label}</strong>
+                  <SkillStatus state={states.get(skill.id)} asOf={data?.asOf} />
+                </div>
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => void start(skill.id, undefined, undefined, kind === 'language' ? languageTask : undefined)}
+                  aria-label={`练习 ${skill.label}`}
+                >
+                  练习
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+    </>
+  )
 }
 
 function SkillStatus({ state, asOf }: { state?: SkillState; asOf?: number }) {
@@ -266,43 +356,93 @@ function DrillForm({ value, heading, onUpdate, onNext, onExit, nextBusy }: {
     }
   }
 
-  return <section className={styles.drill} aria-labelledby={headingId}>
-    <div className={styles.links}>
-      <h2 id={headingId} ref={heading} tabIndex={-1}>{SkillsById.get(exercise.skill)?.label}</h2>
-      <Button variant="secondary" onClick={onExit} disabled={pending}>退出专项</Button>
-    </div>
-    <p lang="en">{exercise.stem}</p>
-    {source?.taskType === 'task1' && <Task1Visual chartType={source.questionType}
-      chartSpec={source.chartSpec} processSpec={source.processSpec} mapSpec={source.mapSpec} />}
-    <form method="post" action={endpoint} aria-labelledby={headingId} onSubmit={(event) => void submit(event)}>
-      {exercise.format === 'choice' ? <fieldset className={styles.options} disabled={pending || value.answer !== null}>
-        <legend>{exercise.instructions}</legend>
-        {exercise.options?.map((option, index) => <div key={option}>
-          <input type="radio" name="answer" id={formId + '-' + index} value={option}
-            checked={answer === option} onChange={() => setAnswer(option)} required />
-          <label lang="en" htmlFor={formId + '-' + index}>{option}</label>
-        </div>)}
-      </fieldset> : <label htmlFor={formId}>{exercise.instructions}
-        {exercise.format === 'rewrite' || exercise.format === 'paragraph' ?
-          <Textarea lang="en" name="answer" id={formId} rows={5} maxLength={5000} required
-            value={answer} onChange={(event) => setAnswer(event.target.value)} readOnly={pending || value.answer !== null} />
-          : <Input lang="en" name="answer" id={formId} required maxLength={5000}
-            value={answer} onChange={(event) => setAnswer(event.target.value)} readOnly={pending || value.answer !== null} />}
-      </label>}
+  return (
+    <Panel className={styles.drill} aria-labelledby={headingId}>
       <div className={styles.links}>
-        {!result && <Button type="submit" busy={pending}>{value.answer === null ? '提交首次作答' : '重试评分'}</Button>}
-        {value.answer === null && !hint && <Button variant="secondary" type="button" disabled={pending} onClick={() => void showHint()}>查看提示</Button>}
+        <h2 id={headingId} ref={heading} tabIndex={-1} className={styles.sectionTitle}>{SkillsById.get(exercise.skill)?.label}</h2>
+        <Button variant="secondary" onClick={onExit} disabled={pending}>退出训练</Button>
       </div>
-    </form>
-    <div role="status">
-      {hint && <p>{hint}</p>}
-      {result && <div className={styles.feedback}>
-        <strong>{result.score === 1 ? '正确' : result.score === .5 ? '部分正确' : '这题需要再练习'}</strong>
-        <p>{result.feedback}</p>
-        <p><span className={styles.muted}>参考 </span><span lang="en">{result.example}</span></p>
-      </div>}
-    </div>
-    <p role="alert">{message}</p>
-    {result && <Button disabled={nextBusy} onClick={onNext}>下一题</Button>}
-  </section>
+      <p lang="en" className={styles.stem}>{exercise.stem}</p>
+      {source?.taskType === 'task1' && (
+        <Task1Visual
+          chartType={source.questionType}
+          chartSpec={source.chartSpec}
+          processSpec={source.processSpec}
+          mapSpec={source.mapSpec}
+        />
+      )}
+      <form method="post" action={endpoint} aria-labelledby={headingId} onSubmit={(event) => void submit(event)}>
+        {exercise.format === 'choice' ? (
+          <fieldset className={styles.options} disabled={pending || value.answer !== null}>
+            <legend>{exercise.instructions}</legend>
+            {exercise.options?.map((option, index) => (
+              <div key={option}>
+                <input
+                  type="radio"
+                  name="answer"
+                  id={formId + '-' + index}
+                  value={option}
+                  checked={answer === option}
+                  onChange={() => setAnswer(option)}
+                  required
+                />
+                <label lang="en" htmlFor={formId + '-' + index}>{option}</label>
+              </div>
+            ))}
+          </fieldset>
+        ) : (
+          <label htmlFor={formId}>
+            {exercise.instructions}
+            {exercise.format === 'rewrite' || exercise.format === 'paragraph' ? (
+              <Textarea
+                lang="en"
+                name="answer"
+                id={formId}
+                rows={5}
+                maxLength={5000}
+                required
+                value={answer}
+                onChange={(event) => setAnswer(event.target.value)}
+                readOnly={pending || value.answer !== null}
+              />
+            ) : (
+              <Input
+                lang="en"
+                name="answer"
+                id={formId}
+                required
+                maxLength={5000}
+                value={answer}
+                onChange={(event) => setAnswer(event.target.value)}
+                readOnly={pending || value.answer !== null}
+              />
+            )}
+          </label>
+        )}
+        <div className={styles.links}>
+          {!result && <Button type="submit" busy={pending}>{value.answer === null ? '提交作答' : '重试评分'}</Button>}
+          {value.answer === null && !hint && <Button variant="secondary" type="button" disabled={pending} onClick={() => void showHint()}>查看提示</Button>}
+        </div>
+      </form>
+      {(hint || result) ? (
+        <div role="status" className={styles.statusBox}>
+          {hint && <p className={styles.hintBox}>{hint}</p>}
+          {result && (
+            <div className={styles.feedback}>
+              <strong>{result.score === 1 ? '回答正确' : result.score === 0.5 ? '部分正确' : '这道题还需要再巩固'}</strong>
+              <p>{result.feedback}</p>
+              <p><span className={styles.muted}>参考表达 </span><span lang="en">{result.example}</span></p>
+            </div>
+          )}
+        </div>
+      ) : null}
+      {message ? <p role="alert" className={styles.alertBanner}>{message}</p> : null}
+      {result && (
+        <div className={styles.links}>
+          <Button disabled={nextBusy} onClick={onNext}>下一题</Button>
+          <Button variant="secondary" onClick={onExit}>返回列表</Button>
+        </div>
+      )}
+    </Panel>
+  )
 }

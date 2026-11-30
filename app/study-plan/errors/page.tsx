@@ -1,6 +1,6 @@
 'use client'
 
-import { PageFrame, PageHeading } from '@/components/ui/layout'
+import { WorkspaceFrame } from '@/components/ui/WorkspaceControls'
 import { Button, Select, Panel } from '@/components/ui/controls'
 import { useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
@@ -44,9 +44,9 @@ export default function ErrorNotebookPage() {
 
 function NotebookFrame({ children }: { children: React.ReactNode }) {
   return (
-    <PageFrame width="wide">
+    <WorkspaceFrame width="wide" aria-label="错题本">
       <div className="ds-stack">{children}</div>
-    </PageFrame>
+    </WorkspaceFrame>
   )
 }
 
@@ -169,8 +169,15 @@ function ErrorNotebook({ userId, recordId, onClearScope }: { userId: string; rec
 
   return (
     <NotebookFrame>
-      <PageHeading title="错题本" actions={<a className="ds-button ds-button--secondary" href={recordId ? `/study-plan/errors/skills?record=${encodeURIComponent(recordId)}` : '/study-plan/errors/skills'}>写作专项与错题复习</a>} />
       <div className="ds-stack">
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <p style={{ margin: 0, fontSize: 14, color: 'var(--ds-muted)' }}>
+            自动收录批改中的高频语法、词汇与结构错题，支持间隔复习与专项强化。
+          </p>
+          <a className="ds-button ds-button--secondary" href={recordId ? `/study-plan/errors/skills?record=${encodeURIComponent(recordId)}` : '/study-plan/errors/skills'}>
+            写作专项与错题复习
+          </a>
+        </div>
         {recordId ? (
           <div className={styles.scope}>
             <a href={`/result?id=${encodeURIComponent(recordId)}`}>{overview?.recordTitle || '查看本篇批改报告'}</a>

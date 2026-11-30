@@ -8,7 +8,7 @@ import useSWR from 'swr'
 import { safeSourceUrl } from '@/lib/question-bank/source-metadata'
 import { fetchJson } from '@/lib/api/client'
 import { useRouteState } from '@/lib/use-route-state'
-import { Button, EmptyState, Input, Panel, Select, ErrorState } from '@/components/ui/controls'
+import { Button, EmptyState, Input, Select, ErrorState } from '@/components/ui/controls'
 import { Icon } from '@/components/app-ui'
 import { PastPaperPageSkeleton, PastPaperSkeleton, QuestionBankLoadingStatus } from '@/components/loading/PastPaperSkeleton'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
@@ -92,7 +92,19 @@ export default function PastPapersPage() {
   const [page, setPage] = useRouteState(userId, route, 'page', 1)
   const [filters, setFilters] = useRouteState(userId, route, 'filters', defaultFilters)
   const [searchInput, setSearchInput] = useRouteState(userId, route, 'search-input', '')
+  const [regionDraft, setRegionDraft] = useState<string | null>(null)
+  const regionInput = regionDraft ?? filters.region
   const [showAdvanced, setShowAdvanced] = useRouteState(userId, route, 'advanced', false)
+
+  useEffect(() => {
+    if (regionDraft === null || regionDraft === filters.region) return
+    const timer = window.setTimeout(() => {
+      setFilters((prev) => ({ ...prev, region: regionDraft }))
+      setPage(1)
+      setRegionDraft(null)
+    }, 300)
+    return () => window.clearTimeout(timer)
+  }, [regionDraft, filters.region, setFilters, setPage])
   const [availableYears, setAvailableYears] = useState<number[]>([])
   const [sort, setSort] = useRouteState<SortMode>(userId, route, 'sort', 'random')
   const [seed, setSeed] = useRouteState(userId, route, 'seed', '')
@@ -197,6 +209,7 @@ export default function PastPapersPage() {
   function clearAllFilters() {
     setFilters(defaultFilters)
     setSearchInput('')
+    setRegionDraft(null)
     setPage(1)
     searchRef.current?.focus({ preventScroll: true })
   }
@@ -270,7 +283,9 @@ export default function PastPapersPage() {
               {SortOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </Select>
             <Button variant="secondary" onClick={() => setShowAdvanced(!showAdvanced)}
-              aria-expanded={showAdvanced} aria-controls="past-paper-advanced">高级筛选</Button>
+              aria-expanded={showAdvanced} aria-controls="past-paper-advanced">
+              高级筛选{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+            </Button>
             {sort === 'random' && <Button variant="quiet" onClick={handleShuffle}>
               <Icon name="shuffle" size={16} /> 换一批
             </Button>}
@@ -300,7 +315,7 @@ export default function PastPapersPage() {
                   options={[{ value: 'all', label: '全部年份' }, ...yearOptions]} />
                 <label className="ds-field-group">
                   <span>考试地区</span>
-                  <Input value={filters.region} maxLength={100} onChange={(event) => updateFilter('region', event.target.value)} />
+                  <Input value={regionInput} maxLength={100} placeholder="例如：中国大陆、亚太" onChange={(event) => setRegionDraft(event.target.value)} />
                 </label>
                 <DateRangePicker className={styles.dateRange} label="考试日期" value={{ start: filters.examDateFrom, end: filters.examDateTo }}
                   onChange={({ start, end }) => {
@@ -332,7 +347,7 @@ export default function PastPapersPage() {
             href={activeFilterCount === 0 ? '/practice' : undefined}
             action={activeFilterCount === 0 ? '返回写作练习' : undefined} />
         ) : (
-          <div className="ds-columns">
+          <div className={styles.cardsGrid}>
             {items.map((item) => (
               <PaperCard key={item.id} item={item} />
             ))}
@@ -340,9 +355,9 @@ export default function PastPapersPage() {
         )}
 
         {totalPages > 1 && (
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginTop: 16 }}>
+          <div className={styles.pagination}>
             <Button type="button" variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>上一页</Button>
-            <span className="ui-label" style={{ alignSelf: 'center' }}>{page} / {totalPages}</span>
+            <span className={styles.paginationLabel}>{page} / {totalPages}</span>
             <Button type="button" variant="secondary" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>下一页</Button>
           </div>
         )}
@@ -407,57 +422,54 @@ function PaperCard({ item }: { item: PastPaperListItem }) {
   const canPractice = !isIncomplete || item.taskType === 'task2'
 
   return (
-    <Panel style={{ padding: 20 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          <span className="task-badge">{taskLabel}</span>
+    <article className={styles.card}>
+      <div className={styles.cardTop}>
+        <div className={styles.cardTopMeta}>
+          <span className={styles.cardTaskLabel}>{taskLabel}</span>
           {freq && (
-            <span className="task-badge is-custom" title={freq.source || undefined}>
-              {freq.label}
-              {freq.source && <span style={{ fontSize: 10, opacity: 0.7, marginLeft: 3 }}>({freq.source})</span>}
+            <span title={freq.source || undefined}>
+              · {freq.label}{freq.source ? ` (${freq.source})` : ''}
             </span>
           )}
-          {item.sourceType && <span className="ui-label">{sourceLabel ?? item.sourceType}</span>}
+          {item.sourceType && <span>· {sourceLabel ?? item.sourceType}</span>}
         </div>
-        {completenessLabel && (
-          <span className="task-badge" style={{ fontSize: 11, background: isIncomplete ? 'var(--error-container)' : undefined, color: isIncomplete ? 'var(--on-error-container)' : undefined }}>
-            {completenessLabel}
-          </span>
-        )}
+        {completenessLabel && isIncomplete ? (
+          <span className={styles.cardWarning}>{completenessLabel}</span>
+        ) : null}
       </div>
 
-      {/* Exam info row */}
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8, fontSize: 12, color: 'var(--on-surface-variant)' }}>
-        {item.examDate && (
-          <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-            <Icon name="event" size={13} />
-            考试日期 <time dateTime={item.examDate}>{item.examDate}</time>
-          </span>
-        )}
-        {session && (
-          <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-            <Icon name={session.isSynthetic ? 'info' : 'verified'} size={13} />
-            {session.isSynthetic ? '模拟场次' : '考试场次'}：{session.label}
-            {session.isSynthetic && (
-              <span style={{ fontSize: 10, opacity: 0.6 }} title="该场次为平台参考信息，不代表 IELTS 官方统计">(参考)</span>
-            )}
-          </span>
-        )}
-        {item.examMode && item.examMode !== 'unknown' && (
-          <span>{ExamModeLabels[item.examMode as ExamMode]}</span>
-        )}
-        {item.examRegion && (
-          <span>{item.examRegion}</span>
-        )}
-      </div>
+      <h3 className={styles.cardTitle}>{item.title || '未命名题目'}</h3>
+      <p className={styles.cardSummary}>{item.summary || '暂无摘要'}</p>
 
-      <p className="ui-label">
+      {(item.examDate || session || (item.examMode && item.examMode !== 'unknown') || item.examRegion) ? (
+        <div className={styles.cardExamMeta}>
+          {item.examDate && (
+            <span className={styles.cardExamItem}>
+              <Icon name="event" size={13} />
+              考试日期 <time dateTime={item.examDate}>{item.examDate}</time>
+            </span>
+          )}
+          {session && (
+            <span className={styles.cardExamItem}>
+              <Icon name={session.isSynthetic ? 'info' : 'verified'} size={13} />
+              {session.isSynthetic ? '参考场次' : '考试场次'}：{session.label}
+            </span>
+          )}
+          {item.examMode && item.examMode !== 'unknown' && (
+            <span>{ExamModeLabels[item.examMode as ExamMode]}</span>
+          )}
+          {item.examRegion && <span>{item.examRegion}</span>}
+        </div>
+      ) : null}
+
+      <p className={styles.cardSource}>
         {sourceUrl ? <a href={sourceUrl} target="_blank" rel="noreferrer">{item.sourceName || '来源资料'}</a> : item.sourceName}
-        {item.sourceDate && <> · 分享日期 <time dateTime={item.sourceDate}>{item.sourceDate}</time></>}
-        {indexedAt && <> · 收录日期 <time dateTime={indexedAt}>{indexedAt}</time></>}
+        {item.sourceDate && <> · 分享 <time dateTime={item.sourceDate}>{item.sourceDate}</time></>}
+        {indexedAt && <> · 收录 <time dateTime={indexedAt}>{indexedAt}</time></>}
       </p>
+
       {occurrences.length > 0 && (
-        <details>
+        <details className={styles.occurrences}>
           <summary>{occurrences.length} 条考试出现记录</summary>
           <ul>{occurrences.map((occurrence, index) => (
             <li key={index}>
@@ -479,31 +491,26 @@ function PaperCard({ item }: { item: PastPaperListItem }) {
         </details>
       )}
 
-      <h3 className="ui-title-md" style={{ marginBottom: 6, lineHeight: 1.4 }}>{item.title || '未命名题目'}</h3>
-      <p className="ui-body-md" style={{ marginBottom: 8, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-        {item.summary || '暂无摘要'}
-      </p>
-
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+      <div className={styles.cardFooter}>
+        <div className={styles.cardFooterMeta}>
           {item.primaryTopic && (
-            <span className="ui-label">{PastPaperTopicLabels[item.primaryTopic] ?? item.primaryTopic}</span>
+            <span>{PastPaperTopicLabels[item.primaryTopic] ?? item.primaryTopic}</span>
           )}
           {!item.primaryTopic && item.topics?.slice(0, 2).map((t) => (
-            <span key={t} className="ui-label">{PastPaperTopicLabels[t] ?? t}</span>
+            <span key={t}>{PastPaperTopicLabels[t] ?? t}</span>
           ))}
           {item.difficulty && (
-            <span className="ui-label">{item.difficulty === 'easy' ? '简单' : item.difficulty === 'hard' ? '困难' : '中等'}</span>
+            <span>{item.difficulty === 'easy' ? '简单' : item.difficulty === 'hard' ? '困难' : '中等'}</span>
           )}
         </div>
         {canPractice ? (
-          <a className="ds-button ds-button--primary" href={`/write/${item.taskType === 'task2' ? 'task2' : 'task1'}?pastPaper=${item.id}`} style={{ fontSize: 13, padding: '6px 14px' }}>
+          <a className={`ds-button ds-button--primary ${styles.cardAction}`} href={`/write/${item.taskType === 'task2' ? 'task2' : 'task1'}?pastPaper=${item.id}`}>
             开始练习
           </a>
         ) : (
-          <span className="ui-label" style={{ color: 'var(--on-surface-variant)' }}>题目不完整</span>
+          <span className={styles.cardWarning}>题目不完整</span>
         )}
       </div>
-    </Panel>
+    </article>
   )
 }

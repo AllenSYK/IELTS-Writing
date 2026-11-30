@@ -15,6 +15,7 @@ import { parseStoredWritingRecord } from '@/lib/writing-records'
 import { validateMapSchemaStrict, MapSchemaValidationError } from '@/lib/validators/mapSchema'
 import { measureGradingStage } from '@/lib/grading-performance'
 import { storeWritingErrors } from '@/lib/error-notebook-persistence'
+import { recordWritingSubmissionCompletions } from '@/lib/shared-question-pool/completions'
 
 /**
  * Validate any mapSpec fields within a writing record at the API write boundary.
@@ -150,6 +151,12 @@ export async function POST(request: Request) {
   }
 
   const savedRecord = writingRecordFromRow(data) || normalized
+  // Record permanent cross-source question completion synchronously before returning so immediate next question requests never repeat completed prompts.
+  try {
+    await recordWritingSubmissionCompletions(createSupabaseServiceRoleClient(), user.id, savedRecord)
+  } catch (completionError) {
+    console.error('[shared-question-pool-completion]', { recordId: savedRecord.id, error: completionError })
+  }
   after(() => drainAdaptiveLearning(user.id))
   if (fullyScored && savedRecord.evaluation.overallBand) {
     after(async () => {

@@ -40,6 +40,7 @@ function formatUpdatedAt(value: string) {
   return Number.isNaN(date.getTime())
     ? '刚刚'
     : date.toLocaleString('zh-CN', {
+        timeZone: 'Asia/Shanghai',
         month: 'numeric',
         day: 'numeric',
         hour: '2-digit',
@@ -49,11 +50,17 @@ function formatUpdatedAt(value: string) {
 
 function DraftCard({
   record,
+  batchMode,
+  selected,
+  onToggleSelect,
   onContinue,
   onDelete,
   deleteDisabled
 }: {
   record: DraftListItem
+  batchMode: boolean
+  selected: boolean
+  onToggleSelect: (checked: boolean) => void
   onContinue: (record: DraftListItem) => void
   onDelete: (record: DraftListItem) => void
   deleteDisabled: boolean
@@ -61,24 +68,36 @@ function DraftCard({
   const taskLabel = record.taskType === 'task1' ? 'Task 1' : record.taskType === 'task2' ? 'Task 2' : '完整模考'
   const heading = record.title || `${taskLabel} 草稿`
   const wordCount = typeof record.wordCount === 'number' ? record.wordCount : null
+  const syncNote = record.localOnly
+    ? '此设备 · 待同步'
+    : record.pendingSync
+      ? '本地修改待同步'
+      : record.sameContentAs
+        ? '与较新草稿相同'
+        : null
 
   return (
     <article className="draft-card">
       <div className="draft-card-heading">
-        <div>
-          <span className="task-badge">{taskLabel}</span>
-          {record.localOnly ? <span className="task-badge">此设备 · 待同步</span> : null}
-          {record.pendingSync ? <span className="task-badge">本地修改待同步</span> : null}
-          {record.sameContentAs ? <span className="task-badge">与较新草稿相同</span> : null}
-          <h3 title={heading}>{heading}</h3>
-          {wordCount !== null ? (
-            <small className="draft-word-count">{wordCount} 词</small>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, minWidth: 0 }}>
+          {batchMode ? (
+            <input
+              type="checkbox"
+              aria-label={`选择 ${heading}`}
+              checked={selected}
+              onChange={(event) => onToggleSelect(event.target.checked)}
+              style={{ marginTop: 4 }}
+            />
           ) : null}
+          <div style={{ minWidth: 0 }}>
+            <h3 title={heading} style={{ margin: 0 }}>{heading}</h3>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4, fontSize: 12.5, color: 'var(--ds-muted)' }}>
+              {wordCount !== null ? <span>{wordCount} 词</span> : null}
+              <span>更新于 {formatUpdatedAt(record.updatedAt)}</span>
+              {syncNote ? <span>· {syncNote}</span> : null}
+            </div>
+          </div>
         </div>
-        <span className="draft-updated">
-          <Icon name="schedule" size={15} />
-          {formatUpdatedAt(record.updatedAt)}
-        </span>
       </div>
 
       {record.preview ? (
@@ -90,7 +109,7 @@ function DraftCard({
 
       <div className="draft-card-actions">
         <Button variant="primary" type="button" onClick={() => onContinue(record)}>
-          <Icon name="edit_note" size={17} />
+          <Icon name="edit_note" size={16} />
           继续写作
         </Button>
         <button
@@ -99,8 +118,8 @@ function DraftCard({
           disabled={deleteDisabled}
           onClick={() => onDelete(record)}
         >
-          <Icon name="delete" size={17} />
-          删除草稿
+          <Icon name="delete" size={16} />
+          删除
         </button>
       </div>
     </article>
@@ -109,21 +128,24 @@ function DraftCard({
 
 export function DraftManager({
   initialOpen = false,
-  initialTab = 'task1'
+  initialTab
 }: {
   initialOpen?: boolean
   initialTab?: DraftTab
 }) {
   const { userId } = useUserSession()
   const { pushToast } = useToast()
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(initialOpen)
-  const [activeTab, setActiveTab] = useState<DraftTab>(initialTab)
+  const [activeTab, setActiveTab] = useState<DraftTab>(initialTab ?? 'task1')
+  const userPickedTabRef = useRef(Boolean(initialTab))
   const [drafts, setDrafts] = useState<DraftListItem[]>([])
   const [quota, setQuota] = useState<DraftDeleteQuota>(emptyQuota)
   const [loading, setLoading] = useState(false)
   const [hasCloudCount, setHasCloudCount] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [pendingDelete, setPendingDelete] = useState<DraftListItem[]>([])
+  const [batchMode, setBatchMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [deleting, setDeleting] = useState(false)
   const [quotaLoaded, setQuotaLoaded] = useState(false)
@@ -143,6 +165,14 @@ export function DraftManager({
       if (requestId === loadRequestRef.current) {
         setDrafts(items)
         setHasCloudCount(true)
+        // Auto-select the first tab that actually has drafts when the user did not request a specific tab
+        if (!userPickedTabRef.current && items.length > 0) {
+          const currentHas = items.some((d) => d.taskType === activeTab)
+          if (!currentHas) {
+            const firstPopulated = tabs.find((tab) => items.some((d) => d.taskType === tab.id))
+            if (firstPopulated) setActiveTab(firstPopulated.id)
+          }
+        }
       }
     } catch (error) {
       if (requestId === loadRequestRef.current) {
@@ -153,7 +183,7 @@ export function DraftManager({
     } finally {
       if (requestId === loadRequestRef.current) setLoading(false)
     }
-  }, [userId])
+  }, [userId, activeTab])
 
   const loadQuota = useCallback(async () => {
     if (quotaLoadedRef.current) return
@@ -165,7 +195,6 @@ export function DraftManager({
 
   useEffect(() => {
     if (!userId) return
-    // Load on mount and when dialog opens
     const timer = window.setTimeout(() => {
       void loadDrafts(open)
     }, 0)
@@ -181,14 +210,27 @@ export function DraftManager({
     }
   }, [loadDrafts, userId, open])
 
-  const counts = {
+  const cloudCounts = {
     task1: drafts.filter((d) => d.taskType === 'task1' && !d.localOnly).length,
     task2: drafts.filter((d) => d.taskType === 'task2' && !d.localOnly).length,
     mock: drafts.filter((d) => d.taskType === 'mock' && !d.localOnly).length
   }
+  const totalCounts = {
+    task1: drafts.filter((d) => d.taskType === 'task1').length,
+    task2: drafts.filter((d) => d.taskType === 'task2').length,
+    mock: drafts.filter((d) => d.taskType === 'mock').length
+  }
   const visibleDrafts = drafts.filter((d) => d.taskType === activeTab)
   const selectedDrafts = visibleDrafts.filter((draft) => selectedIds.includes(draft.id))
   const pendingCloudCount = pendingDelete.filter((draft) => !draft.localOnly).length
+
+  function openDialog() {
+    if (!userPickedTabRef.current && drafts.length > 0 && !drafts.some((d) => d.taskType === activeTab)) {
+      const firstPopulated = tabs.find((tab) => drafts.some((d) => d.taskType === tab.id))
+      if (firstPopulated) setActiveTab(firstPopulated.id)
+    }
+    setOpen(true)
+  }
 
   async function continueDraft(record: DraftListItem) {
     setOpen(false)
@@ -212,12 +254,10 @@ export function DraftManager({
       setLoading(false)
       setDrafts((current) => current.filter((draft) => !deletedIds.has(draft.id)))
       setSelectedIds([])
+      setBatchMode(false)
       if (cloudIds.length) void loadDrafts(true)
       setPendingDelete([])
-      pushToast({
-        kind: 'success',
-        title: '草稿已删除'
-      })
+      pushToast({ kind: 'success', title: '草稿已删除' })
     } catch (error) {
       const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : ''
       pushToast({
@@ -237,19 +277,26 @@ export function DraftManager({
 
   return (
     <>
-      <Button variant="secondary" onClick={() => setOpen(true)}>
+      <Button ref={triggerRef} variant="secondary" onClick={openDialog}>
         <Icon name="draft" size={16} />
         草稿记录<span className="sr-only"> 查看尚未完成的 Task 1、Task 2 和完整模考</span>
-        <Badge aria-label={hasCloudCount ? `${drafts.length} 份草稿` : '正在读取草稿数量'}>{hasCloudCount || drafts.length > 0 ? drafts.length : '…'}</Badge>
+        <Badge aria-label={hasCloudCount ? `${drafts.length} 份草稿` : '正在读取草稿数量'}>
+          {hasCloudCount || drafts.length > 0 ? drafts.length : '…'}
+        </Badge>
       </Button>
 
       <CenteredDialog
         open={open}
+        triggerRef={triggerRef}
         title="草稿记录"
         description="继续尚未完成的写作练习"
         className="draft-manager-dialog"
         bodyClassName="draft-manager-body"
-        onClose={() => setOpen(false)}
+        onClose={() => {
+          setOpen(false)
+          setBatchMode(false)
+          setSelectedIds([])
+        }}
       >
         <div className="draft-dialog-toolbar">
           <div className="draft-tabs" role="tablist" aria-label="草稿分类">
@@ -260,61 +307,98 @@ export function DraftManager({
                 type="button"
                 role="tab"
                 aria-selected={activeTab === tab.id}
-                onClick={() => { setActiveTab(tab.id); setSelectedIds([]) }}
+                onClick={() => {
+                  userPickedTabRef.current = true
+                  setActiveTab(tab.id)
+                  setSelectedIds([])
+                  setBatchMode(false)
+                }}
               >
-                {tab.label}{hasCloudCount ? `（${counts[tab.id]}/${DraftLimits[tab.id]}）` : ''}
+                {tab.label}{hasCloudCount ? `（${totalCounts[tab.id]}/${DraftLimits[tab.id]}）` : ''}
               </button>
             ))}
           </div>
-          {quotaLoaded ? <p className="draft-delete-quota">今日还可删除 {quota.remaining} 次</p> : null}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {quotaLoaded ? <p className="draft-delete-quota" style={{ margin: 0 }}>今日可删 {quota.remaining} 次</p> : null}
+            {visibleDrafts.length > 1 ? (
+              <Button
+                type="button"
+                variant="quiet"
+                onClick={() => {
+                  setBatchMode((prev) => !prev)
+                  setSelectedIds([])
+                }}
+              >
+                {batchMode ? '取消批量' : '批量管理'}
+              </Button>
+            ) : null}
+          </div>
         </div>
 
-        {hasCloudCount && counts[activeTab] >= Math.ceil(DraftLimits[activeTab] * 0.8) ? (
-          <p className="ui-body-md" role="status">{counts[activeTab] >= DraftLimits[activeTab]
-            ? '此类别的云端草稿已满。清理后可继续同步，本地待同步的作文仍可从列表恢复。'
-            : `此类别还可保存 ${DraftLimits[activeTab] - counts[activeTab]} 份云端草稿。`}</p>
+        {hasCloudCount && cloudCounts[activeTab] >= Math.ceil(DraftLimits[activeTab] * 0.8) ? (
+          <p className="ui-body-md" role="status" style={{ margin: '0 0 12px' }}>
+            {cloudCounts[activeTab] >= DraftLimits[activeTab]
+              ? '此类别的云端草稿已满。清理后可继续同步，本地待同步的作文仍可从列表恢复。'
+              : `此类别还可保存 ${DraftLimits[activeTab] - cloudCounts[activeTab]} 份云端草稿。`}
+          </p>
         ) : null}
+
         {loading && !hasCloudCount ? (
-          <div className="draft-dialog-state" role="status">
-            <Icon className="draft-loading-spinner" name="progress_activity" size={24} />
+          <div className="draft-dialog-state" role="status" style={{ minHeight: 0, padding: '24px 12px' }}>
+            <Icon className="draft-loading-spinner" name="progress_activity" size={22} />
             正在读取草稿…
           </div>
         ) : null}
+
         {loadError ? (
-          <div className="draft-dialog-state is-error" role="alert">
+          <div className="draft-dialog-state is-error" role="alert" style={{ minHeight: 0, padding: '24px 12px' }}>
             <p>{loadError}</p>
             <Button variant="secondary" type="button" onClick={() => { hasLoadedRef.current = false; void loadDrafts() }}>
               重新加载
             </Button>
           </div>
         ) : null}
+
         {!loading && !loadError && hasCloudCount && visibleDrafts.length === 0 ? (
-          <div className="draft-dialog-state">
-            <Icon name="draft" size={28} />
-            <p>目前没有 {activeTab === 'task1' ? 'Task 1' : activeTab === 'task2' ? 'Task 2' : '完整模考'} 草稿</p>
+          <div className="draft-dialog-state" style={{ minHeight: 0, padding: '28px 12px' }}>
+            <Icon name="draft" size={24} />
+            <p style={{ margin: 0 }}>
+              目前没有 {activeTab === 'task1' ? 'Task 1' : activeTab === 'task2' ? 'Task 2' : '完整模考'} 草稿
+            </p>
           </div>
         ) : null}
+
         {visibleDrafts.length ? (
           <div className="draft-list">
-            <Button type="button" variant="secondary" disabled={!selectedDrafts.length} onClick={() => {
-              setPendingDelete(selectedDrafts)
-              if (selectedDrafts.some((draft) => !draft.localOnly)) void loadQuota()
-            }}>删除已选草稿{selectedDrafts.length ? `（${selectedDrafts.length}）` : ''}</Button>
+            {batchMode ? (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                <span style={{ fontSize: 13, color: 'var(--ds-muted)' }}>已选择 {selectedDrafts.length} 份草稿</span>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={!selectedDrafts.length}
+                  onClick={() => {
+                    setPendingDelete(selectedDrafts)
+                    if (selectedDrafts.some((draft) => !draft.localOnly)) void loadQuota()
+                  }}
+                >
+                  删除已选草稿{selectedDrafts.length ? `（${selectedDrafts.length}）` : ''}
+                </Button>
+              </div>
+            ) : null}
             {visibleDrafts.map((draft) => (
-              <div key={draft.id}>
-                <label>
-                  <input type="checkbox" checked={selectedIds.includes(draft.id)} onChange={(event) => {
-                    const checked = event.target.checked
-                    setSelectedIds((current) => checked ? [...current, draft.id] : current.filter((id) => id !== draft.id))
-                  }} /> 选择 {draft.title || '此草稿'}
-                </label>
               <DraftCard
+                key={draft.id}
                 record={draft}
+                batchMode={batchMode}
+                selected={selectedIds.includes(draft.id)}
+                onToggleSelect={(checked) => {
+                  setSelectedIds((current) => checked ? [...current, draft.id] : current.filter((id) => id !== draft.id))
+                }}
                 deleteDisabled={!draft.localOnly && quota.remaining <= 0 && quotaLoaded}
                 onContinue={continueDraft}
                 onDelete={handleDeleteClick}
               />
-              </div>
             ))}
           </div>
         ) : null}

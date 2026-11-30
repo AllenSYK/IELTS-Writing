@@ -112,3 +112,21 @@
 
 - 工作台新增作用域、统一工具栏与主表单控件规格、搜索、日期区间和焦点规则。代表页为雅思真题与写作练习确认。现有调用、随机排序和同任务筛选继续连接原后端。 [设计系统](DESIGN-SYSTEM.md) [布局约定](PAGE-LAYOUT-CONTRACTS.md)
 - 桌面与手机深浅主题均通过代表控件、真实查询链路和焦点验证。冻结首页 8 张界面截图逐字节一致，源工作树和 V5 基线的 11 个首页文件 SHA-256 一致。 [浏览器证据](evidence/module10c-v5-a-browser.json) [人工验收](V5-USER-ACCEPTANCE.md)
+
+
+## 2026-11-30 · Antigravity 全站接管、产品设计同步与业务完整性整改（待人工体验隔离 Preview）
+
+- 基于 `8c1a8a5c1605c6f3a14ea93db3627f34bcfbb4bb` 创建隔离分支 `antigravity/ielts-v8-v5-takeover`，在不修改任何 11 个冻结官网首页文件与 34 个受保护 Task 1 源文件的前提下，完成全站剩余产品设计同步与未交付核心业务整改。
+- **核心业务交付**：
+  1. 共享题库与跨来源永久完成去重：`supabase/migrations/20261130060000_shared_question_pool_and_completions.sql`（7 张表、严格 `service_role` RLS、4 个 RPC、兜底触发器与北京时间技能跨日）、`lib/shared-question-pool/*`、AI 出题 0-AI 池复用、提交同步记录完成（含模考双题）、自适应排程永久排除、历史安全回填及管理端 `/admin/question-pool`。
+  2. 全站学习自然日统一北京时间（`Asia/Shanghai`），会员 AI 额度严格保持真实 UTC 滚动时长。
+  3. 学习分析零额外 AI 调用真实 PDF / TXT 导出（`/api/analytics/export`、双字体 A4 中文 PDF、`/analytics/print`）与页面极简重构。
+  4. 专属 `AssessmentReveal` 成绩单揭晓动效与真实批改状态机接入单题及完整模考提交链路（含真实 AbortController 取消与保留原文、修复 `submitMock` 中止检查缺陷）。
+- **全站 UI、空间节奏、控件与焦点收口**：
+  - 替换 Safari 缺陷原生日期框为跨浏览器 `DateRangePicker`；全站消除重复标题；工具栏实测 36px 零像素偏差；引入内页全局 `pointer/keyboard` 焦点模态并清除编辑器变色与棕色内线；逐页完成练习、真题、历史（拦截 `0.0`）、报告（4 列横排）、学习规划（3 指标收敛）、错题与专项（隔离做题视图）、帮助反馈（连续手风琴 + 真实版本号）、会员中心（隐藏空旧订阅块）、认证（清零亮蓝与深色可读性修复）及管理后台视觉同步。
+- **验证证据**：
+  - `npm run ci` 全通过（旧地图检查 ✅、`tsc --noEmit` 0 错误、`eslint .` 0 错误、`npm test` **362/362 通过**）；
+  - `npm run build`（137/137 路由）通过；
+  - 官网首页 11 文件 SHA-256 100% 一致；Task 1 30 张图表回归通过；
+  - 生产模式 Chromium + WebKit 全站浏览器验收通过（27 张截图 + `AssessmentReveal` 录屏 + 真实 PDF/TXT 下载验证，`pageErrors = 0`）。
+- **交付文档与限制**：已补齐全部 17 份审计与交付文档；未写入生产数据库、未执行正式收费、未部署至生产 `ieltswriting.online`，仅部署至隔离 Vercel Preview 等待用户审阅。 [接管审计](ANTIGRAVITY_TAKEOVER_AUDIT.md) [需求追溯](REQUIREMENT_TRACEABILITY.md) [发布清单](RELEASE-CHECKLIST.md)

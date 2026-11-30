@@ -1,7 +1,9 @@
 import { withAiOperation } from '@/lib/ai-gateway'
 import type { createSupabaseServiceRoleClient } from '@/lib/supabase/server'
 import { writingQuestionFromPastPaper } from '@/lib/past-paper-practice'
-import { getAiWritingQuestion } from '@/lib/ai-writing-question-bank'
+import { selectOrGenerateSharedQuestion } from '@/lib/shared-question-pool/pool'
+import { getUserCompletedQuestions } from '@/lib/shared-question-pool/completions'
+import { canonicalIdentityForQuestion } from '@/lib/shared-question-pool/canonical'
 import { generateWritingPromptWithAi } from '@/lib/writing-prompt-generation'
 import type { PromptSelection } from '@/lib/writing-options'
 import type { StudyPlanDiagnosis } from '@/lib/study-plan-types'
@@ -22,13 +24,14 @@ export async function materializeTraining(
     ? Object.values(record.components ?? {}).map(item => ({ id: item.questionId, prompt: item.prompt }))
     : [{ id: record.questionId, prompt: record.prompt }])
   if (needsQuestion) {
-    const [bankResult, history] = await Promise.all([
+    const [bankResult, history, completed] = await Promise.all([
       service.from('past_paper_questions')
         .select('id, task_type, title, question_text, task1_visual_types, task1_visual_data, task2_question_type')
         .eq('status', 'published').eq('is_visible', true).in('task_type', ['task1_academic', 'task2'])
         .order('published_at', { ascending: false }).order('id'),
       service.from('study_plan_tasks').select('question_id, assigned_questions').eq('user_id', userId)
-        .order('scheduled_date', { ascending: false }).limit(70)
+        .order('scheduled_date', { ascending: false }).limit(70),
+      getUserCompletedQuestions(service, userId)
     ])
     if (bankResult.error || history.error) throw new Error('STUDY_PLAN_QUESTION_LOOKUP_FAILED')
     for (const row of bankResult.data ?? []) {
@@ -37,6 +40,8 @@ export async function materializeTraining(
           id: row.id, taskType: row.task_type, title: row.title, questionText: row.question_text,
           task1VisualTypes: row.task1_visual_types, task1VisualData: row.task1_visual_data, task2QuestionType: row.task2_question_type
         })
+        const canonicalId = canonicalIdentityForQuestion(question).canonicalQuestionId
+        if (completed.canonicalIds.has(canonicalId) || completed.sourceQuestionIds.has(question.id)) continue
         bank[question.taskType].push(question)
       } catch { /* Unpublished or incomplete legacy content cannot be assigned. */ }
     }
@@ -52,7 +57,7 @@ export async function materializeTraining(
     tasks, bankRatio: preferences.questionBankRatio, bank, recent, priorCount,
     preferred: { task1: focusQuestionTypes('task1', diagnosis, preferences.weaknesses),
       task2: focusQuestionTypes('task2', diagnosis, preferences.weaknesses) },
-    generate: async (mode, subtype, exclude) => withAiOperation({ userId }, async () => (await getAiWritingQuestion({
+    generate: async (mode, subtype, exclude) => withAiOperation({ userId }, async () => (await selectOrGenerateSharedQuestion({
       service,
       userId,
       generate: generateWritingPromptWithAi,

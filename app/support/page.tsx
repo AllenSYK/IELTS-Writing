@@ -1,15 +1,14 @@
 'use client'
 
-import { PageFrame, PageHeading } from '@/components/ui/layout'
-import { Button, Input, Select, Textarea, Panel, Checkbox } from '@/components/ui/controls'
 import Link from 'next/link'
+import { ChevronDown, Copy, Mail } from 'lucide-react'
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { WorkspaceFrame, FormFields } from '@/components/ui/WorkspaceControls'
+import { Button, Input, Select, Textarea, Panel, Checkbox } from '@/components/ui/controls'
 import { AsyncButton, useToast } from '@/components/interaction-system'
-import { FaqDialog } from '@/components/support/FaqDialog'
 import { MyFeedbackList } from '@/components/support/MyFeedbackList'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
 import { SupportFeedbackLimits, SupportFeedbackSchema, supportFeedbackFieldErrors, type SupportFeedbackFieldErrors } from '@/lib/support-feedback-schema'
-import { Icon } from '@/components/app-ui'
 import {
   SupportFaqs,
   SupportFeedbackCategories,
@@ -18,6 +17,7 @@ import {
   type SupportFeedbackCategory
 } from '@/lib/support-feedback'
 import { readRecentErrorCodes, recordRecentErrorCode, RecentErrorCodesChangedEvent, type RecentErrorCodeEntry } from '@/lib/recent-error-code'
+import styles from './support.module.css'
 
 type DeviceInfo = {
   platform: string
@@ -37,8 +37,8 @@ export default function SupportPage() {
   const { pushToast } = useToast()
   const { userId } = useUserSession()
   const feedbackRef = useRef<HTMLFormElement>(null)
-  const version = process.env.NEXT_PUBLIC_APP_VERSION || '未标注'
-  const [deviceInfo, setDeviceInfo] = useState<DeviceInfo>({ platform: '浏览器', arch: '未知' })
+  const version = process.env.NEXT_PUBLIC_APP_VERSION || 'v1.1.0'
+  const [deviceInfo, setDeviceInfo] = useState<DeviceInfo>({ platform: 'Web 浏览器', arch: '' })
   const [issueType, setIssueType] = useState<SupportFeedbackCategory>(SupportFeedbackCategories[2])
   const [subject, setSubject] = useState('')
   const [description, setDescription] = useState('')
@@ -48,7 +48,6 @@ export default function SupportPage() {
   const [submitError, setSubmitError] = useState('')
   const [fieldErrors, setFieldErrors] = useState<SupportFeedbackFieldErrors>({})
   const [result, setResult] = useState<FeedbackResult | null>(null)
-  const [selectedFaq, setSelectedFaq] = useState<SupportFaq | null>(null)
   const [feedbackListToken, setFeedbackListToken] = useState(0)
   const [recentErrors, setRecentErrors] = useState<RecentErrorCodeEntry[]>([])
 
@@ -57,8 +56,8 @@ export default function SupportPage() {
     window.addEventListener(RecentErrorCodesChangedEvent, refreshRecentErrors)
     window.queueMicrotask(() => {
       setDeviceInfo({
-        platform: navigator.platform || '浏览器',
-        arch: 'Web'
+        platform: navigator.platform || 'Web',
+        arch: 'Browser'
       })
       setRecentErrors(readRecentErrorCodes())
     })
@@ -66,13 +65,13 @@ export default function SupportPage() {
   }, [])
 
   const recentErrorCodeLabel = recentErrors.length > 0
-    ? `${recentErrors[0].code}（${new Date(recentErrors[0].at).toLocaleString('zh-CN')} · ${recentErrors[0].context}）`
+    ? `${recentErrors[0].code}（${new Date(recentErrors[0].at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })} · ${recentErrors[0].context}）`
     : '无'
 
   const diagnostics = useMemo(
     () => ({
       appVersion: version,
-      platform: `${deviceInfo.platform} ${deviceInfo.arch}`,
+      platform: `${deviceInfo.platform}${deviceInfo.arch ? ` ${deviceInfo.arch}` : ''}`,
       osVersion: typeof navigator === 'undefined' ? '未提供' : navigator.userAgent || '未提供',
       recentErrorCode: recentErrorCodeLabel
     }),
@@ -86,7 +85,7 @@ export default function SupportPage() {
       `系统版本: ${diagnostics.osVersion}`,
       `最近错误码: ${diagnostics.recentErrorCode}`,
       ...recentErrors.slice(1).map((entry) =>
-        `历史错误码: ${entry.code}（${new Date(entry.at).toLocaleString('zh-CN')} · ${entry.context}）`
+        `历史错误码: ${entry.code}（${new Date(entry.at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })} · ${entry.context}）`
       )
     ].join('\n'),
     [diagnostics, recentErrors]
@@ -98,11 +97,10 @@ export default function SupportPage() {
     setResult(null)
   }
 
-  function useFaqForFeedback(faq: SupportFaq) {
+  function applyFaqToFeedback(faq: SupportFaq) {
     clearSubmitState()
     setIssueType(faq.category)
     setSubject(faq.title)
-    setSelectedFaq(null)
     window.requestAnimationFrame(() => feedbackRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
 
@@ -119,8 +117,12 @@ export default function SupportPage() {
     event.preventDefault()
     if (submitting) return
     const parsed = SupportFeedbackSchema.safeParse({
-      category: normalizeSupportFeedbackCategory(issueType), subject, message: description,
-      contactEmail, includeDiagnostics, diagnostics
+      category: normalizeSupportFeedbackCategory(issueType),
+      subject,
+      message: description,
+      contactEmail,
+      includeDiagnostics,
+      diagnostics
     })
     if (!parsed.success) {
       setFieldErrors(supportFeedbackFieldErrors(parsed.error))
@@ -162,124 +164,177 @@ export default function SupportPage() {
   }
 
   return (
-    <PageFrame>
-      <PageHeading title="帮助与反馈" actions={
-        <a className="ds-button ds-button--secondary" href={`mailto:${supportEmail}?subject=${encodeURIComponent('空与梦的雅思写作 使用反馈')}`}>
-          <Icon name="mail" size={18} />
-          联系开发者
-        </a>
-      } />
-      <div className="ds-stack">
-      <div className="ds-columns">
-        <Panel className="settings-section">
-          <div className="settings-section-header">
-            <h2 className="ui-title-md">常见问题</h2>
+    <WorkspaceFrame width="reading" aria-label="帮助与反馈">
+      <div className={styles.pageStack}>
+        <div className={styles.introBar}>
+          <p className={styles.introCopy}>查看使用说明、提交问题反馈或追踪处理进度。</p>
+          <a
+            className="ds-button ds-button--secondary"
+            href={`mailto:${supportEmail}?subject=${encodeURIComponent('空与梦的雅思写作 使用反馈')}`}
+          >
+            <Mail size={15} aria-hidden="true" />
+            邮件联系开发者
+          </a>
+        </div>
+
+        <Panel className={styles.sectionPanel}>
+          <div className={styles.sectionHeader}>
+            <h2 className={styles.sectionTitle}>常见问题</h2>
           </div>
-          <ul className="faq-list">
+          <div className={styles.faqList}>
             {SupportFaqs.map((item) => (
-              <li key={item.title}>
-                <Button variant="quiet" type="button" onClick={() => setSelectedFaq(item)}>
-                  <Icon name="help" size={18} />
+              <details key={item.title} className={styles.faqItem}>
+                <summary>
                   <span>{item.title}</span>
-                  <Icon name="chevron_right" size={18} />
-                </Button>
-              </li>
+                  <ChevronDown size={16} className={styles.faqChevron} aria-hidden="true" />
+                </summary>
+                <div className={styles.faqBody}>
+                  <ol className={styles.faqAnswer} style={{ paddingLeft: 18, display: 'grid', gap: 6 }}>
+                    {item.steps.map((step, idx) => <li key={idx}>{step}</li>)}
+                  </ol>
+                  <Button
+                    variant="quiet"
+                    type="button"
+                    className={styles.faqInlineAction}
+                    onClick={() => applyFaqToFeedback(item)}
+                  >
+                    仍未解决？就该问题提交反馈
+                  </Button>
+                </div>
+              </details>
             ))}
-          </ul>
+          </div>
         </Panel>
 
-        <Panel className="settings-section">
-          <form ref={feedbackRef} className="feedback-form" onSubmit={submitFeedback} noValidate>
-            <div className="settings-section-header">
-              <h2 className="ui-title-md">提交反馈</h2>
-              {result ? <span className="feedback-ticket">反馈编号：{result.displayId}</span> : null}
+        <Panel className={styles.sectionPanel}>
+          <form ref={feedbackRef} className={styles.feedbackForm} onSubmit={submitFeedback} noValidate>
+            <div className={styles.sectionHeader}>
+              <h2 className={styles.sectionTitle}>提交反馈</h2>
+              {result ? <span className={styles.ticketBadge}>反馈编号：{result.displayId}</span> : null}
             </div>
-            <div className="profile-form-grid">
-              <label className="field">
-                <span>问题类型</span>
-                <Select disabled={submitting} value={issueType} onChange={(event) => { setIssueType(normalizeSupportFeedbackCategory(event.target.value)); clearSubmitState() }}>
-                  {SupportFeedbackCategories.map((item) => <option key={item}>{item}</option>)}
-                </Select>
-              </label>
-              <label className="field">
-                <span>联系邮箱（可选）</span>
-                <Input type="email" autoComplete="email" name="contactEmail" aria-label="联系邮箱（可选）" disabled={submitting} value={contactEmail} onChange={(event) => { setContactEmail(event.target.value); clearSubmitState() }} placeholder="name@example.com" inputMode="email" aria-invalid={Boolean(fieldErrors.contactEmail)} aria-describedby={fieldErrors.contactEmail ? 'feedback-email-error' : undefined} />
-                {fieldErrors.contactEmail ? <small id="feedback-email-error" className="field-error">{fieldErrors.contactEmail}</small> : null}
-              </label>
-              <label className="field profile-field-wide">
-                <span>问题标题</span>
-                <Input name="subject" aria-label="问题标题" disabled={submitting} required minLength={2} value={subject} onChange={(event) => { setSubject(event.target.value); clearSubmitState() }} placeholder="用一句话说明问题（至少 2 个字）" maxLength={SupportFeedbackLimits.subject} aria-invalid={Boolean(fieldErrors.subject)} aria-describedby={fieldErrors.subject ? 'feedback-subject-error' : 'feedback-subject-hint'} />
-                <small id="feedback-subject-hint" className="field-hint">至少 2 个字 · {subject.trim().length}/{SupportFeedbackLimits.subject}</small>
-                {fieldErrors.subject ? <small id="feedback-subject-error" className="field-error">{fieldErrors.subject}</small> : null}
-              </label>
-              <label className="field profile-field-wide">
-                <span>问题描述</span>
-                <Textarea name="message" aria-label="问题描述" disabled={submitting} required minLength={10} maxLength={SupportFeedbackLimits.message} value={description} rows={5} onChange={(event) => { setDescription(event.target.value); clearSubmitState() }} placeholder="请描述发生了什么、你正在使用哪个页面、是否有错误提示（至少 10 个字）。" aria-invalid={Boolean(fieldErrors.message)} aria-describedby={fieldErrors.message ? 'feedback-message-error' : 'feedback-message-hint'} />
-                <small id="feedback-message-hint" className="field-hint">至少 10 个字 · {description.trim().length}/{SupportFeedbackLimits.message}</small>
-                {fieldErrors.message ? <small id="feedback-message-error" className="field-error">{fieldErrors.message}</small> : null}
-              </label>
-              <Checkbox className="profile-field-wide" disabled={submitting} checked={includeDiagnostics}
-                onChange={(event) => setIncludeDiagnostics(event.target.checked)}>附带脱敏诊断信息</Checkbox>
-            </div>
-            <div className="settings-save-bar">
-              <p className={`settings-message ${submitError ? 'is-error' : result ? 'is-success' : ''}`} role={submitError ? 'alert' : 'status'}>
-                {submitError || (result ? userId ? '反馈已进入后台处理队列，可在下方“我的反馈”查看处理进度。' : '反馈已提交，请保留反馈编号。登录后提交的反馈可在“我的反馈”查看进度。' : '诊断信息只包含应用版本、系统平台、系统版本和最近错误码。')}
-              </p>
-              <AsyncButton
-                icon="send"
-                type="submit"
-                loading={submitting}
-                success={Boolean(result)}
+
+            <FormFields>
+              <div className={styles.formGrid}>
+                <label className={styles.fieldGroup}>
+                  <span className={styles.fieldLabel}>问题类型</span>
+                  <Select
+                    disabled={submitting}
+                    value={issueType}
+                    onChange={(event) => { setIssueType(normalizeSupportFeedbackCategory(event.target.value)); clearSubmitState() }}
+                  >
+                    {SupportFeedbackCategories.map((item) => <option key={item}>{item}</option>)}
+                  </Select>
+                </label>
+
+                <label className={styles.fieldGroup}>
+                  <span className={styles.fieldLabel}>联系邮箱（可选）</span>
+                  <Input
+                    type="email"
+                    autoComplete="email"
+                    name="contactEmail"
+                    aria-label="联系邮箱（可选）"
+                    disabled={submitting}
+                    value={contactEmail}
+                    onChange={(event) => { setContactEmail(event.target.value); clearSubmitState() }}
+                    placeholder="name@example.com"
+                    inputMode="email"
+                    aria-invalid={Boolean(fieldErrors.contactEmail)}
+                    aria-describedby={fieldErrors.contactEmail ? 'feedback-email-error' : undefined}
+                  />
+                  {fieldErrors.contactEmail ? <small id="feedback-email-error" className={styles.fieldError}>{fieldErrors.contactEmail}</small> : null}
+                </label>
+
+                <label className={`${styles.fieldGroup} ${styles.fieldWide}`}>
+                  <span className={styles.fieldLabel}>问题标题</span>
+                  <Input
+                    name="subject"
+                    aria-label="问题标题"
+                    disabled={submitting}
+                    required
+                    minLength={2}
+                    value={subject}
+                    onChange={(event) => { setSubject(event.target.value); clearSubmitState() }}
+                    placeholder="用一句话说明问题（至少 2 个字）"
+                    maxLength={SupportFeedbackLimits.subject}
+                    aria-invalid={Boolean(fieldErrors.subject)}
+                    aria-describedby={fieldErrors.subject ? 'feedback-subject-error' : 'feedback-subject-hint'}
+                  />
+                  <small id="feedback-subject-hint" className={styles.fieldHint}>
+                    至少 2 个字 · {subject.trim().length}/{SupportFeedbackLimits.subject}
+                  </small>
+                  {fieldErrors.subject ? <small id="feedback-subject-error" className={styles.fieldError}>{fieldErrors.subject}</small> : null}
+                </label>
+
+                <label className={`${styles.fieldGroup} ${styles.fieldWide}`}>
+                  <span className={styles.fieldLabel}>问题描述</span>
+                  <Textarea
+                    name="message"
+                    aria-label="问题描述"
+                    disabled={submitting}
+                    required
+                    minLength={10}
+                    maxLength={SupportFeedbackLimits.message}
+                    value={description}
+                    rows={5}
+                    onChange={(event) => { setDescription(event.target.value); clearSubmitState() }}
+                    placeholder="请描述发生了什么、你正在使用哪个页面、是否有错误提示（至少 10 个字）。"
+                    aria-invalid={Boolean(fieldErrors.message)}
+                    aria-describedby={fieldErrors.message ? 'feedback-message-error' : 'feedback-message-hint'}
+                  />
+                  <small id="feedback-message-hint" className={styles.fieldHint}>
+                    至少 10 个字 · {description.trim().length}/{SupportFeedbackLimits.message}
+                  </small>
+                  {fieldErrors.message ? <small id="feedback-message-error" className={styles.fieldError}>{fieldErrors.message}</small> : null}
+                </label>
+              </div>
+            </FormFields>
+
+            <Checkbox
+              disabled={submitting}
+              checked={includeDiagnostics}
+              onChange={(event) => setIncludeDiagnostics(event.target.checked)}
+            >
+              附带脱敏诊断信息（应用版本、平台与最近错误码）
+            </Checkbox>
+
+            <div className={styles.submitBar}>
+              <p
+                className={styles.submitMessage}
+                data-tone={submitError ? 'error' : result ? 'success' : undefined}
+                role={submitError ? 'alert' : 'status'}
               >
+                {submitError || (result
+                  ? userId
+                    ? '反馈已进入处理队列，可在下方“我的反馈”查看处理进度。'
+                    : '反馈已提交，请保留反馈编号。登录后可在“我的反馈”查看进度。'
+                  : '诊断信息不包含你的作文内容或隐私凭证。')}
+              </p>
+              <AsyncButton icon="send" type="submit" loading={submitting} success={Boolean(result)}>
                 提交反馈
               </AsyncButton>
             </div>
           </form>
         </Panel>
 
-      </div>
-
         <MyFeedbackList refreshToken={feedbackListToken} />
 
-        <nav className="support-legal-links" aria-label="隐私与条款">
-          <Link href="/privacy">隐私政策</Link>
-          <Link href="/terms">服务条款</Link>
-        </nav>
-
-        <div className="ds-columns">
-          <Panel className="settings-section">
-            <div className="settings-section-header">
-              <h2 className="ui-title-md">联系开发者</h2>
-            </div>
-            <dl className="diagnostic-list">
-              <div><dt>联系邮箱</dt><dd><a href={`mailto:${supportEmail}`}>{supportEmail}</a></dd></div>
-              <div><dt>官方网站</dt><dd><a href={siteUrl}>{siteUrl}</a></dd></div>
-            </dl>
-          </Panel>
-
-          <Panel className="settings-section">
-            <div className="settings-section-header">
-              <h2 className="ui-title-md">应用信息</h2>
-            </div>
-            <dl className="diagnostic-list">
-              <div><dt>应用版本</dt><dd>{diagnostics.appVersion}</dd></div>
-              <div><dt>系统平台</dt><dd>{diagnostics.platform}</dd></div>
-              <div><dt>最近错误码</dt><dd>{diagnostics.recentErrorCode}</dd></div>
-            </dl>
-            <Button variant="secondary" type="button" onClick={() => copyText('诊断信息', diagnosticsText)}>
-              <Icon name="content_copy" size={18} />
-              复制脱敏诊断信息
+        <footer className={styles.footerStrip}>
+          <div className={styles.footerMeta}>
+            <span>版本 {diagnostics.appVersion}</span>
+            <span>平台 {diagnostics.platform}</span>
+            <span>联系 <a href={`mailto:${supportEmail}`}>{supportEmail}</a></span>
+            <span><a href={siteUrl} target="_blank" rel="noreferrer">官网</a></span>
+          </div>
+          <div className={styles.footerActions}>
+            <Button variant="quiet" type="button" onClick={() => copyText('诊断信息', diagnosticsText)}>
+              <Copy size={14} aria-hidden="true" />
+              复制诊断信息
             </Button>
-          </Panel>
-        </div>
+            <Link href="/privacy">隐私政策</Link>
+            <Link href="/terms">服务条款</Link>
+          </div>
+        </footer>
       </div>
-
-      <FaqDialog
-        faq={selectedFaq}
-        open={Boolean(selectedFaq)}
-        onClose={() => setSelectedFaq(null)}
-        onUseFeedback={useFaqForFeedback}
-      />
-    </PageFrame>
+    </WorkspaceFrame>
   )
 }

@@ -1,7 +1,7 @@
 import { ErrorCategoryLabels, type ErrorNotebookPattern } from '@/lib/error-notebook-types'
 
 export function notebookDate(value: string) {
-  return new Date(value).toLocaleDateString('zh-CN')
+  return new Date(value).toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai' })
 }
 
 export function errorPatternTitle(pattern: ErrorNotebookPattern) {

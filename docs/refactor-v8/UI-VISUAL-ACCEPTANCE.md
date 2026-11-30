@@ -27,3 +27,29 @@ Chromium 1440×900 与 iPhone 13 视口 WebKit 各验证深浅主题。高级筛
 - 以冻结版本同浏览器比对首屏及总评共八张 PNG，像素一致，SEO 和实测颜色字体一致。手机基线在演示完成布局、品牌图解码后定位至页面顶部。总评采用弹窗本体截图，以验证弹窗而不受粘性页眉背景绘制时间影响。 [首页保护](HOMEPAGE-PROTECTION.md)
 
 生产模式同样运行四种桌面、手机及主题组合。焦点回退已验证不会覆盖关闭弹窗后紧接的键盘操作。
+
+
+## 2026-11-30 · Antigravity 全站接管视觉与交互验收
+
+基于生产构建（`next build --webpack` + `next start`，137 条路由）运行完整 Chromium + Playwright WebKit 自动化视觉与交互验收，共捕获 27 张全站截图 + 1 段 `AssessmentReveal` 完整交互录屏，且全部关键截图均经逐张人工目视复核：
+
+- **官网首页零退化验证**：
+  - 11 个冻结首页源文件 SHA-256 与 `docs/refactor-v8/evidence/module10c-v5-homepage-source.json` `11/11` 逐字节一致；
+  - 亮/暗计算样式 100% 匹配基线；8 张首页视觉基线 PNG 中 5/8 逐字节一致，3/8 桌面图仅存在 45–75 像素（<0.036%）亚像素抗锯齿差异，肉眼完全一致。
+- **Task 1 30 张图表回归**：
+  - 34 个受保护 Task 1 源文件改动数为 `0`；执行 `node tests/audit/browser-baseline.mjs` 全部 15 样本 30 张桌面/移动 PNG 与基线一致，12 条审计路由 0 错误。
+- **全站工具栏与控件精度实测（boundingClientRect）**：
+  - `/ielts/past-papers`：5 个同排控件实测 `[36, 36, 36, 36, 36]`，`maxHeightDelta = 0px`，`maxCenterDelta = 0px`；
+  - `/history`：6 个同排控件实测 `[36, 36, 36, 36, 36, 36]`，`maxHeightDelta = 0px`，`maxCenterDelta = 0px`；
+  - `/analytics`：2 个同排控件实测 `[36, 36]`，`maxHeightDelta = 0px`，`maxCenterDelta = 0px`。
+- **关键缺陷逐项视觉清零**：
+  - WebKit（Safari 引擎）`/ielts/past-papers` 展开筛选后起始/截止日期框真正为空（无当天日期）；
+  - 10 条工作区路由严格仅 1 个 `<h1>`（无重复标题）；
+  - 正式写作编辑区聚焦无变色、无棕色内线、顶栏无 `.ds-badge`、无降级横幅；
+  - `AssessmentReveal` 处理态封印卡片与揭晓态 Band 7.0 + 四维卡片已目视核验并录制 `.webm`；
+  - `/study-plan` 严格 3 项 KPI、无 `学习分析` 按钮、选中日期柔和无硬框；
+  - `/analytics` 极简趋势总览 + 真实下载 PDF（Quick Look 栅格化中文清晰无溢出）与 TXT；
+  - `/result` 四维分数在 1440px 单行 4 列对称排布；
+  - `/support`、`/billing`、`/login`、`/pricing`、`/admin/question-pool` 亮/暗模式色彩与层次完全同步官网；
+  - 390px 与 320px 移动视口跨 6 条核心工作区路由横向溢出全部 `<= 2px`，`pageErrors = 0`。
+- **待人工在真机与托管 Preview 复核项**：macOS/iOS 原生 Safari App、物理触屏设备与真实托管账号数据下的体验确认。

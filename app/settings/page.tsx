@@ -1,6 +1,6 @@
 'use client'
 
-import { PageFrame, PageHeading } from '@/components/ui/layout'
+import { WorkspaceFrame } from '@/components/ui/WorkspaceControls'
 import { Button, Input, Panel } from '@/components/ui/controls'
 import { useState } from 'react'
 import useSWR, { useSWRConfig } from 'swr'
@@ -82,8 +82,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <PageFrame width="reading">
-      <PageHeading title="账号设置" />
+    <WorkspaceFrame width="reading" aria-label="账号设置">
       <Panel className="ds-inset ds-stack">
           <h2 className="ds-section-title">隐私与学习数据</h2>
           <p>查看授权状态，管理跨境传输同意及学习记录。<a className="ds-inline-link" href="/privacy">查看隐私政策</a></p>
@@ -96,7 +95,7 @@ export default function SettingsPage() {
                 return (
                   <li key={type}>
                     <strong>{label} · {consent?.consentStatus === 'granted' ? '已同意' : consent?.consentStatus === 'withdrawn' ? '已撤回' : '暂无记录'}</strong>
-                    {consent ? <span> · 版本 {consent.policyVersion}{consent.consentedAt ? ` · 同意于 ${new Date(consent.consentedAt).toLocaleString('zh-CN')}` : ''}{consent.withdrawnAt ? ` · 撤回于 ${new Date(consent.withdrawnAt).toLocaleString('zh-CN')}` : ''}</span> : null}
+                    {consent ? <span> · 版本 {consent.policyVersion}{consent.consentedAt ? ` · 同意于 ${new Date(consent.consentedAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })}` : ''}{consent.withdrawnAt ? ` · 撤回于 ${new Date(consent.withdrawnAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })}` : ''}</span> : null}
                   </li>
                 )
               })}
@@ -108,7 +107,7 @@ export default function SettingsPage() {
             </Button> : null}
             <Button variant="secondary" type="button" disabled={!userId} onClick={() => open('delete')}>{confirmation}</Button>
           </div>
-          <p role="status">{message}</p>
+          {message ? <p role="status">{message}</p> : null}
       </Panel>
       <CenteredDialog
         open={action !== null}
@@ -132,6 +131,6 @@ export default function SettingsPage() {
         )}
         {failure ? <p role="alert">{failure}</p> : null}
       </CenteredDialog>
-    </PageFrame>
+    </WorkspaceFrame>
   )
 }

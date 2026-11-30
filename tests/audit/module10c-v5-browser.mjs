@@ -114,7 +114,8 @@ async function verifyControls({ context, page, appOrigin, cookie, shot, device }
   const dates = await Promise.all([start.boundingBox(), end.boundingBox()])
   assert.ok(dates.every(box => Math.abs(box.height - expectedHeight) <= 1), `date heights: ${dates.map(box => box.height)}`)
   assert.ok(Math.abs(dates[0].y + dates[0].height / 2 - dates[1].y - dates[1].height / 2) <= 1)
-  assert.equal(await start.evaluate(node => getComputedStyle(node).color), 'rgba(0, 0, 0, 0)')
+  assert.equal(await start.getAttribute('type'), 'text')
+  assert.equal(await start.getAttribute('placeholder'), '开始日期')
   await shot('papers-advanced')
   const viewports = []
   if (device === 'desktop') {

@@ -1,3 +1,4 @@
+import { addDaysToDateKey, getBeijingDateKey, getBeijingMonthKey } from '@/lib/date-utils'
 import { getLearningTransferRestriction } from '@/lib/privacy-consents-server'
 import { json } from '@/lib/http'
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/server'
@@ -112,26 +113,21 @@ export async function POST(request: Request) {
 }
 
 function currentMonthKey() {
-  const now = new Date()
-  const sh = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
-  return `${sh.getFullYear()}-${String(sh.getMonth() + 1).padStart(2, '0')}`
+  return getBeijingMonthKey()
 }
 
 function todayShanghai(): string {
-  const now = new Date()
-  const sh = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
-  return sh.toISOString().slice(0, 10)
+  return getBeijingDateKey()
 }
 
 function addDays(dateStr: string, days: number): string {
-  const d = new Date(dateStr + 'T00:00:00Z')
-  d.setUTCDate(d.getUTCDate() + days)
-  return d.toISOString().slice(0, 10)
+  return addDaysToDateKey(dateStr, days)
 }
 
 function daysUntilExam(examDate?: string): number | null {
   if (!examDate) return null
-  const diff = Math.ceil((new Date(examDate).getTime() - Date.now()) / 86400000)
+  const today = todayShanghai()
+  const diff = Math.round((new Date(`${examDate}T00:00:00Z`).getTime() - new Date(`${today}T00:00:00Z`).getTime()) / 86400000)
   return Math.max(0, diff)
 }
 

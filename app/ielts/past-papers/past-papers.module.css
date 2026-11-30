@@ -1,6 +1,6 @@
 .filters {
   display: grid;
-  gap: var(--space-3);
+  gap: 12px;
   min-inline-size: 0;
 }
 
@@ -9,14 +9,14 @@
 }
 
 .advanced {
-  padding-block: var(--space-3);
+  padding-block: 14px;
   border-block: 1px solid var(--ds-border);
 }
 
 .advanced .advancedFields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 12px;
 }
 
 .advancedFields :global(.ds-field-group) {
@@ -26,4 +26,150 @@
 
 .dateRange {
   grid-column: 1 / -1;
+}
+
+.cardsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 16px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--radius-surface);
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ds-muted);
+}
+
+.cardTopMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.cardTaskLabel {
+  font-weight: 600;
+  color: var(--ds-ink);
+}
+
+.cardWarning {
+  font-size: 12px;
+  color: var(--ds-danger);
+  font-weight: 500;
+}
+
+.cardTitle {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: 16.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ds-ink);
+}
+
+.cardSummary {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ds-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cardExamMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 12.5px;
+  color: var(--ds-muted);
+}
+
+.cardExamItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cardSource {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ds-muted);
+}
+
+.cardSource a {
+  color: var(--ds-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.occurrences {
+  font-size: 12.5px;
+  color: var(--ds-muted);
+}
+
+.occurrences summary {
+  cursor: pointer;
+  padding-block: 2px;
+}
+
+.occurrences ul {
+  margin: 6px 0 0;
+  padding-inline-start: 18px;
+  display: grid;
+  gap: 4px;
+}
+
+.cardFooter {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--ds-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cardFooterMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 12.5px;
+  color: var(--ds-muted);
+}
+
+.cardAction {
+  flex: none;
+  block-size: 34px;
+  min-block-size: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+}
+
+.paginationLabel {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-muted);
 }

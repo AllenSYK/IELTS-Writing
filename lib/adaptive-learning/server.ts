@@ -1,7 +1,9 @@
 import 'server-only'
-import { addDaysToDateKey, getDateKeyInTimeZone } from '@/lib/date-utils'
+import { addDaysToDateKey, getDateKeyInTimeZone, LEARNING_TIME_ZONE } from '@/lib/date-utils'
 import { allQuestions, buildPrompt, type WritingQuestion } from '@/lib/ielts-questions'
 import { calculateTaskScore } from '@/lib/ielts-scoring'
+import { canonicalIdentityForQuestion } from '@/lib/shared-question-pool/canonical'
+import { getUserCompletedQuestions, type UserCompletedQuestionSet } from '@/lib/shared-question-pool/completions'
 import { skillApplies, SkillsById, WritingSkills, type SkillId } from '@/lib/skill-mastery/catalog'
 import { argumentDrill, drillsForSkill, visualDrills, type Drill } from '@/lib/skill-mastery/drills'
 import { buildSkillFeatures, QuestionFeatureVersion } from '@/lib/skill-mastery/features'
@@ -61,19 +63,17 @@ const LegacyKeys = [
 ]
 const defaultSettings = (timezone: string): PlanSettings => ({ target: 6.5, examDate: null, minutes: 45,
   days: WeekdayOrder.slice(0, 4), timezone })
-const validTimezone = (timezone: string) => {
-  try { getDateKeyInTimeZone(new Date(0), timezone); return true } catch { return false }
-}
 const topicWords = (text: string) => text.normalize('NFKC').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').trim().split(/\s+/).filter(Boolean)
 const textKey = (question: WritingQuestion) => 'text:' + topicWords(buildPrompt(question)).join(' ')
 const sourceName: Record<Source, Candidate['source']> = { public: 'past_paper', built_in: 'built_in', ai: 'ai', private: 'private' }
 
-function settingsFor(profile: SavedProfile | null, timezone: string) {
-  const fallback = defaultSettings(validTimezone(timezone) ? timezone : 'UTC')
+function settingsFor(profile: SavedProfile | null) {
+  // All learning natural-day calculations use Beijing Time (Asia/Shanghai) uniformly.
+  const fallback = defaultSettings(LEARNING_TIME_ZONE)
   return profile ? {
     target: profile.overall_target, examDate: profile.exam_date, minutes: profile.minutes_per_session,
     days: profile.preferred_days.length ? profile.preferred_days : WeekdayOrder.slice(0, profile.sessions_per_week),
-    timezone: validTimezone(profile.timezone) ? profile.timezone : fallback.timezone
+    timezone: LEARNING_TIME_ZONE
   } : fallback
 }
 
@@ -133,7 +133,12 @@ function collectEntries(library: Library) {
   return entries
 }
 
-function prepareLibrary(library: Library, focusFor: (skill: SkillId, task: WritingTask) => Focus, context: Context) {
+function prepareLibrary(
+  library: Library,
+  focusFor: (skill: SkillId, task: WritingTask) => Focus,
+  context: Context,
+  completed?: UserCompletedQuestionSet
+) {
   const candidates: Candidate[] = []
   const entries = new Map<string, QuestionEntry[]>()
   const drills = new Map<string, Drill>()
@@ -171,10 +176,18 @@ function prepareLibrary(library: Library, focusFor: (skill: SkillId, task: Writi
     entries.set(question.id, [entry])
     const focus = WritingSkills.flatMap((skill) => entry.vector[skill.id] && skillApplies(skill.id, question.taskType)
       ? [{ ...focusFor(skill.id, question.taskType), value: entry.vector[skill.id]! }] : [])
-    const essay: Candidate = { id: question.id, keys: [question.id, textKey(question)], task: question.taskType,
-      form: 'essay', title: question.title, minutes: question.taskType === 'task1' ? 20 : 40, difficulty: entry.difficulty,
-      source: sourceName[entry.source], types: [question.questionType], topics: entry.topics, focus }
-    writing.push(essay)
+    // Permanently exclude questions already completed by this user from auto-recommended writing essays & mocks,
+    // while still allowing skill drills derived from the question bank.
+    const canonicalId = canonicalIdentityForQuestion(question).canonicalQuestionId
+    const permanentlyCompleted = Boolean(
+      completed && (completed.canonicalIds.has(canonicalId) || completed.sourceQuestionIds.has(question.id))
+    )
+    if (!permanentlyCompleted) {
+      const essay: Candidate = { id: question.id, keys: [question.id, canonicalId, textKey(question)], task: question.taskType,
+        form: 'essay', title: question.title, minutes: question.taskType === 'task1' ? 20 : 40, difficulty: entry.difficulty,
+        source: sourceName[entry.source], types: [question.questionType], topics: entry.topics, focus }
+      writing.push(essay)
+    }
     if (entry.supportsDrill) {
       for (const skill of focus) {
         if (skill.id.startsWith('lang_')) continue
@@ -258,24 +271,28 @@ function planProgress(tasks: CalendarTask[], today: string, timezone: string) {
     weekStart: monday, weekEnd: sunday, completions }
 }
 
-export async function refreshAdaptivePlan(db: Db, userId: string, timeZone: string, input?: PlanSettings) {
+export async function refreshAdaptivePlan(db: Db, userId: string, timeZone: string = LEARNING_TIME_ZONE, input?: PlanSettings) {
+  void timeZone
   const now = new Date()
   for (let attempt = 0; attempt < 3; attempt++) {
-    const context = await loadContext(db, userId, now, timeZone, false)
-    const settings = input ?? settingsFor(context.profile, timeZone)
+    const context = await loadContext(db, userId, now, LEARNING_TIME_ZONE, false)
+    const settings = input ? { ...input, timezone: LEARNING_TIME_ZONE } : settingsFor(context.profile)
     const day = getDateKeyInTimeZone(now, settings.timezone)
     if (!input && (!context.profile || context.state?.calculated_day === day && context.state.applied_revision === context.revision
       && context.state.version === AdaptiveVersion)) return true
 
-    const [current, library] = await Promise.all([loadContext(db, userId, now, settings.timezone, true),
-      db.rpc('adaptive_learning_library', { p_user: userId, p_features: QuestionFeatureVersion })])
+    const [current, library, completed] = await Promise.all([
+      loadContext(db, userId, now, settings.timezone, true),
+      db.rpc('adaptive_learning_library', { p_user: userId, p_features: QuestionFeatureVersion }),
+      getUserCompletedQuestions(db, userId)
+    ])
     if (context.profile?.updated_at !== current.profile?.updated_at) continue
     if (library.error || !library.data) throw new Error('ADAPTIVE_LIBRARY_UNAVAILABLE')
     const essays = essaysAt(extractEssays(current), now)
     const { snapshot, today, focusFor } = diagnosis(current, settings, now, essays)
     const from = current.tasks.some((task) => task.date === today && task.status !== 'rescheduled') || current.state?.calculated_day === today
       ? addDaysToDateKey(today, 1) : today
-    const { candidates, entries, drills } = prepareLibrary(library.data as Library, focusFor, current)
+    const { candidates, entries, drills } = prepareLibrary(library.data as Library, focusFor, current, completed)
     const carried = current.tasks.filter((task) => task.date < from || task.locked || task.status !== 'pending')
     const history: Exposure[] = carried.filter((task) => task.status !== 'skipped' && task.status !== 'rescheduled').map((task) =>
       ({ date: task.date, keys: task.reason?.keys ?? (task.questionId?.split('+') ?? []), types: task.reason?.types ?? [],
@@ -319,10 +336,11 @@ export async function refreshAdaptivePlan(db: Db, userId: string, timeZone: stri
   return false
 }
 
-export async function adaptiveOverview(db: Db, userId: string, timeZone: string, range: '7' | '14' | '30' | 'all') {
+export async function adaptiveOverview(db: Db, userId: string, timeZone: string = LEARNING_TIME_ZONE, range: '7' | '14' | '30' | 'all' = '14') {
+  void timeZone
   const now = new Date()
-  const context = await loadContext(db, userId, now, timeZone, false)
-  const settings = settingsFor(context.profile, timeZone)
+  const context = await loadContext(db, userId, now, LEARNING_TIME_ZONE, false)
+  const settings = settingsFor(context.profile)
   const essays = essaysAt(extractEssays(context), now)
   const { snapshot, today } = diagnosis(context, settings, now, essays)
   const saved = context.state?.snapshot
@@ -369,6 +387,6 @@ export async function adaptiveCalendar(db: Db, userId: string, month: string) {
 }
 
 export async function drainAdaptiveLearning(userId: string) {
-  try { await refreshAdaptivePlan(createSupabaseServiceRoleClient(), userId, 'UTC') }
+  try { await refreshAdaptivePlan(createSupabaseServiceRoleClient(), userId, LEARNING_TIME_ZONE) }
   catch { /* The durable revision is available to the next event or calendar request. */ }
 }

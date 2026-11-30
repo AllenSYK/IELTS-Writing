@@ -61,7 +61,7 @@ export default async function PracticePage({
 
         <WritingModeSelector
           initialDraftsOpen={params.drafts === '1'}
-          initialDraftTab={params.draftTab === 'task2' || params.draftTab === 'mock' ? params.draftTab : 'task1'}
+          initialDraftTab={params.draftTab === 'task1' || params.draftTab === 'task2' || params.draftTab === 'mock' ? params.draftTab : undefined}
           modes={modes.map((mode) => ({ ...mode, recommended: Boolean(focus && mode.focuses.includes(focus)) }))}
         />
     </WorkspaceFrame>

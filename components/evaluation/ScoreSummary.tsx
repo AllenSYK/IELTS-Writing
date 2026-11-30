@@ -29,7 +29,10 @@ export function ScoreSummary({
   const mockTabsId = useId()
   const [detail, setDetail] = useState<'overall' | CriterionKey | null>(null)
   const isMock = record.taskType === 'mock' && Boolean(record.components?.task1 || record.components?.task2)
-  const overall = scoreValue(record.evaluation.overallBand || record.evaluation.bandEstimate)?.toFixed(1) ?? '—'
+  const rawOverall = scoreValue(record.evaluation.overallBand || record.evaluation.bandEstimate)
+  const overall = rawOverall !== null && rawOverall > 0 && rawOverall <= 9 ? rawOverall.toFixed(1) : '—'
+  const rawTaskBand = scoreValue(evaluation?.overallBand)
+  const taskBandDisplay = rawTaskBand !== null && rawTaskBand > 0 && rawTaskBand <= 9 ? rawTaskBand.toFixed(1) : '—'
   const summary = evaluation?.summary || evaluation?.overallFeedback
   const criterion = criteria.find((item) => item.key === detail)
   const steps = evaluation?.nextSteps?.length ? evaluation.nextSteps : evaluation?.suggestions
@@ -48,7 +51,7 @@ export function ScoreSummary({
         )}
         <div id={isMock ? `${mockTabsId}-panel` : undefined} role={isMock ? 'tabpanel' : undefined}
           aria-labelledby={isMock ? `${mockTabsId}-tab-${mockTask}` : undefined}>
-        {isMock && <p className={styles.taskBand}>单项得分 <strong className="result-score-value">{scoreValue(evaluation?.overallBand)?.toFixed(1) ?? '—'}</strong></p>}
+        {isMock && <p className={styles.taskBand}>单项得分 <strong className="result-score-value">{taskBandDisplay}</strong></p>}
         {summary && (
           <div className={`score-summary-overview ${styles.overview}`}>
             <h3 className="result-comment-title">总体评价</h3>

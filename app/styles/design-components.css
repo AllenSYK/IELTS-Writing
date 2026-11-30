@@ -106,8 +106,32 @@
 
 input.ds-field:focus, textarea.ds-field:focus, select.ds-field:focus {
   outline: none;
-  border-color: var(--ds-focus);
+  border-color: var(--ds-control-border);
   box-shadow: none;
+}
+
+input.ds-field:focus-visible, textarea.ds-field:focus-visible, select.ds-field:focus-visible {
+  outline: var(--focus-width) solid var(--ds-focus);
+  outline-offset: var(--focus-offset);
+  border-color: var(--ds-control-border);
+  box-shadow: none;
+}
+
+/* Global pointer-modality focus discipline across all internal routes (strictly inactive on '/').
+ * Prevents mouse/touch clicks or dialog autofocus from showing abrupt blue/black/brown focus outlines
+ * while preserving crisp keyboard :focus-visible rings and forced-colors Highlight accessibility. */
+@media (forced-colors: none) {
+  :root[data-app-modality="pointer"] :is(
+    button, a, input, select, textarea, summary, [tabindex], [role="button"], [role="tab"],
+    .ds-button, .ds-icon-button, .ds-field, .ds-tab, .ds-choice, .sidebar-link
+  ):is(:focus, :focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  :root[data-app-modality="pointer"] :is(input.ds-field, textarea.ds-field, select.ds-field):focus {
+    border-color: var(--ds-control-border);
+  }
 }
 
 @media (pointer: coarse) {

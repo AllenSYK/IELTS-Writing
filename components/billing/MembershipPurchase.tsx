@@ -85,7 +85,7 @@ export function MembershipPurchase({ offers, channels, stripeReady, signedIn, bl
   const [busy, setBusy] = useState(false)
   const [qr, setQr] = useState<QrOrder | null>(null)
   const [error, setError] = useState('')
-  const enabled = signedIn && !blocked && Boolean(stripeReady || channels.length)
+  const enabled = signedIn && !blocked && offers.length > 0 && Boolean(stripeReady || channels.length)
   const selected = offers.find(offer => offer.tier === tier)
 
   async function purchase(event: FormEvent<HTMLFormElement>) {
@@ -153,7 +153,8 @@ export function MembershipPurchase({ offers, channels, stripeReady, signedIn, bl
     </form>
     {!signedIn ? <div><Link className="ds-button ds-button--primary" href="/login?next=%2Fpricing">登录账号</Link></div>
       : blocked ? <p className={styles.muted}>如需处理账号状态，请<Link href="/support">联系支持</Link>。</p>
-        : !enabled ? <p className={styles.muted}>测试付款当前关闭。</p> : null}
+        : offers.length === 0 ? <p className={styles.muted}>当前会员价格方案暂未开放发布，请稍后关注或前往帮助中心了解详情。</p>
+          : !enabled ? <p className={styles.muted}>在线支付通道当前未开启。</p> : null}
     {error ? <p className={styles.error} role="alert">{error}</p> : null}
   </div>
 }

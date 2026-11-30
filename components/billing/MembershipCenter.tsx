@@ -1,10 +1,10 @@
 'use client'
 
-import { PageFrame, PageHeading } from '@/components/ui/layout'
-import { Badge, Button, ListRow, Progress } from '@/components/ui/controls'
 import Link from 'next/link'
 import { useId, useState } from 'react'
 import useSWR from 'swr'
+import { WorkspaceFrame } from '@/components/ui/WorkspaceControls'
+import { Badge, Button, ListRow, Progress } from '@/components/ui/controls'
 import { LogoutButton } from '@/app/dashboard/LogoutButton'
 import { quotaWindows, type MemberQuota } from '@/lib/ai-quota-public'
 import type { MembershipSummary } from '@/lib/billing/membership'
@@ -27,22 +27,34 @@ export function MemberQuotaPanel({ userId, active }: { userId: string; active: b
   const title = useId()
   const { data, error, mutate } = useSWR<MemberQuota>(active ? ['membership-usage', userId] : null,
     () => fetch('/api/user/ai-quota').then(readMembershipResponse<MemberQuota>))
-  return <section className="ds-panel ds-inset ds-stack" aria-labelledby={title}>
-    <h2 id={title} className="ds-section-title">AI 使用额度</h2>
-    {!active ? <p className={styles.muted}>有效会员可使用 AI 额度。</p>
-      : error ? <p role="alert">额度读取失败。 <Button variant="secondary" type="button" onClick={() => void mutate()}>重试</Button></p>
-        : !data ? <p>正在读取额度…</p>
-          : data.state === 'metered' ? <div className={styles.quota}>
-            {quotaWindows.map(([key, label]) => {
-              const window = data.windows[key]
-              return <label key={key}>
-                {label} · 已用 {window.usedPercent}%
-                <Progress label={label} max={100} value={Math.max(0, Math.min(100, window.usedPercent))} />
-                {window.recoversAt ? <small className={styles.muted}>恢复时间（北京时间）{membershipDate(window.recoversAt)}</small> : null}
-              </label>
-            })}
-          </div> : <p className={styles.muted}>当前权益没有可显示的额度数据。</p>}
-  </section>
+  return (
+    <section className={styles.settingsCard} aria-labelledby={title}>
+      <div className={styles.row}>
+        <h2 id={title} className={styles.sectionTitle}>AI 使用额度</h2>
+        {active ? <span className={styles.muted}>按真实滚动时长恢复</span> : null}
+      </div>
+      {!active ? <p className={styles.muted}>开通有效会员后，这里会实时展示 5 小时 / 24 小时 / 7 天滚动额度与恢复时间。</p>
+        : error ? <p role="alert">额度读取失败。 <Button variant="secondary" type="button" onClick={() => void mutate()}>重试</Button></p>
+          : !data ? <p className={styles.muted}>正在读取额度…</p>
+            : data.state === 'metered' ? (
+              <div className={styles.quota}>
+                {quotaWindows.map(([key, label]) => {
+                  const window = data.windows[key]
+                  return (
+                    <label key={key} className={styles.quotaRow}>
+                      <div className={styles.row}>
+                        <span>{label}</span>
+                        <span className={styles.numbers}>已用 {window.usedPercent}%</span>
+                      </div>
+                      <Progress label={label} max={100} value={Math.max(0, Math.min(100, window.usedPercent))} />
+                      {window.recoversAt ? <small className={styles.muted}>恢复时间（北京时间）{membershipDate(window.recoversAt)}</small> : null}
+                    </label>
+                  )
+                })}
+              </div>
+            ) : <p className={styles.muted}>当前权益暂无可展示的额度计量。</p>}
+    </section>
+  )
 }
 
 export function MembershipCenter({ userId, initialMembership, accountLabel, checkout, returnOrder, paymentAvailable, destination }: {
@@ -89,65 +101,104 @@ export function MembershipCenter({ userId, initialMembership, accountLabel, chec
     }
   }
 
-  return <PageFrame>
-    <PageHeading title="会员中心" description={accountLabel} actions={<>
-      <Link className="ds-button ds-button--secondary" href="/settings">账号与隐私</Link>
-      <Link className="ds-button ds-button--quiet" href="/forgot-password?change=1">重设密码</Link>
-      <LogoutButton />
-    </>} />
-    <div className="ds-stack">
-      <div className="ds-columns">
-      <section className="ds-panel ds-inset" aria-labelledby="membership-detail">
-      <h2 id="membership-detail" className="ds-section-title">当前权益</h2>
-      <dl className={styles.facts}>
-        <div><dt>会员档位</dt><dd>{membership.active ? tier || '历史会员权益' : '当前无有效会员'}</dd></div>
-        <div><dt>权益到期（北京时间）</dt><dd>{membershipDate(latestExpiry)}</dd></div>
-        {membership.active ? <div><dt>剩余时长</dt><dd>{membership.remainingDays} 天</dd></div> : null}
-      </dl>
-      <div className={styles.actions}>
-        {!membership.suspended ? <Link className="ds-button ds-button--primary" href={tier ? `/pricing?tier=${membership.plan}` : '/pricing'}>{membership.active ? '续购或升级' : '查看会员方案'}</Link> : <Link href="/support">核实账号状态</Link>}
-        {membership.active && destination ? <Link href={destination.href}>前往{destination.label}</Link> : null}
-        <Link href="/history">查看写作历史</Link>
-        <Link href="/billing/invitations">邀请码与奖励</Link>
-      </div>
-    </section>
-    <MemberQuotaPanel userId={userId} active={membership.active} />
-      </div>
-    <section className="ds-panel ds-inset ds-stack" id="orders" aria-labelledby="membership-orders">
-      <div className={styles.row}><h2 id="membership-orders" className="ds-section-title">订单</h2><Button variant="secondary" type="button" onClick={() => void mutate()}>刷新订单</Button></div>
-      <p role="status">{checkoutMessage}</p>
-      {ordersError ? <p role="alert">订单暂时无法读取。</p> : !data ? <p>正在读取订单…</p> : !data.orders.length ? <p className={styles.muted}>暂无单次会员订单。</p> : null}
-      {error ? <p className={styles.error} role="alert">{error}</p> : null}
-      {qr ? <div className={styles.stack}>
-        <QrPaymentForm order={qr} onSaved={() => { void mutate() }} />
-        <div><Button variant="secondary" type="button" onClick={() => setQr(null)}>收起扫码详情</Button></div>
-      </div> : null}
-      {data?.orders.length ? <ul className={styles.list}>
-        {data.orders.map(order => {
-          const expired = Date.parse(order.expires_at) <= Date.parse(data.observedAt)
-          const resumable = !expired && (order.payment_state === 'pending' || (order.method === 'qr' && order.payment_state === 'processing'))
-          const label = order.payment_state === 'pending' && expired ? '订单已过期' : orderStates[order.payment_state]
-          return <ListRow key={order.id} className={styles.line}>
-            <div className={styles.row}>
-              <strong>{membershipNames[order.tier]} · {order.method === 'qr' ? '扫码' : 'Stripe'}</strong>
-              <span className={styles.numbers}>{cnyAmount(order.amount_minor)} <Badge>{label}</Badge></span>
+  return (
+    <WorkspaceFrame width="reading" aria-label="会员中心">
+      <div className={styles.pageStack}>
+        <div className={styles.accountHeader}>
+          <p className={styles.accountMeta}>当前账号：{accountLabel}</p>
+          <div className={styles.actions}>
+            <Link className="ds-button ds-button--secondary" href="/settings">账号与隐私</Link>
+            <Link className="ds-button ds-button--quiet" href="/forgot-password?change=1">重设密码</Link>
+            <LogoutButton />
+          </div>
+        </div>
+
+        <section className={styles.settingsCard} aria-labelledby="membership-detail">
+          <div className={styles.row}>
+            <h2 id="membership-detail" className={styles.sectionTitle}>当前会员与权益</h2>
+            {!membership.suspended ? (
+              <Link className="ds-button ds-button--primary" href={tier ? `/pricing?tier=${membership.plan}` : '/pricing'}>
+                {membership.active ? '续购或升级' : '查看会员方案'}
+              </Link>
+            ) : (
+              <Link className="ds-button ds-button--secondary" href="/support">核实账号状态</Link>
+            )}
+          </div>
+          <dl className={styles.facts}>
+            <div><dt>会员档位</dt><dd>{membership.active ? tier || '历史会员权益' : '当前无有效会员'}</dd></div>
+            <div><dt>权益到期（北京时间）</dt><dd>{membershipDate(latestExpiry)}</dd></div>
+            {membership.active ? <div><dt>剩余时长</dt><dd>{membership.remainingDays} 天</dd></div> : null}
+          </dl>
+          <div className={styles.quickLinks}>
+            <Link href="/billing/invitations">邀请好友获取额外额度</Link>
+            <Link href="/history">查看写作历史</Link>
+            {membership.active && destination ? <Link href={destination.href}>前往{destination.label}</Link> : null}
+          </div>
+        </section>
+
+        <MemberQuotaPanel userId={userId} active={membership.active} />
+
+        <section className={styles.settingsCard} id="orders" aria-labelledby="membership-orders">
+          <div className={styles.row}>
+            <h2 id="membership-orders" className={styles.sectionTitle}>订单记录</h2>
+            <Button variant="secondary" type="button" onClick={() => void mutate()}>刷新订单</Button>
+          </div>
+          {checkoutMessage ? <p role="status" className={styles.statusCopy}>{checkoutMessage}</p> : null}
+          {ordersError ? <p role="alert" className={styles.error}>订单暂时无法读取。</p>
+            : !data ? <p className={styles.muted}>正在读取订单…</p>
+              : !data.orders.length ? <p className={styles.muted}>暂无单次会员订单记录。</p> : null}
+          {error ? <p className={styles.error} role="alert">{error}</p> : null}
+          {qr ? (
+            <div className={styles.stack}>
+              <QrPaymentForm order={qr} onSaved={() => { void mutate() }} />
+              <div><Button variant="secondary" type="button" onClick={() => setQr(null)}>收起扫码详情</Button></div>
             </div>
-            <small className={styles.muted}>{membershipDate(order.created_at)} · <code className={styles.numbers}>{order.id}</code></small>
-            {order.starts_at && order.ends_at ? <small className={styles.muted}>权益周期 {membershipDate(order.starts_at)} 至 {membershipDate(order.ends_at)}{order.qr_bonus_applied ? ' · 扫码额度已计入' : ''}</small> : null}
-            {order.refunded_minor > 0 ? <small>退款 {cnyAmount(order.refunded_minor)}</small> : null}
-            {resumable && paymentAvailable ? <div><Button variant="secondary" type="button" disabled={Boolean(busy)} onClick={() => void run('resume', order.id)}>{order.payment_state === 'processing' ? '查看扫码订单' : '继续付款'}</Button></div> : null}
-          </ListRow>
-        })}
-      </ul> : null}
-      {page > 1 || data?.hasMore ? <nav className={styles.actions} aria-label="订单分页">
-        <Button variant="secondary" type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>上一页</Button>
-        <span>第 {page} 页</span>
-        <Button variant="secondary" type="button" disabled={!data?.hasMore} onClick={() => setPage(page + 1)}>下一页</Button>
-      </nav> : null}
-      <BillingRecords userId={userId} membership={membership} subscription={legacy?.subscription} canManage={Boolean(legacy?.canManage)}
-        busy={busy === 'portal'} onManage={() => void run('portal')} />
-    </section>
-    <footer className="ds-actions"><Link href="/support">帮助与反馈</Link><Link href="/terms">服务条款</Link><Link href="/privacy">隐私政策</Link></footer>
-    </div>
-  </PageFrame>
+          ) : null}
+          {data?.orders.length ? (
+            <ul className={styles.list}>
+              {data.orders.map(order => {
+                const expired = Date.parse(order.expires_at) <= Date.parse(data.observedAt)
+                const resumable = !expired && (order.payment_state === 'pending' || (order.method === 'qr' && order.payment_state === 'processing'))
+                const label = order.payment_state === 'pending' && expired ? '订单已过期' : orderStates[order.payment_state]
+                return (
+                  <ListRow key={order.id} className={styles.line}>
+                    <div className={styles.row}>
+                      <strong>{membershipNames[order.tier]} · {order.method === 'qr' ? '扫码' : 'Stripe'}</strong>
+                      <span className={styles.numbers}>{cnyAmount(order.amount_minor)} <Badge>{label}</Badge></span>
+                    </div>
+                    <small className={styles.muted}>{membershipDate(order.created_at)} · <code className={styles.numbers}>{order.id}</code></small>
+                    {order.starts_at && order.ends_at ? <small className={styles.muted}>权益周期 {membershipDate(order.starts_at)} 至 {membershipDate(order.ends_at)}{order.qr_bonus_applied ? ' · 扫码额度已计入' : ''}</small> : null}
+                    {order.refunded_minor > 0 ? <small>退款 {cnyAmount(order.refunded_minor)}</small> : null}
+                    {resumable && paymentAvailable ? <div><Button variant="secondary" type="button" disabled={Boolean(busy)} onClick={() => void run('resume', order.id)}>{order.payment_state === 'processing' ? '查看扫码订单' : '继续付款'}</Button></div> : null}
+                  </ListRow>
+                )
+              })}
+            </ul>
+          ) : null}
+          {page > 1 || data?.hasMore ? (
+            <nav className={styles.actions} aria-label="订单分页">
+              <Button variant="secondary" type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>上一页</Button>
+              <span className={styles.muted}>第 {page} 页</span>
+              <Button variant="secondary" type="button" disabled={!data?.hasMore} onClick={() => setPage(page + 1)}>下一页</Button>
+            </nav>
+          ) : null}
+        </section>
+
+        <BillingRecords
+          userId={userId}
+          membership={membership}
+          subscription={legacy?.subscription}
+          canManage={Boolean(legacy?.canManage)}
+          busy={busy === 'portal'}
+          onManage={() => void run('portal')}
+        />
+
+        <footer className={styles.footerLinks}>
+          <Link href="/support">帮助与反馈</Link>
+          <Link href="/terms">服务条款</Link>
+          <Link href="/privacy">隐私政策</Link>
+        </footer>
+      </div>
+    </WorkspaceFrame>
+  )
 }

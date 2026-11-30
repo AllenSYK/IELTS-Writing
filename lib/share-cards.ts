@@ -1,3 +1,4 @@
+import { getBeijingDateKey } from '@/lib/date-utils'
 import { criterionKeysForTask, scoreFromEvaluation } from '@/lib/ielts-scoring'
 import type { WritingRecord } from '@/lib/writing-record-types'
 
@@ -20,7 +21,7 @@ export type ShareCard = ScoreCard | TrendCard
 export function scoreCardFromRecord(record: WritingRecord): ScoreCard | null {
   const band = scoreFromEvaluation(record.evaluation)
   if (band === null || band <= 0 || band > 9 || !Number.isFinite(Date.parse(record.submittedAt))) return null
-  const date = record.submittedAt.slice(0, 10)
+  const date = getBeijingDateKey(record.submittedAt)
   if (record.taskType === 'mock') {
     const first = scoreFromEvaluation(record.components?.task1?.evaluation)
     const second = scoreFromEvaluation(record.components?.task2?.evaluation)

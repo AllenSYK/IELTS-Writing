@@ -1,7 +1,7 @@
 import { withAiOperation } from '@/lib/ai-gateway'
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/server'
 import { generateWritingPromptWithAi } from '@/lib/writing-prompt-generation'
-import { getAiWritingQuestion } from '@/lib/ai-writing-question-bank'
+import { selectOrGenerateSharedQuestion } from '@/lib/shared-question-pool/pool'
 import type { PromptSelection } from '@/lib/writing-options'
 
 export type QuestionPick = {
@@ -469,7 +469,7 @@ async function generateAiQuestionSafe(
       taskType: isTask1 ? 'task1' as const : 'task2' as const,
       selection
     }
-    const { question } = await withAiOperation({ userId }, () => getAiWritingQuestion({
+    const { question } = await withAiOperation({ userId }, () => selectOrGenerateSharedQuestion({
       service,
       userId,
       input,

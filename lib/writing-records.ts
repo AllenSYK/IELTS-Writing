@@ -781,7 +781,8 @@ export function recordScoreValue(record: WritingRecord) {
 
 export function formatBand(score: string | undefined) {
   const value = scoreValue(score)
-  return value === null ? '—' : value.toFixed(value % 1 === 0 ? 0 : 1)
+  if (value === null || !Number.isFinite(value) || value <= 0 || value > 9) return '—'
+  return value.toFixed(value % 1 === 0 ? 0 : 1)
 }
 
 export function countWords(text: string) {
@@ -791,6 +792,7 @@ export function countWords(text: string) {
 
 export function formatDate(isoDate: string) {
   return new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai',
     year: 'numeric',
     month: 'long',
     day: 'numeric'

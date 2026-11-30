@@ -10,7 +10,7 @@ import {
   getEffectivePromptAiConfig
 } from '@/lib/ai-provider'
 import { generateWritingPromptWithAi } from '@/lib/writing-prompt-generation'
-import { getAiWritingQuestion } from '@/lib/ai-writing-question-bank'
+import { selectOrGenerateSharedQuestion } from '@/lib/shared-question-pool/pool'
 import { recordAiUsage } from '@/lib/ai-usage'
 import { apiError, json } from '@/lib/http'
 import { requireActiveWebLicense } from '@/lib/web-license/auth'
@@ -76,16 +76,20 @@ export async function POST(request: Request) {
   try {
     const input = promptInput(body)
     const service = createSupabaseServiceRoleClient()
-    const { question, reused } = await withAiOperation({ userId: check.user.id, request, eligible: true, eligibleUntil: check.activation.expires_at }, () => getAiWritingQuestion({
-      service,
-      userId: check.user.id,
-      input,
-      generate: async (promptInput) => {
-        const config = await getEffectivePromptAiConfig(promptInput.taskType === 'task1' ? 'task1_prompt' : 'task2_prompt')
-        promptModel = config.model
-        return generateWritingPromptWithAi(promptInput, { config })
-      }
-    }))
+    const { question, reused, canonicalQuestionId, shortCode } = await withAiOperation(
+      { userId: check.user.id, request, eligible: true, eligibleUntil: check.activation.expires_at },
+      () => selectOrGenerateSharedQuestion({
+        service,
+        userId: check.user.id,
+        input,
+        modelMeta: () => ({ modelId: promptModel }),
+        generate: async (promptInput) => {
+          const config = await getEffectivePromptAiConfig(promptInput.taskType === 'task1' ? 'task1_prompt' : 'task2_prompt')
+          promptModel = config.model
+          return generateWritingPromptWithAi(promptInput, { config })
+        }
+      })
+    )
     if (!reused) {
       after(() => recordAiUsage({
         check,
@@ -95,7 +99,7 @@ export async function POST(request: Request) {
         model: promptModel
       }))
     }
-    return json({ ok: true, question })
+    return json({ ok: true, question, canonicalQuestionId, shortCode, reused })
   } catch (error) {
     after(() => recordAiUsage({
       check,
@@ -146,12 +150,27 @@ async function prepareMock(request: Request, userId: string, eligibleUntil: stri
       const [first, second] = models.map(promptQuotaPlan)
       return first && second ? [first, second] : []
     })
-    return Promise.allSettled(tasks.map((body) => getAiWritingQuestion({
-      service, userId, input: promptInput(body),
-      generate: async (input) => generateWritingPromptWithAi(input, { config: await configFor(input.taskType) })
-    })))
+    return Promise.allSettled(tasks.map((body) => {
+      let taskModel: string | null = null
+      return selectOrGenerateSharedQuestion({
+        service,
+        userId,
+        input: promptInput(body),
+        modelMeta: () => ({ modelId: taskModel }),
+        generate: async (input) => {
+          const config = await configFor(input.taskType)
+          taskModel = config.model
+          return generateWritingPromptWithAi(input, { config })
+        }
+      })
+    }))
   })
-  return json({ results: results.map((result) => result.status === 'fulfilled' ? { question: result.value.question } : {
+  return json({ results: results.map((result) => result.status === 'fulfilled' ? {
+    question: result.value.question,
+    canonicalQuestionId: result.value.canonicalQuestionId,
+    shortCode: result.value.shortCode,
+    reused: result.value.reused
+  } : {
     message: result.reason instanceof AiProviderError ? result.reason.message : '题目生成失败，请稍后重试。'
   }) })
 }

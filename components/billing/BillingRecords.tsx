@@ -48,6 +48,10 @@ export function BillingRecords({ userId, membership, subscription, canManage, bu
       document.getElementById('subscription-billing')?.scrollIntoView({ block: 'start' })
     }
   }, [userId])
+  const hasLegacyContent = Boolean(subscription || canManage || (data?.invoices && data.invoices.length > 0))
+  if (!hasLegacyContent && !isLoading && !error) return null
+  if (!subscription && !canManage && isLoading) return null
+
   const trial = membership.source === 'trial'
   const noCard = subscription?.trial_offer === 'no_card'
   const subscriptionLabel = trial && !subscription ? '试用权益生效中' : subscription?.risk_hold ? '付款需要核实'
@@ -56,7 +60,7 @@ export function BillingRecords({ userId, membership, subscription, canManage, bu
     : subscription ? subscriptionLabels[subscription.status] || '状态待确认' : membership.source === 'prepaid' ? '30天会员 · 不自动续费' : membership.source === 'existing' ? '已有会员权益' : '尚未订阅'
 
   return (
-    <section className={styles.legacy} id="subscription-billing" aria-labelledby="billing-records-title">
+    <section className={styles.settingsCard} id="subscription-billing" aria-labelledby="billing-records-title">
       <header className={styles.row}>
         <h3 id="billing-records-title">历史订阅与账单</h3>
         {canManage ? <Button variant="secondary" type="button" disabled={busy} onClick={onManage}><ExternalLink size={14} aria-hidden="true" />{busy ? '正在打开…' : '管理订阅 / 取消续费'}</Button> : null}
