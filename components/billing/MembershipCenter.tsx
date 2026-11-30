@@ -31,7 +31,7 @@ export function MemberQuotaPanel({ userId, active }: { userId: string; active: b
     <section className={styles.settingsCard} aria-labelledby={title}>
       <div className={styles.row}>
         <h2 id={title} className={styles.sectionTitle}>AI 使用额度</h2>
-        {active ? <span className={styles.muted}>按真实滚动时长恢复</span> : null}
+        {data?.state === 'metered' ? <span className={styles.muted}>按真实滚动时长恢复</span> : null}
       </div>
       {!active ? <p className={styles.muted}>开通有效会员后，这里会实时展示 5 小时 / 24 小时 / 7 天滚动额度与恢复时间。</p>
         : error ? <p role="alert">额度读取失败。 <Button variant="secondary" type="button" onClick={() => void mutate()}>重试</Button></p>
@@ -52,6 +52,8 @@ export function MemberQuotaPanel({ userId, active }: { userId: string; active: b
                   )
                 })}
               </div>
+            ) : data.state === 'legacy_unlimited' ? (
+              <p>旧会员过渡期 AI 额度不限，到期时间（北京时间）{membershipDate(data.periodEndsAt)}。</p>
             ) : <p className={styles.muted}>当前权益暂无可展示的额度计量。</p>}
     </section>
   )

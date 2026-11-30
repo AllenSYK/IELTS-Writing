@@ -5,4 +5,5 @@ export const quotaWindows = [
 export type QuotaWindow = typeof quotaWindows[number][0]
 export type MemberQuota =
   | { state: 'legacy' | 'inactive' }
+  | { state: 'legacy_unlimited'; periodEndsAt: string }
   | { state: 'metered'; windows: Record<QuotaWindow, { usedPercent: number; recoversAt: string | null }>; periodEndsAt: string }

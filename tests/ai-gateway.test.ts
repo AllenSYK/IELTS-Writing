@@ -37,6 +37,7 @@ async function fixture(t: TestContext) {
   let quotaStatus = 'legacy'
   let authorized = true
   let ledgerAvailable = true
+  let legacyUnlimited = false
   let responseMode: 'stream' | 'missing' | 'retry' | 'echo' | 'invalid' | 'cancel' = 'stream'
   const server = createServer(async (request, response) => {
     let input = ''
@@ -59,6 +60,8 @@ async function fixture(t: TestContext) {
       case '/rest/v1/rpc/ai_quota_close':
         closes.push(body)
         return send(null)
+      case '/rest/v1/rpc/legacy_unlimited_ai_until':
+        return send(legacyUnlimited && body.p_user === userId ? '2028-01-01T00:00:00+00:00' : null)
       case '/rest/v1/rpc/ai_quota_claim_call':
       case '/rest/v1/rpc/ai_begin_call': {
         if (!ledgerAvailable) return send({ code: 'PGRST202' }, 404)
@@ -136,6 +139,7 @@ async function fixture(t: TestContext) {
   return {
     admin, calls, drafts, starts, finishes, resolutions, opens, closes, origin, encrypted,
     setQuota: (status: string) => { quotaStatus = status },
+    allowLegacyUnlimited: () => { legacyUnlimited = true },
     setMode: (mode: typeof responseMode) => { responseMode = mode },
     deny: () => { authorized = false },
     disableLedger: () => { ledgerAvailable = false },
@@ -325,4 +329,23 @@ test('strict deployment makes no operations request when the ledger RPC is unava
   await assert.rejects(withAiOperation({ userId, operations: true }, () => executeAI(config, input, settings)),
     { code: 'ai_settings_unavailable' })
   assert.equal(f.calls.length, 0)
+})
+
+test('explicit legacy unlimited membership uses the member ledger under strict production quotas', async (t) => {
+  const f = await fixture(t)
+  process.env.IELTS_AI_STRICT_QUOTA = 'true'
+  f.allowLegacyUnlimited()
+  assert.equal(await memberRun(f.origin, 'legacy-transition', () => executeAI(f.config, input, settings)), 'ok')
+  assert.equal(f.starts.length, 1)
+  assert.equal(f.starts[0].p_owner, 'member')
+  assert.equal(f.starts[0].p_quota_operation, undefined)
+  assert.equal(f.finishes.length, 1)
+  assert.equal(f.closes[0].p_id, 'legacy-operation-1')
+  await assert.rejects(memberRun(f.origin, 'another-account', () => executeAI(f.config, input, settings), randomUUID()),
+    { code: 'ai_operation_unbounded' })
+  assert.equal(f.calls.length, 1)
+  f.disableLedger()
+  await assert.rejects(memberRun(f.origin, 'legacy-ledger-missing', () => executeAI(f.config, input, settings)),
+    { code: 'ai_settings_unavailable' })
+  assert.equal(f.calls.length, 1)
 })

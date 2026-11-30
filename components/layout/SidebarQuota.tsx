@@ -68,7 +68,8 @@ export function SidebarQuota() {
             </div>
           })}
         </dl>
-      </> : <span>{error ? '额度暂时无法读取' : data ? '暂无可显示的额度' : '正在读取额度…'}</span>}
+      </> : data?.state === 'legacy_unlimited' ? <p>旧会员过渡期 AI 额度不限</p>
+        : <span>{error ? '额度暂时无法读取' : data ? '暂无可显示的额度' : '正在读取额度…'}</span>}
     </AnchoredPopover>}
   </>
 }

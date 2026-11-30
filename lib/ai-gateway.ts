@@ -231,7 +231,15 @@ async function openQuota(service: NonNullable<ReturnType<typeof gatewayService>>
   })
   if (error || !data) throw gatewayUnavailable()
   if (data.state === 'legacy' && strictAiQuota()) {
-    if (typeof data.id === 'string') await service.rpc('ai_quota_close', { p_user: operation.userId, p_id: data.id })
+    if (typeof data.id === 'string') {
+      try {
+        const grant = await service.rpc('legacy_unlimited_ai_until', { p_user: operation.userId })
+        if (!grant.error && typeof grant.data === 'string') return { id: data.id, metered: false }
+      } catch {
+        // A failed lookup cannot authorize a model request.
+      }
+      await service.rpc('ai_quota_close', { p_user: operation.userId, p_id: data.id })
+    }
     throw new GatewayError('当前权益的 AI 额度尚未配置，请联系支持。', 'ai_operation_unbounded')
   }
   if (typeof data.id === 'string' && (data.state === 'open' || data.state === 'legacy')) {
