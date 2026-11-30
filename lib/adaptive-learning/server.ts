@@ -3,7 +3,7 @@ import { addDaysToDateKey, getDateKeyInTimeZone, LEARNING_TIME_ZONE } from '@/li
 import { allQuestions, buildPrompt, type WritingQuestion } from '@/lib/ielts-questions'
 import { calculateTaskScore } from '@/lib/ielts-scoring'
 import { canonicalIdentityForQuestion } from '@/lib/shared-question-pool/canonical'
-import { getUserCompletedQuestions, type UserCompletedQuestionSet } from '@/lib/shared-question-pool/completions'
+import { excludesAutomaticQuestion, getUserCompletedQuestions, type UserCompletedQuestionSet } from '@/lib/shared-question-pool/completions'
 import { skillApplies, SkillsById, WritingSkills, type SkillId } from '@/lib/skill-mastery/catalog'
 import { argumentDrill, drillsForSkill, visualDrills, type Drill } from '@/lib/skill-mastery/drills'
 import { buildSkillFeatures, QuestionFeatureVersion } from '@/lib/skill-mastery/features'
@@ -20,9 +20,10 @@ type Kind = 'review' | 'coverage' | 'gap' | 'exploration' | 'mock'
 type Source = 'public' | 'built_in' | 'ai' | 'private'
 type Reference = { source: Exclude<Source, 'built_in'>; id: string; revision?: string }
 type BankItem = { row: BankQuestion; vector: Record<SkillId, number>; difficulty: number; supportsDrill: boolean; revision: string }
-type Library = { public: BankItem[]; ai: unknown[]; private: unknown[] }
+type Library = { public: BankItem[]; ai: unknown[]; private: unknown[];
+  aiFeatures?: Record<string, { vector: Record<SkillId, number>; difficulty: number; estimatedMinutes: number }> }
 type QuestionEntry = { question: WritingQuestion; vector: Partial<Record<SkillId, number>>; difficulty: number;
-  source: Source; topics: string[]; reference?: Reference; supportsDrill?: boolean }
+  source: Source; topics: string[]; reference?: Reference; supportsDrill?: boolean; minutes?: number }
 type StoredReasons = { kind: Kind; source: Candidate['source']; skills?: SkillId[]; keys?: string[]; types?: string[]; topics?: string[]; review?: string }
 export type CalendarTask = { id: string; task: string; title: string; date: string; minutes: number; status: string;
   completedAt: string | null; recordId: string | null; attemptId: string | null; version: string | null;
@@ -126,7 +127,10 @@ function collectEntries(library: Library) {
   for (const source of ['built_in', 'ai', 'private'] as const) {
     for (const input of source === 'built_in' ? allQuestions : library[source]) {
       const question = safeQuestion(input)
-      if (question) entries.push({ question, source, vector: buildSkillFeatures(question), difficulty: .5,
+      if (!question) continue
+      const features = source === 'ai' ? library.aiFeatures?.[question.id] : undefined
+      entries.push({ question, source, vector: features?.vector ?? buildSkillFeatures(question),
+        difficulty: features?.difficulty ?? .5, minutes: features?.estimatedMinutes,
         topics: question.topic ? [question.topic] : [], reference: source === 'built_in' ? undefined : { source, id: question.id } })
     }
   }
@@ -179,12 +183,9 @@ function prepareLibrary(
     // Permanently exclude questions already completed by this user from auto-recommended writing essays & mocks,
     // while still allowing skill drills derived from the question bank.
     const canonicalId = canonicalIdentityForQuestion(question).canonicalQuestionId
-    const permanentlyCompleted = Boolean(
-      completed && (completed.canonicalIds.has(canonicalId) || completed.sourceQuestionIds.has(question.id))
-    )
-    if (!permanentlyCompleted) {
+    if (!completed || !excludesAutomaticQuestion(question, completed)) {
       const essay: Candidate = { id: question.id, keys: [question.id, canonicalId, textKey(question)], task: question.taskType,
-        form: 'essay', title: question.title, minutes: question.taskType === 'task1' ? 20 : 40, difficulty: entry.difficulty,
+        form: 'essay', title: question.title, minutes: entry.minutes ?? (question.taskType === 'task1' ? 20 : 40), difficulty: entry.difficulty,
         source: sourceName[entry.source], types: [question.questionType], topics: entry.topics, focus }
       writing.push(essay)
     }

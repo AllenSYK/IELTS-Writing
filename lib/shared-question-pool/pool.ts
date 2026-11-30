@@ -1,10 +1,12 @@
-import { randomBytes } from 'node:crypto'
+import { randomBytes, randomInt, randomUUID } from 'node:crypto'
+import { setTimeout as delay } from 'node:timers/promises'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { WritingQuestion } from '@/lib/ielts-questions'
 import type { PromptGenerationInput } from '@/lib/writing-prompt-generation'
+import { resolvePromptRandomness } from '@/lib/prompt-request-selection'
 import { normalizeTask2Topic } from '@/lib/writing-options'
 import { AiResponseError } from '@/lib/ai-provider'
-import { getAiWritingQuestion, numberAiWritingQuestion } from '@/lib/ai-writing-question-bank'
+import { numberAiWritingQuestion } from '@/lib/ai-writing-question-bank'
 import { buildSkillFeatures } from '@/lib/skill-mastery/features'
 import {
   CANONICALIZATION_VERSION,
@@ -12,7 +14,7 @@ import {
   findNearDuplicateCandidates,
   normalizeCanonicalText
 } from './canonical'
-import { getUserCompletedQuestions } from './completions'
+import { excludesAutomaticQuestion, getUserCompletedQuestions } from './completions'
 import { validateQuestionForSharedPool } from './validator'
 
 export type SharedPoolResult = {
@@ -25,11 +27,6 @@ export type SharedPoolResult = {
 
 // Single-flight deduplication per (userId, taskType, selection) to prevent double-click races.
 const inflightRequests = new Map<string, Promise<SharedPoolResult>>()
-
-function isSchemaMissingError(error: unknown): boolean {
-  const code = error && typeof error === 'object' && 'code' in error ? String((error as { code?: unknown }).code) : ''
-  return code === 'PGRST202' || code === '42883' || code === '42P01'
-}
 
 function buildSingleFlightKey(userId: string, input: PromptGenerationInput): string {
   return JSON.stringify([
@@ -138,241 +135,276 @@ async function selectOrGenerateInternal({
       .filter((text) => text.length >= 10)
   )
   const excludeCanonicalIds: string[] = []
-  const completed = await getUserCompletedQuestions(service, userId)
+  let completed = await getUserCompletedQuestions(service, userId)
 
-  // Step 1: Query shared canonical pool E(u, r) — ZERO AI calls if eligible candidate exists!
-  for (let drawAttempt = 0; drawAttempt < 3; drawAttempt++) {
-    const startId = `${taskType === 'task1' ? 'Q-T1-' : 'Q-T2-'}${randomBytes(32).toString('hex')}`
-    const draw = await service.rpc('draw_shared_pool_question', {
-      p_user_id: userId,
-      p_task_type: taskType,
-      p_question_type: questionType === 'random' ? null : questionType,
-      p_subtype: subtype && subtype !== 'random' ? subtype : null,
-      p_topic: topic && topic !== 'random' ? topic : null,
-      p_source_kind: 'ai_generated',
-      p_start_id: startId,
-      p_exclude_canonical_ids: excludeCanonicalIds
-    })
-
-    if (draw.error && isSchemaMissingError(draw.error)) {
-      // Graceful backward-compatible fallback when migration is not yet applied to target DB.
-      const legacy = await getAiWritingQuestion({ service: service as never, userId, input, generate })
-      const identity = canonicalIdentityForQuestion(legacy.question)
-      return {
-        question: legacy.question,
-        canonicalQuestionId: identity.canonicalQuestionId,
-        shortCode: identity.shortCode,
-        reused: legacy.reused,
-        aiCalls: legacy.reused ? 0 : 1
-      }
-    }
-
-    const drawnRow = !draw.error && Array.isArray(draw.data) ? draw.data[0] : (!draw.error ? draw.data : null)
-    if (!drawnRow?.question_payload) break
-
-    const candidateCanonicalId = String(drawnRow.canonical_question_id)
-    const candidateQuestion = drawnRow.question_payload as WritingQuestion
-    const candidatePromptNorm = normalizeCanonicalText(
-      [candidateQuestion.promptLead, candidateQuestion.promptDetail].filter(Boolean).join('\n')
-    )
-
-    if (excludedTexts.has(candidatePromptNorm) || completed.canonicalIds.has(candidateCanonicalId) || completed.sourceQuestionIds.has(candidateQuestion.id)) {
-      excludeCanonicalIds.push(candidateCanonicalId)
-      continue
-    }
-
-    const validation = validateQuestionForSharedPool(candidateQuestion, {
-      expectedTaskType: taskType,
-      selection,
-      sourceKind: 'ai_generated'
-    })
-    if (validation.ok) {
-      // Best-effort sync with legacy ai_writing_question_usage so legacy study-plan readers recognize issued AI IDs.
-      try {
-        await service.from('ai_writing_question_usage').upsert({
-          user_id: userId,
-          question_id: candidateQuestion.id
-        }, { onConflict: 'user_id,question_id', ignoreDuplicates: true })
-      } catch {
-        // Non-blocking legacy mirror.
-      }
-      await logPoolEvent(service, {
-        userId,
-        eventType: 'hit',
-        taskType,
-        canonicalQuestionId: candidateCanonicalId,
-        selection,
-        reused: true,
-        aiCallCount: 0
+  async function drawFromPool(): Promise<SharedPoolResult | null> {
+    for (;;) {
+      const startId = `${taskType === 'task1' ? 'Q-T1-' : 'Q-T2-'}${randomBytes(32).toString('hex')}`
+      const draw = await service.rpc('draw_shared_pool_question', {
+        p_user_id: userId,
+        p_task_type: taskType,
+        p_question_type: questionType === 'random' ? null : questionType,
+        p_subtype: subtype && subtype !== 'random' ? subtype : null,
+        p_topic: topic && topic !== 'random' ? topic : null,
+        p_source_kind: 'ai_generated',
+        p_start_id: startId,
+        p_exclude_canonical_ids: excludeCanonicalIds
       })
-      return {
-        question: candidateQuestion,
-        canonicalQuestionId: candidateCanonicalId,
-        shortCode: String(drawnRow.short_code),
-        reused: true,
-        aiCalls: 0
+      if (draw.error) throw draw.error
+
+      const drawnRow = Array.isArray(draw.data) ? draw.data[0] : draw.data
+      if (!drawnRow?.question_payload) return null
+
+      const candidateCanonicalId = String(drawnRow.canonical_question_id)
+      const candidateQuestion = drawnRow.question_payload as WritingQuestion
+      const candidatePromptNorm = normalizeCanonicalText(
+        [candidateQuestion.promptLead, candidateQuestion.promptDetail].filter(Boolean).join('\n')
+      )
+
+      if (excludeCanonicalIds.includes(candidateCanonicalId)) throw new Error('Shared question draw returned an excluded result')
+      if (excludedTexts.has(candidatePromptNorm) || excludesAutomaticQuestion(candidateQuestion, completed)) {
+        excludeCanonicalIds.push(candidateCanonicalId)
+        await releaseReservation(candidateCanonicalId)
+        continue
       }
+
+      const validation = validateQuestionForSharedPool(candidateQuestion, {
+        expectedTaskType: taskType,
+        selection,
+        sourceKind: 'ai_generated'
+      })
+      if (validation.ok) {
+        // Best-effort sync with legacy ai_writing_question_usage so legacy study-plan readers recognize issued AI IDs.
+        try {
+          await service.from('ai_writing_question_usage').upsert({
+            user_id: userId,
+            question_id: candidateQuestion.id
+          }, { onConflict: 'user_id,question_id', ignoreDuplicates: true })
+        } catch {
+          // Non-blocking legacy mirror.
+        }
+        await logPoolEvent(service, {
+          userId,
+          eventType: 'hit',
+          taskType,
+          canonicalQuestionId: candidateCanonicalId,
+          selection,
+          reused: true,
+          aiCallCount: 0
+        })
+        return {
+          question: candidateQuestion,
+          canonicalQuestionId: candidateCanonicalId,
+          shortCode: String(drawnRow.short_code),
+          reused: true,
+          aiCalls: 0
+        }
+      }
+      excludeCanonicalIds.push(candidateCanonicalId)
+      await releaseReservation(candidateCanonicalId)
     }
-    excludeCanonicalIds.push(candidateCanonicalId)
   }
 
-  // Step 2: Shared pool missed for this user + request. Invoke AI with bounded retries (max 2).
-  let exclude = input.excludePromptSummaries ?? []
-  let aiCalls = 0
-  let lastReason = 'ai_prompt_repeated'
-
-  for (let attempt = 0; attempt < 2; attempt++) {
-    aiCalls += 1
-    const generated = await generate({ ...input, excludePromptSummaries: exclude })
-    const validation = validateQuestionForSharedPool(generated, {
-      expectedTaskType: taskType,
-      selection,
-      sourceKind: 'ai_generated'
+  async function releaseReservation(canonicalId: string) {
+    const result = await service.rpc('release_shared_question_reservation', {
+      p_user_id: userId, p_canonical_question_id: canonicalId
     })
+    if (result.error) throw result.error
+  }
 
-    if (!validation.ok) {
-      lastReason = validation.reason
-      await logPoolEvent(service, {
-        userId,
-        eventType: 'invalid_rejected',
-        taskType,
-        selection,
-        reused: false,
-        aiCallCount: 1,
-        detail: validation.reason
-      })
-      if (validation.reason === 'selection_composition_mismatch') {
-        throw new AiResponseError('暂时没有可用的双饼图题目，请重试或选择另一种图表组合。', 'ai_prompt_subtype_unavailable')
-      }
-      if (validation.reason === 'local_template_not_ai') {
-        throw new AiResponseError('AI 出题服务当前未返回合格新题，请稍后重试。', 'ai_prompt_unavailable')
-      }
-      continue
+  const cached = await drawFromPool()
+  if (cached) return cached
+
+  // The database coordinates cold misses across application instances.
+  const leaseArgs = { p_key: buildSingleFlightKey('', input), p_owner: randomUUID() }
+  for (const waitMs of [0, 200, 500, 1000]) {
+    if (waitMs) {
+      await delay(waitMs)
+      const published = await drawFromPool()
+      if (published) return published
     }
-
-    const numbered = numberAiWritingQuestion(generated)
-    const identity = canonicalIdentityForQuestion(numbered)
-
-    // Permanently exclude if user already completed this canonical question (even across sources!).
-    if (completed.canonicalIds.has(identity.canonicalQuestionId) || completed.sourceQuestionIds.has(numbered.id)) {
-      lastReason = 'completed_duplicate'
-      await logPoolEvent(service, {
-        userId,
-        eventType: 'duplicate_rejected',
-        taskType,
-        canonicalQuestionId: identity.canonicalQuestionId,
-        selection,
-        reused: false,
-        aiCallCount: 1,
-        detail: 'already_completed_by_user'
-      })
-      exclude = [{ questionText: `${numbered.promptLead}\n${numbered.promptDetail}` }, ...exclude]
-      continue
-    }
-
-    const promptText = [numbered.promptLead, numbered.promptDetail].filter(Boolean).join('\n').trim()
-    const resolvedTopic = taskType === 'task2'
-      ? (topic && topic !== 'random' ? topic : normalizeTask2Topic(numbered.topic))
-      : null
-    const meta = modelMeta?.() ?? {}
-    const features = buildSkillFeatures(numbered)
-
-    // Persist immediately into canonical_questions (shared asset ready for other users!) + legacy ai_writing_questions.
-    const registered = await service.rpc('register_canonical_question', {
-      p_canonical_question_id: identity.canonicalQuestionId,
-      p_short_code: identity.shortCode,
-      p_fingerprint: identity.fingerprint,
-      p_canonicalization_version: CANONICALIZATION_VERSION,
-      p_task_type: numbered.taskType,
-      p_question_type: numbered.questionType,
-      p_subtype: subtype && subtype !== 'random' ? subtype : null,
-      p_topic: resolvedTopic && resolvedTopic !== 'random' ? resolvedTopic : null,
-      p_difficulty: 0.5,
-      p_source_kind: 'ai_generated',
-      p_is_shareable: true,
-      p_is_valid: true,
-      p_source_table: 'ai_writing_questions',
-      p_source_record_id: numbered.id,
-      p_model_id: meta.modelId ?? null,
-      p_model_version: meta.modelVersion ?? null,
-      p_prompt_text: promptText,
-      p_question_payload: numbered,
-      p_feature_vector: features,
-      p_created_by: userId
-    })
-
-    if (registered.error) throw registered.error
-    const regRow = Array.isArray(registered.data) ? registered.data[0] : registered.data
-    const canonicalQuestionId = regRow?.canonical_question_id ? String(regRow.canonical_question_id) : identity.canonicalQuestionId
-    const shortCode = regRow?.short_code ? String(regRow.short_code) : identity.shortCode
-
-    // Keep legacy ai_writing_questions table synchronized for existing readers/adaptive library.
-    const selectionTag = taskType === 'task1'
-      ? (subtype && subtype !== 'random' ? subtype : null)
-      : (resolvedTopic && resolvedTopic !== 'random' ? resolvedTopic : null)
+    const lease = await service.rpc('claim_shared_question_generation', leaseArgs)
+    if (lease.error) throw lease.error
+    if (!lease.data) continue
     try {
-      await service.from('ai_writing_questions').upsert({
-        id: numbered.id,
-        task_type: numbered.taskType,
-        question_type: numbered.questionType,
-        selection_tag: selectionTag,
-        question: numbered
-      }, { onConflict: 'id', ignoreDuplicates: true })
-      await service.from('ai_writing_question_usage').upsert({
-        user_id: userId,
-        question_id: numbered.id
-      }, { onConflict: 'user_id,question_id', ignoreDuplicates: true })
-    } catch {
-      // Legacy mirror is best-effort; canonical_questions is authoritative.
+      completed = await getUserCompletedQuestions(service, userId)
+      return await drawFromPool() ?? await generateNewQuestion()
+    } finally {
+      try {
+        const release = await service.rpc('release_shared_question_generation', leaseArgs)
+        if (release.error) console.error('[shared-question-generation-release]', release.error.code)
+      } catch {
+        // The database expires leases left behind by interrupted requests.
+      }
     }
+  }
+  throw new AiResponseError('同类题目正在生成，请稍后重试。', 'ai_prompt_unavailable')
 
-    // Re-check if the registered canonical ID (which could match an existing alias) was already completed by this user!
-    if (completed.canonicalIds.has(canonicalQuestionId)) {
-      lastReason = 'canonical_alias_completed'
+  async function generateNewQuestion(): Promise<SharedPoolResult> {
+    // Resolve random choices only after all matching pool inventory has been considered.
+    const generationSelection = resolvePromptRandomness(taskType, selection, randomInt)
+    const generatedSubtype = taskType === 'task1' && generationSelection.task1Subtype !== 'random'
+      ? generationSelection.task1Subtype : null
+    let exclude = input.excludePromptSummaries ?? []
+    let aiCalls = 0
+    let lastReason = 'ai_prompt_repeated'
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      aiCalls += 1
+      const generated = await generate({ ...input, selection: generationSelection, excludePromptSummaries: exclude })
+      const validation = validateQuestionForSharedPool(generated, {
+        expectedTaskType: taskType,
+        selection: generationSelection,
+        sourceKind: 'ai_generated'
+      })
+
+      if (!validation.ok) {
+        lastReason = validation.reason
+        await logPoolEvent(service, {
+          userId,
+          eventType: 'invalid_rejected',
+          taskType,
+          selection,
+          reused: false,
+          aiCallCount: 1,
+          detail: validation.reason
+        })
+        if (validation.reason === 'selection_composition_mismatch') {
+          throw new AiResponseError('暂时没有可用的双饼图题目，请重试或选择另一种图表组合。', 'ai_prompt_subtype_unavailable')
+        }
+        if (validation.reason === 'local_template_not_ai') {
+          throw new AiResponseError('AI 出题服务当前未返回合格新题，请稍后重试。', 'ai_prompt_unavailable')
+        }
+        continue
+      }
+
+      const numbered = numberAiWritingQuestion(generated)
+      const identity = canonicalIdentityForQuestion(numbered)
+
+      // Permanently exclude if user already completed this canonical question (even across sources!).
+      if (excludesAutomaticQuestion(numbered, completed)) {
+        lastReason = 'completed_duplicate'
+        await logPoolEvent(service, {
+          userId,
+          eventType: 'duplicate_rejected',
+          taskType,
+          canonicalQuestionId: identity.canonicalQuestionId,
+          selection,
+          reused: false,
+          aiCallCount: 1,
+          detail: 'already_completed_by_user'
+        })
+        exclude = [{ questionText: `${numbered.promptLead}\n${numbered.promptDetail}` }, ...exclude]
+        continue
+      }
+
+      const promptText = [numbered.promptLead, numbered.promptDetail].filter(Boolean).join('\n').trim()
+      const resolvedTopic = taskType === 'task2'
+        ? (generationSelection.task2Topic !== 'random' ? generationSelection.task2Topic : normalizeTask2Topic(numbered.topic))
+        : null
+      const meta = modelMeta?.() ?? {}
+      const features = buildSkillFeatures(numbered)
+
+      // Persist immediately into canonical_questions (shared asset ready for other users!) + legacy ai_writing_questions.
+      const registered = await service.rpc('register_canonical_question', {
+        p_canonical_question_id: identity.canonicalQuestionId,
+        p_short_code: identity.shortCode,
+        p_fingerprint: identity.fingerprint,
+        p_canonicalization_version: CANONICALIZATION_VERSION,
+        p_task_type: numbered.taskType,
+        p_question_type: numbered.questionType,
+        p_subtype: generatedSubtype,
+        p_topic: resolvedTopic && resolvedTopic !== 'random' ? resolvedTopic : null,
+        p_difficulty: 0.5,
+        p_source_kind: 'ai_generated',
+        p_is_shareable: true,
+        p_is_valid: true,
+        p_source_table: 'ai_writing_questions',
+        p_source_record_id: numbered.id,
+        p_model_id: meta.modelId ?? null,
+        p_model_version: meta.modelVersion ?? null,
+        p_prompt_text: promptText,
+        p_question_payload: numbered,
+        p_feature_vector: features,
+        p_created_by: userId
+      })
+
+      if (registered.error) throw registered.error
+      const regRow = Array.isArray(registered.data) ? registered.data[0] : registered.data
+      const canonicalQuestionId = regRow?.canonical_question_id ? String(regRow.canonical_question_id) : identity.canonicalQuestionId
+      const shortCode = regRow?.short_code ? String(regRow.short_code) : identity.shortCode
+
+      const reservation = await service.rpc('reserve_shared_pool_question', {
+        p_user_id: userId, p_canonical_question_id: canonicalQuestionId
+      })
+      if (reservation.error) throw reservation.error
+      if (!reservation.data) {
+        lastReason = 'canonical_unavailable'
+        await logPoolEvent(service, {
+          userId,
+          eventType: 'duplicate_rejected',
+          taskType,
+          canonicalQuestionId,
+          selection,
+          reused: false,
+          aiCallCount: 1,
+          detail: 'canonical_match_unavailable'
+        })
+        exclude = [{ questionText: promptText }, ...exclude]
+        continue
+      }
+
+      // Keep legacy ai_writing_questions table synchronized for existing readers/adaptive library.
+      const selectionTag = taskType === 'task1'
+        ? generatedSubtype
+        : (resolvedTopic && resolvedTopic !== 'random' ? resolvedTopic : null)
+      try {
+        await service.from('ai_writing_questions').upsert({
+          id: numbered.id,
+          task_type: numbered.taskType,
+          question_type: numbered.questionType,
+          selection_tag: selectionTag,
+          question: numbered
+        }, { onConflict: 'id', ignoreDuplicates: true })
+        await service.from('ai_writing_question_usage').upsert({
+          user_id: userId,
+          question_id: numbered.id
+        }, { onConflict: 'user_id,question_id', ignoreDuplicates: true })
+      } catch {
+        // Legacy mirror is best-effort; canonical_questions is authoritative.
+      }
+
+      await recordNearDuplicates(service, canonicalQuestionId, numbered.taskType, promptText)
       await logPoolEvent(service, {
         userId,
-        eventType: 'duplicate_rejected',
+        eventType: 'generated',
         taskType,
         canonicalQuestionId,
         selection,
         reused: false,
-        aiCallCount: 1,
-        detail: 'canonical_match_completed'
+        aiCallCount: 1
       })
-      exclude = [{ questionText: promptText }, ...exclude]
-      continue
+
+      return {
+        question: numbered,
+        canonicalQuestionId,
+        shortCode,
+        reused: false,
+        aiCalls
+      }
     }
 
-    await recordNearDuplicates(service, canonicalQuestionId, numbered.taskType, promptText)
     await logPoolEvent(service, {
       userId,
-      eventType: 'generated',
+      eventType: 'exhausted_failed',
       taskType,
-      canonicalQuestionId,
       selection,
       reused: false,
-      aiCallCount: aiCalls
+      aiCallCount: 0,
+      detail: lastReason
     })
-
-    return {
-      question: numbered,
-      canonicalQuestionId,
-      shortCode,
-      reused: false,
-      aiCalls
-    }
+    throw new AiResponseError('模型未生成新的未完成题目，请调整条件或稍后重试。', 'ai_prompt_repeated')
   }
-
-  await logPoolEvent(service, {
-    userId,
-    eventType: 'exhausted_failed',
-    taskType,
-    selection,
-    reused: false,
-    aiCallCount: aiCalls,
-    detail: lastReason
-  })
-  throw new AiResponseError('模型未生成新的未完成题目，请调整条件或稍后重试。', 'ai_prompt_repeated')
 }
 
 export async function selectOrGenerateSharedQuestion(args: {

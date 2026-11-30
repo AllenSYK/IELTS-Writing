@@ -1,5 +1,5 @@
 import type { WritingQuestion } from '@/lib/ielts-questions'
-import type { PromptSelection } from '@/lib/writing-options'
+import { normalizeTask2EssayType, type PromptSelection } from '@/lib/writing-options'
 import { validateMapSchemaStrict } from '@/lib/validators/mapSchema'
 import { Task1ChartSpecSchema, Task1ProcessSpecSchema } from '@/lib/task1-chart-schema'
 import type { QuestionSourceKind } from './canonical'
@@ -15,7 +15,14 @@ export function matchesSelectionRequirements(
 ): boolean {
   if (question.taskType !== taskType) return false
 
+  if (taskType === 'task2') {
+    const type = question.questionType === 'opinion' ? 'agree_disagree'
+      : question.questionType === 'discussion' ? 'discussion_opinion' : normalizeTask2EssayType(question.questionType)
+    return type !== 'random' && (selection.task2EssayType === 'random' || type === selection.task2EssayType)
+  }
+
   if (taskType === 'task1') {
+    if (selection.task1ChartType !== 'random' && question.questionType !== selection.task1ChartType) return false
     if (selection.task1ChartType === 'mixed_charts' && selection.task1Subtype === 'two_pies') {
       const charts = question.chartSpec?.charts
       return question.chartSpec?.kind === 'mixed'
@@ -43,7 +50,7 @@ export function validateQuestionForSharedPool(
         ? 'ai_generated'
         : 'authorized_public')
 
-  if (sourceKind === 'private_upload') {
+  if (sourceKind === 'private_upload' || question.generatedSource === 'user_upload' || question.structuredData?.uploadedTaskId) {
     return { ok: false, reason: 'private_upload_not_shareable' }
   }
 

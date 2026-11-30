@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
-import { cp, mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
+import { chmod, cp, mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -85,18 +86,23 @@ const port = await new Promise((resolvePort, reject) => {
   })
 })
 const password = randomUUID()
+const localAdvisors = process.argv.includes('--local-advisors')
+const localCert = join(temporary, 'advisor.crt')
+const localKey = join(temporary, 'advisor.key')
 
 async function inCluster(name, initialize, verify) {
   const database = new EmbeddedPostgres({
     databaseDir: join(temporary, name), user: 'postgres', password, port, persistent: true,
-    postgresFlags: ['-h', '127.0.0.1', '-k', temporary], onLog() {}, onError(error) { console.error(error.message) },
+    postgresFlags: ['-h', '127.0.0.1', '-k', temporary, ...(localAdvisors
+      ? ['-c', 'ssl=on', '-c', 'ssl_cert_file=' + localCert, '-c', 'ssl_key_file=' + localKey] : [])],
+    onLog() {}, onError(error) { console.error(error.message) },
   })
   if (initialize) await database.initialise()
   await database.start()
   const db = database.getPgClient('postgres', '127.0.0.1')
   try {
     await db.connect()
-    return await verify(db)
+    return await verify(db, () => database.getPgClient('postgres', '127.0.0.1'))
   } finally {
     await db.end().finally(() => database.stop())
   }
@@ -249,6 +255,12 @@ async function runSqlTests(db) {
 }
 
 try {
+  if (localAdvisors) {
+    const certificate = spawnSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
+      '-subj', '/CN=localhost', '-keyout', localKey, '-out', localCert], { encoding: 'utf8', timeout: 5000 })
+    assert.equal(certificate.status, 0, 'Generating a local PostgreSQL advisor certificate failed')
+    await chmod(localKey, 0o600)
+  }
   const { version, previous } = await inCluster('original', true, async db => {
     await db.query(await readFile(new URL('module10-replay-fixture.sql', import.meta.url), 'utf8'))
     await db.query('set search_path=public,extensions')
@@ -263,7 +275,7 @@ try {
   const backupMs = Math.round(performance.now() - backupStarted)
   const restoreStarted = performance.now()
   await cp(join(temporary, 'backup'), join(temporary, 'restored'), { recursive: true, errorOnExist: true, force: false })
-  const results = await inCluster('restored', false, async db => {
+  const results = await inCluster('restored', false, async (db, newConnection) => {
     assert.deepEqual(await historicalRows(db), previous, 'Backup restored different rows')
     const restoreMs = Math.round(performance.now() - restoreStarted)
     const upgradeStarted = performance.now()
@@ -272,7 +284,27 @@ try {
     const upgradeMs = Math.round(performance.now() - upgradeStarted)
     const sqlTests = await runSqlTests(db)
     assert.deepEqual(await historicalRows(db), previous, 'A test modified historical product data')
-    return { restoreMs, upgradeMs, sqlTests, upgradedCatalog }
+    let backendAlgorithms
+    if (process.argv.includes('--backend-algorithms')) {
+      const { verifyBackendMath } = await import('./backend-algorithm-postgres.mjs')
+      backendAlgorithms = await verifyBackendMath(db, newConnection)
+    }
+    let advisorRun
+    if (localAdvisors) {
+      const result = spawnSync('supabase', [
+        'db', 'advisors', '--db-url', 'postgresql://postgres:' + password + '@127.0.0.1:' + port + '/postgres?sslmode=require',
+        '--type', 'all', '--level', 'warn', '--fail-on', 'none', '--output', 'json'
+      ], { encoding: 'utf8', timeout: 15_000 })
+      let findings
+      try { findings = JSON.parse(result.stdout) } catch { /* Some CLI versions emit a table. */ }
+      advisorRun = { exitCode: result.status, findings: Array.isArray(findings) ? findings.map(finding => ({
+        name: finding.name, level: finding.level, schema: finding.metadata?.schema, object: finding.metadata?.name,
+        key: finding.cache_key
+      })) : null, errorCode: result.error?.code ?? null,
+        diagnostic: result.status === 0 ? null : result.stderr?.replaceAll(password, '[local]')
+          .trim().split('\n').filter(line => !line.startsWith('Try rerunning')).at(-1) ?? null }
+    }
+    return { restoreMs, upgradeMs, sqlTests, upgradedCatalog, backendAlgorithms, advisorRun }
   })
   const { upgradedCatalog, ...verification } = results
   const freshStarted = performance.now()

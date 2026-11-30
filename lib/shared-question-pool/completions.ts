@@ -1,4 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { WritingQuestion } from '@/lib/ielts-questions'
+import { parseStoredWritingRecord } from '@/lib/writing-records'
 import type { WritingRecord } from '@/lib/writing-record-types'
 import { buildSkillFeatures } from '@/lib/skill-mastery/features'
 import {
@@ -6,6 +8,7 @@ import {
   buildShortQuestionCode,
   CANONICALIZATION_VERSION,
   computeQuestionFingerprint,
+  canonicalIdentityForQuestion,
   normalizeCanonicalText,
   type QuestionSourceKind
 } from './canonical'
@@ -58,7 +61,7 @@ export function extractSubmittedTasksFromRecord(record: WritingRecord): Submitte
       tasks.push({
         taskType: key,
         attemptId: record.id,
-        assessmentId: (comp.evaluation as { assessmentId?: string | null } | undefined)?.assessmentId ?? null,
+        assessmentId: comp.evaluation?.scoring?.assessmentId ?? null,
         completedAt,
         sourceKind: inferSourceKind({ questionId: comp.questionId }),
         sourceQuestionId: comp.questionId ?? null,
@@ -88,7 +91,7 @@ export function extractSubmittedTasksFromRecord(record: WritingRecord): Submitte
     return [{
       taskType: record.taskType,
       attemptId: record.id,
-      assessmentId: (record.evaluation as { assessmentId?: string | null } | undefined)?.assessmentId ?? null,
+      assessmentId: record.evaluation?.scoring?.assessmentId ?? null,
       completedAt,
       sourceKind: inferSourceKind({
         questionSource: record.questionSource,
@@ -134,6 +137,7 @@ export async function recordWritingSubmissionCompletions(
         .from('question_identity_aliases')
         .select('canonical_question_id')
         .eq('source_question_id', task.sourceQuestionId)
+        .eq('source_kind', task.sourceKind)
         .maybeSingle()
 
       if (aliasLookup.error) {
@@ -210,7 +214,17 @@ export async function recordWritingSubmissionCompletions(
       canonicalId = row?.canonical_question_id ? String(row.canonical_question_id) : candidateId
     }
 
-    if (!canonicalId) continue
+    if (!canonicalId) {
+      const unmatched = await service.from('question_completion_backfill_unmatched').upsert({
+        writing_record_id: record.id,
+        user_id: userId,
+        task_type: task.taskType,
+        source_question_id: task.sourceQuestionId,
+        reason: 'missing_canonical_identity'
+      }, { onConflict: 'writing_record_id,task_type' })
+      if (unmatched.error) throw unmatched.error
+      continue
+    }
 
     const completion = await service.rpc('record_user_question_completion', {
       p_user_id: userId,
@@ -233,52 +247,54 @@ export async function recordWritingSubmissionCompletions(
   return { recorded }
 }
 
+export async function syncPendingWritingCompletion(service: SupabaseClient, userId: string, record: WritingRecord) {
+  const result = await recordWritingSubmissionCompletions(service, userId, record)
+  if (result.schemaPending) throw new Error('Question completion schema unavailable')
+  const { error } = await service.from('pending_question_completions').delete()
+    .eq('writing_record_id', record.id).eq('user_id', userId)
+  if (error) throw error
+}
+
 export type UserCompletedQuestionSet = {
   canonicalIds: Set<string>
   sourceQuestionIds: Set<string>
+  reservedCanonicalIds: Set<string>
+  task2Prompts: Set<string>
+}
+
+export function excludesAutomaticQuestion(question: WritingQuestion, exclusions: UserCompletedQuestionSet) {
+  const { canonicalQuestionId } = canonicalIdentityForQuestion(question)
+  return exclusions.sourceQuestionIds.has(question.id) || exclusions.canonicalIds.has(canonicalQuestionId) ||
+    exclusions.reservedCanonicalIds.has(canonicalQuestionId) ||
+    (question.taskType === 'task2' && exclusions.task2Prompts.has(normalizeCanonicalText(
+      [question.promptLead, question.promptDetail].filter(Boolean).join(' ')
+    )))
 }
 
 export async function getUserCompletedQuestions(
   service: SupabaseClient,
   userId: string
 ): Promise<UserCompletedQuestionSet> {
-  const canonicalIds = new Set<string>()
-  const sourceQuestionIds = new Set<string>()
-
-  const { data: completions, error } = await service
-    .from('user_question_completions')
-    .select('canonical_question_id')
-    .eq('user_id', userId)
-
-  if (!error && Array.isArray(completions)) {
-    for (const row of completions) {
-      if (row.canonical_question_id) canonicalIds.add(String(row.canonical_question_id))
-    }
-
-    if (canonicalIds.size > 0) {
-      const { data: aliases } = await service
-        .from('question_identity_aliases')
-        .select('source_question_id, canonical_question_id')
-        .in('canonical_question_id', Array.from(canonicalIds))
-
-      for (const alias of aliases ?? []) {
-        if (alias.source_question_id) sourceQuestionIds.add(String(alias.source_question_id))
-      }
-    }
+  const pending = await service.from('pending_question_completions')
+    .select('writing_record_id, writing_records!inner(record_data)').eq('user_id', userId)
+    .order('created_at').limit(20)
+    .overrideTypes<Array<{ writing_record_id: string; writing_records: { record_data: unknown } }>, { merge: false }>()
+  if (pending.error) throw pending.error
+  for (const entry of pending.data ?? []) {
+    const record = parseStoredWritingRecord(entry.writing_records.record_data)
+    if (!record || record.id !== entry.writing_record_id) throw new Error('Invalid pending writing record')
+    await syncPendingWritingCompletion(service, userId, record)
   }
+  if (pending.data?.length === 20) throw new Error('Question completions are still being processed')
 
-  // Backward-compatible union with historical writing_records & ai_writing_question_usage completed rows.
-  const { data: aiCompleted } = await service
-    .from('ai_writing_question_usage')
-    .select('question_id')
-    .eq('user_id', userId)
-    .not('completed_at', 'is', null)
-
-  for (const row of aiCompleted ?? []) {
-    if (row.question_id) sourceQuestionIds.add(String(row.question_id))
+  const { data, error } = await service.rpc('load_automatic_question_exclusions', { p_user_id: userId })
+  if (error) throw error
+  return {
+    canonicalIds: new Set<string>(data.canonicalIds),
+    sourceQuestionIds: new Set<string>(data.sourceQuestionIds),
+    reservedCanonicalIds: new Set<string>(data.reservedCanonicalIds),
+    task2Prompts: new Set((data.task2Prompts as string[]).map(normalizeCanonicalText))
   }
-
-  return { canonicalIds, sourceQuestionIds }
 }
 
 export type BackfillResult = {

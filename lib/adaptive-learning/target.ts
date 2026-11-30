@@ -8,6 +8,8 @@ const MissingPrior = 5.5
 const Tolerance = 1e-10
 
 function solve(base: number[], limits: number[], target: number, risk: number[]): State {
+  const baselineScore = base.reduce((sum, value, i) => sum + value * WritingWeights[i], 0)
+  if (baselineScore + Tolerance >= target) return { values: base, cost: 0, score: baselineScore }
   let states = new Map<number, State>([[0, { values: [], cost: 0, score: 0 }]])
   for (const [i, current] of base.entries()) {
     const options: Option[] = [{ value: current, cost: 0 }]
@@ -16,12 +18,17 @@ function solve(base: number[], limits: number[], target: number, risk: number[])
       const gap = value - current
       options.push({ value, cost: gap * (1 + risk[i] + Math.max(0, value - 7) * .18) + .36 * gap ** 2 })
     }
+    const halfSteps = current * 2
+    const isOnLattice = Number.isInteger(halfSteps)
     const next = new Map<number, State>()
     for (const [key, state] of states) {
       for (const option of options) {
-        // The unchanged dimensions contribute fixed fractional offsets for each mask.
+        // Half-band baselines share the integer score lattice. Only unchanged fractional
+        // baselines need a mask to preserve their offsets when paths are merged.
         const changed = option.value !== current
-        const nextKey = changed ? key + (2 ** i) * 256 + option.value * 2 * ScalarWeights[i] : key
+        const nextKey = isOnLattice || changed
+          ? key + option.value * 2 * ScalarWeights[i]
+          : key + (2 ** i) * 256
         const cost = state.cost + option.cost
         const prior = next.get(nextKey)
         if (!prior || cost < prior.cost - Tolerance) {

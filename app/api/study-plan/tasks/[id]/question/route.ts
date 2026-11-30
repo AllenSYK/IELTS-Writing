@@ -5,6 +5,7 @@ import type { QuestionAssignments } from '@/lib/study-plan/question-allocation'
 import { json } from '@/lib/http'
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/server'
 import { requireActiveWebLicense } from '@/lib/web-license/auth'
+import { excludesAutomaticQuestion, getUserCompletedQuestions } from '@/lib/shared-question-pool/completions'
 import { writingQuestionFromPastPaper } from '@/lib/past-paper-practice'
 import { pastPaperPracticeReadiness } from '@/lib/past-paper-readiness'
 import { isBankedAiWritingQuestionId, loadIssuedAiWritingQuestions } from '@/lib/ai-writing-question-bank'
@@ -165,6 +166,8 @@ export async function POST(
 
   if (!question) {
     const expectedTaskType = task.task_type === 'task1' ? 'task1_academic' : 'task2'
+    const exclusions = await getUserCompletedQuestions(service, check.user.id).catch(() => null)
+    if (!exclusions) return json({ success: false, message: '暂时无法核对已完成题目。' }, { status: 503 })
     const [candidateResult, usedResult] = await Promise.all([
       service
         .from('past_paper_questions')
@@ -181,7 +184,7 @@ export async function POST(
         .not('question_id', 'is', null)
     ])
 
-    if (candidateResult.error) {
+    if (candidateResult.error || usedResult.error) {
       return json({
         success: false,
         code: 'STUDY_PLAN_QUESTION_ASSIGNMENT_FAILED',
@@ -194,9 +197,18 @@ export async function POST(
         .map((row) => row.question_id)
         .filter((value): value is string => typeof value === 'string')
     )
-    const candidates = ((candidateResult.data ?? []) as unknown as Record<string, unknown>[])
-      .filter((item) => questionIsReady(item, task.task_type))
-    question = candidates.find((item) => !usedQuestionIds.has(item.id as string)) ?? candidates[0] ?? null
+    question = (candidateResult.data ?? []).find((item) => {
+      if (usedQuestionIds.has(item.id) || !questionIsReady(item, task.task_type)) return false
+      try {
+        return !excludesAutomaticQuestion(writingQuestionFromPastPaper({
+          id: item.id, taskType: item.task_type, title: item.title, questionText: item.question_text,
+          task1VisualTypes: item.task1_visual_types, task1VisualData: item.task1_visual_data,
+          task2QuestionType: item.task2_question_type
+        }), exclusions)
+      } catch {
+        return false
+      }
+    }) ?? null
 
     if (!question) {
       return json({

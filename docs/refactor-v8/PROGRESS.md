@@ -141,3 +141,9 @@
 
 - 用户批准正式发布，并为已核对的五个迁移权益提供不限额的 AI 过渡。额度许可与原权益绑定，随原有效期结束和撤销失效。其 AI 请求保留本人用量账本、幂等和并发控制。密钥和会员标识留在生产环境。
 - 已导出生产逻辑备份并在本地 PostgreSQL 恢复认证、存储元数据、业务表和迁移历史。试跑 13 条待发迁移，补齐实际生产真题表缺失的历史编辑字段，原有分类值和业务行数无变化。
+
+## 2026-11-30 · 后端算法复验，部分验收
+
+- 从 V5 发布修复基线新建独立工作树，保留早期重构和 Antigravity 工作树的既有改动。接入可信评分保存、题库占用与失败恢复、BKT 数值边界、目标求解和额度账本扫描优化。
+- 运行 Python、TypeScript、隔离 PostgreSQL、实际 Next 路由回环和 Task 1 回归。托管 Supabase 仅核对迁移目录。已有前端表现层、首页和图表保护区按本轮起点复核。 [验收入口](../backend-algorithms/BACKEND-ALGORITHM-MASTER-SPEC.md) [测试证据](../backend-algorithms/verification.json)
+- 真实人工评分、推荐效果、模型成本及托管候选联调待验。旧客户端本地抽题、全失败时的作文保存及存量 canonical-v1 语义限制列入追踪矩阵。 [开放项](../backend-algorithms/ALGORITHM-TRACEABILITY.md)

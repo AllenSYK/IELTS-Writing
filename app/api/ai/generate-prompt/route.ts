@@ -15,8 +15,7 @@ import { recordAiUsage } from '@/lib/ai-usage'
 import { apiError, json } from '@/lib/http'
 import { requireActiveWebLicense } from '@/lib/web-license/auth'
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/service'
-import { randomInt } from 'node:crypto'
-import { normalizePromptSelection, resolvePromptRandomness } from '@/lib/prompt-request-selection'
+import { normalizePromptSelection } from '@/lib/prompt-request-selection'
 
 export const maxDuration = 300
 
@@ -127,7 +126,7 @@ export async function POST(request: Request) {
 function promptInput(body: z.infer<typeof GeneratePromptSchema>) {
   return {
     taskType: body.taskType,
-    selection: resolvePromptRandomness(body.taskType, normalizePromptSelection(body.selection), randomInt),
+    selection: normalizePromptSelection(body.selection),
     excludePromptSummaries: body.excludePromptSummaries
   }
 }

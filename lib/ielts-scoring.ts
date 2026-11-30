@@ -55,7 +55,8 @@ export function rawTaskOverall(evaluation: EssayEvaluation, task: 'task1' | 'tas
 }
 
 export function calculateMockScore(task1: number | null, task2: number | null) {
-  if (task1 === null || task2 === null) return null
+  if (task1 === null || task2 === null || !Number.isFinite(task1) || !Number.isFinite(task2) ||
+    task1 < 0 || task1 > 9 || task2 < 0 || task2 > 9) return null
   const rawOverall = (task1 + 2 * task2) / 3
   return { rawOverall, displayOverall: roundToHalfBand(rawOverall) }
 }

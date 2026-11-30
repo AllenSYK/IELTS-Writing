@@ -73,8 +73,11 @@ export function buildEssayEvidence(input: {
     const { skill, start, quote } = item
     if (!skillApplies(skill, task) || !vector[skill] ||
       start < 0 || essay.slice(start, start + quote.length) !== quote || !quote.trim()) return
-    const key = JSON.stringify([skill, start, quote.length, item.pattern ?? skill])
-    if (!evidence.has(key)) evidence.set(key, { ...item, end: start + quote.length, codePointStart: [...essay.slice(0, start)].length })
+    const key = JSON.stringify([skill, start, quote.length])
+    const previous = evidence.get(key)
+    if (!previous || item.r > previous.r || (item.r === previous.r && item.e < previous.e)) {
+      evidence.set(key, { ...item, end: start + quote.length, codePointStart: [...essay.slice(0, start)].length })
+    }
   }
 
   for (const observation of observations) {

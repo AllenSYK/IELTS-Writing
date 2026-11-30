@@ -84,7 +84,7 @@ export async function POST(request: Request, { params }: Context) {
     }
 
     const prepared = prepareWritingRecordForServer(check.user.id, updated)
-    const saved = await db.from('writing_records').update(prepared.row)
+    const saved = await createSupabaseServiceRoleClient().from('writing_records').update(prepared.row)
       .eq('id', id.data).eq('user_id', check.user.id).eq('updated_at', data.updated_at)
       .select(WritingRecordSelect).maybeSingle()
     if (saved.error) return json({ success: false, message: '新版批改未保存。' }, { status: 500 })

@@ -206,7 +206,7 @@ test('history page keeps one title source', async () => {
   assert.doesNotMatch(historySource, /className="history-header"/)
 })
 
-test('account records use authenticated server storage with user-scoped RLS', async () => {
+test('account records authenticate the caller before trusted storage, with user-scoped reads', async () => {
   const [recordsRoute, recordRoute, clientStore, migration] = await Promise.all([
     readFile(new URL('../app/api/user/writing-records/route.ts', import.meta.url), 'utf8'),
     readFile(new URL('../app/api/user/writing-records/[id]/route.ts', import.meta.url), 'utf8'),
@@ -216,8 +216,9 @@ test('account records use authenticated server storage with user-scoped RLS', as
 
   assert.match(recordsRoute, /getCurrentSupabaseUser\(\)/)
   assert.match(recordsRoute, /\.eq\('user_id', user\.id\)/)
-  assert.match(recordsRoute, /\.eq\('request_id', prepared\.record\.requestId\)/)
-  assert.match(recordsRoute, /id:\s*existing\.id/)
+  assert.match(recordsRoute, /\.eq\('request_id', prepared\.row\.request_id\)/)
+  assert.match(recordsRoute, /id:\s*previous\.id/)
+  assert.match(recordsRoute, /canSaveWritingSubmission\(prepared.record,/)
   assert.match(recordRoute, /\.eq\('user_id', user\.id\)/)
   assert.match(clientStore, /migrateLegacyWritingRecordsToServer/)
   assert.match(clientStore, /LegacyWritingRecordsMigrationKey/)

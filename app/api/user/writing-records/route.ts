@@ -15,7 +15,8 @@ import { parseStoredWritingRecord } from '@/lib/writing-records'
 import { validateMapSchemaStrict, MapSchemaValidationError } from '@/lib/validators/mapSchema'
 import { measureGradingStage } from '@/lib/grading-performance'
 import { storeWritingErrors } from '@/lib/error-notebook-persistence'
-import { recordWritingSubmissionCompletions } from '@/lib/shared-question-pool/completions'
+import { canSaveWritingSubmission } from '@/lib/trusted-writing-submission'
+import { syncPendingWritingCompletion } from '@/lib/shared-question-pool/completions'
 
 /**
  * Validate any mapSpec fields within a writing record at the API write boundary.
@@ -97,33 +98,31 @@ export async function POST(request: Request) {
     return json({ success: false, message: '写作记录格式不正确' }, { status: 400 })
   }
 
-  const supabase = await createSupabaseServerClient()
+  const service = createSupabaseServiceRoleClient()
   let prepared = prepareWritingRecordForServer(user.id, record)
 
-  // Validate mapSpec in record data at write boundary
   const mapValidation = validateRecordMapSpecs(prepared.record)
   if (!mapValidation.ok) {
     return json({ success: false, code: 'INVALID_MAP_SCHEMA', message: mapValidation.message }, { status: 400 })
   }
 
-  if (prepared.record.requestId) {
-    const { data: existing, error: lookupError } = await supabase
-      .from('writing_records')
-      .select('id')
-      .eq('user_id', user.id)
-      .eq('request_id', prepared.record.requestId)
-      .maybeSingle()
-
-    if (lookupError) {
-      return json({ success: false, message: '写作记录保存失败' }, { status: 500 })
-    }
-
-    if (existing?.id && existing.id !== prepared.record.id) {
-      prepared = prepareWritingRecordForServer(user.id, {
-        ...prepared.record,
-        id: existing.id
-      })
-    }
+  const { data: existing, error: lookupError } = await service.from('writing_records')
+    .select(WritingRecordSelect).eq('user_id', user.id)
+    .eq('request_id', prepared.row.request_id).maybeSingle().overrideTypes<WritingRecordRow, { merge: false }>()
+  if (lookupError) return json({ success: false, message: '写作记录保存失败' }, { status: 500 })
+  let previous = existing
+  if (!previous) {
+    const byId = await service.from('writing_records')
+      .select(WritingRecordSelect).eq('user_id', user.id).eq('id', prepared.row.id).maybeSingle()
+      .overrideTypes<WritingRecordRow, { merge: false }>()
+    if (byId.error) return json({ success: false, message: '写作记录保存失败' }, { status: 500 })
+    previous = byId.data
+  }
+  if (previous?.id && previous.id !== prepared.record.id) {
+    prepared = prepareWritingRecordForServer(user.id, { ...prepared.record, id: previous.id })
+  }
+  if (!canSaveWritingSubmission(prepared.record, previous ? writingRecordFromRow(previous) : null)) {
+    return json({ success: false, message: '批改结果未通过验证。' }, { status: 422 })
   }
 
   const { record: normalized, row } = prepared
@@ -137,23 +136,25 @@ export async function POST(request: Request) {
     model: normalized.evaluation.model || 'unknown',
     stage: 'writing-record-storage',
     run: async () => {
-      return await supabase
-        .from('writing_records')
-        .upsert(submission, { onConflict: 'id' })
-        .select(WritingRecordSelect)
+      const table = service.from('writing_records')
+      const write = previous
+        ? table.update(submission).eq('id', previous.id).eq('user_id', user.id).eq('updated_at', previous.updated_at)
+        : table.insert(submission)
+      return await write.select(WritingRecordSelect)
         .single()
         .overrideTypes<WritingRecordRow, { merge: false }>()
     }
   })
 
   if (error) {
-    return json({ success: false, message: '写作记录保存失败' }, { status: 500 })
+    const status = error.code === '23514' ? 422 : ['23505', 'PGRST116'].includes(error.code) ? 409 : 500
+    return json({ success: false, message: '写作记录保存失败' }, { status })
   }
 
   const savedRecord = writingRecordFromRow(data) || normalized
-  if (data.processing_status === 'complete' || data.processing_status === 'partial') {
+  if (['complete', 'partial', 'failed'].includes(data.processing_status)) {
     try {
-      await recordWritingSubmissionCompletions(createSupabaseServiceRoleClient(), user.id, savedRecord)
+      await syncPendingWritingCompletion(service, user.id, savedRecord)
     } catch (completionError) {
       console.error('[shared-question-pool-completion]', { recordId: savedRecord.id, error: completionError })
     }

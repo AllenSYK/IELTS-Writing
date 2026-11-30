@@ -53,8 +53,13 @@ begin
   perform public.sync_writing_draft('draft-other', 'task1', draft, true, null);
 
   perform set_config('request.jwt.claim.sub', actor::text, true);
+  if has_table_privilege('public.writing_records', 'insert') or has_table_privilege('public.writing_records', 'update') then
+    raise exception 'browser role can write scores directly';
+  end if;
+  set local role service_role;
   insert into public.writing_records(id, user_id, task_type, title, original_essay, evaluation, record_data)
     values (saved_id, actor, 'task1', 'Regression', 'new device edit', '{"overallBand":"7"}', '{"submittedDraftId":"draft-audit-1"}');
+  set local role authenticated;
   if exists (select 1 from public.writing_drafts where id = 'draft-audit-1') then
     raise exception 'successfully submitted draft was not cleaned up';
   end if;

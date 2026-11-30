@@ -1,6 +1,8 @@
 import { withAiOperation } from '@/lib/ai-gateway'
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/server'
 import { generateWritingPromptWithAi } from '@/lib/writing-prompt-generation'
+import { writingQuestionFromPastPaper } from '@/lib/past-paper-practice'
+import { excludesAutomaticQuestion, getUserCompletedQuestions } from '@/lib/shared-question-pool/completions'
 import { selectOrGenerateSharedQuestion } from '@/lib/shared-question-pool/pool'
 import type { PromptSelection } from '@/lib/writing-options'
 
@@ -143,18 +145,20 @@ export async function selectQuestionsForPlan(
   }
   options.onHeartbeat?.()
 
+  const exclusions = await getUserCompletedQuestions(service, userId)
+
   // Load all published questions
   const { data: allTask1 } = await service
     .from('past_paper_questions')
     .select('id, title, question_text, task_type, task1_visual_types, task1_visual_data, task2_question_type, difficulty, source_name, source_reference')
-    .eq('status', 'published')
+    .eq('status', 'published').eq('is_visible', true)
     .eq('task_type', 'task1_academic')
     .order('published_at', { ascending: false })
 
   const { data: allTask2 } = await service
     .from('past_paper_questions')
     .select('id, title, question_text, task_type, task1_visual_types, task1_visual_data, task2_question_type, difficulty, source_name, source_reference')
-    .eq('status', 'published')
+    .eq('status', 'published').eq('is_visible', true)
     .eq('task_type', 'task2')
     .order('published_at', { ascending: false })
 
@@ -173,29 +177,25 @@ export async function selectQuestionsForPlan(
     sourceReference: row.source_reference as string | null
   })
 
-  const filterAvailable = (rows: Record<string, unknown>[]): QuestionPick[] => {
-    return rows
-      .filter((r) => {
-        const id = r.id as string
-        if (usedQuestionIds.has(id)) return false
-        const text = (r.question_text as string || '').toLowerCase().trim().slice(0, 100)
-        if (text && usedQuestionTexts.has(text)) return false
-        return true
-      })
-      .map(toPick)
+  function eligible(rows: Record<string, unknown>[]) {
+    return rows.map(toPick).filter((row) => {
+      try {
+        const question = writingQuestionFromPastPaper({
+          id: row.id, title: row.title, taskType: row.taskType, questionText: row.questionText,
+          task1VisualTypes: row.visualTypes, task1VisualData: row.visualData, task2QuestionType: row.questionType
+        })
+        return !excludesAutomaticQuestion(question, exclusions)
+      } catch {
+        return false
+      }
+    })
   }
 
-  // Fallback: relax the "recently used" filter
-  const filterAvailableLoose = (rows: Record<string, unknown>[]): QuestionPick[] => {
-    return rows
-      .filter((r) => {
-        const id = r.id as string
-        // Only exclude questions used in the current plan, not recent records
-        if (planTasks?.some((t) => t.question_id === id)) return false
-        return true
-      })
-      .map(toPick)
-  }
+  const filterAvailable = (rows: Record<string, unknown>[]) => eligible(rows).filter((row) =>
+    !usedQuestionIds.has(row.id) && !usedQuestionTexts.has(row.questionText.toLowerCase().trim().slice(0, 100)))
+
+  const filterAvailableLoose = (rows: Record<string, unknown>[]) => eligible(rows).filter((row) =>
+    !planTasks?.some((task) => task.question_id?.split('+').includes(row.id)))
 
   let availableTask1 = filterAvailable(allTask1 ?? [])
   let availableTask2 = filterAvailable(allTask2 ?? [])

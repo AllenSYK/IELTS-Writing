@@ -1,7 +1,7 @@
 import { addDaysToDateKey, getDateKeyInTimeZone } from '@/lib/date-utils'
 import { roundToHalfBand } from '@/lib/ielts-scoring'
 
-export const AdaptiveVersion = 'adaptive-writing-v2'
+export const AdaptiveVersion = 'adaptive-writing-v3'
 export const CriterionNames = ['TA', 'CC', 'LR', 'GRA', 'TR', 'CC', 'LR', 'GRA'] as const
 export const WritingWeights = [1, 1, 1, 1, 2, 2, 2, 2].map((weight) => weight / 12)
 export const WritingTasks = ['task1', 'task2'] as const
@@ -49,16 +49,19 @@ export function weekStart(day: string) {
 
 export function currentAbility(essays: RatedEssay[], asOf: Date, timezone: string) {
   const today = getDateKeyInTimeZone(asOf, timezone)
-  const groups = WritingTasks.map((task) => essays.filter((essay) => essay.task === task))
+  const valid = essaysAt(essays, asOf)
+  const groups = WritingTasks.map((task) => valid.filter((essay) => essay.task === task))
   const criteria = groups.flatMap((group) => {
-    const weights = group.map((essay) => essay.reliability * 2 ** (-Math.max(0,
-      calendarDistance(today, getDateKeyInTimeZone(essay.at, timezone))) / 14))
+    const weights = group.map((essay) => essay.reliability * 2 ** (-calendarDistance(today, getDateKeyInTimeZone(essay.at, timezone)) / 14))
     const total = weights.reduce((sum, weight) => sum + weight, 0)
     return Array.from({ length: 4 }, (_, dimension) => total
       ? group.reduce((sum, essay, index) => sum + weights[index] * essay.criteria[dimension], 0) / total
       : null)
   })
-  const taskBands = groups.map((group, i) => group.length ? band(mean(criteria.slice(i * 4, i * 4 + 4) as number[])) : null)
+  const taskBands = WritingTasks.map((_, index) => {
+    const axes = criteria.slice(index * 4, index * 4 + 4)
+    return axes.every((score): score is number => score !== null) ? band(mean(axes)) : null
+  })
   const overall = combine(taskBands[0]?.raw ?? null, taskBands[1]?.raw ?? null)
   return { criteria, taskBands, overall: overall === null ? null : band(overall), counts: groups.map((group) => group.length),
     recentCounts: groups.map((group) => group.filter((essay) =>
@@ -67,10 +70,18 @@ export function currentAbility(essays: RatedEssay[], asOf: Date, timezone: strin
 
 export function essaysAt<T extends RatedEssay>(essays: T[], asOf: Date) {
   const now = asOf.getTime()
+  const seen = new Set<string>()
   return essays.filter((essay) => Date.parse(essay.at) <= now && Date.parse(essay.availableAt) <= now &&
     essay.criteria.length === 4 && essay.criteria.every((score) => Number.isFinite(score) && score >= 0 && score <= 9) &&
-    essay.reliability > 0)
-    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || a.id.localeCompare(b.id))
+    essay.reliability > 0 && essay.reliability <= 1)
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || a.id.localeCompare(b.id) ||
+      Date.parse(b.availableAt) - Date.parse(a.availableAt))
+    .filter((essay) => {
+      const key = essay.id + ':' + essay.task
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
 }
 
 function summarize(group: RatedEssay[]) {

@@ -100,3 +100,10 @@
 ## 2026-11-30 · Module 10C V5 设计基线及阶段验收
 
 用户确认 ZIP 修订稿，采纳 V4 工作树未提交的 Antigravity 首页。首页专有源码按字节纳入 V5 基线提交；共用依赖通过作用域隔离及截图、SEO 和交互回归复验。V4 截图用来定位旧版问题。V5-A 先验证少量真实页面，用户确认后再扩展。 [保护基线](HOMEPAGE-PROTECTION.md) [人工验收](V5-USER-ACCEPTANCE.md)
+
+## 后端算法复验
+
+- 以 V5 已包含后续保护修复的 `c409dcf` 为独立候选起点。旧本地工作树继续保留。算法修复通过现有 API 端点接入。 [本轮规范](../backend-algorithms/BACKEND-ALGORITHM-MASTER-SPEC.md)
+- 评分写入信任服务端及已存回执。已有无回执服务端报告按原分数兼容，来源只有本地浏览器的无回执成绩需要单独可信迁移设计。题目完成增加事务待办供自动入口补偿。
+- 共享题库保留已发行 canonical ID。跨类型标签的 Task 2 通过完整题干辅助排除，confirmed equivalence 使用数据库递归关系。图表文本大小写语义需要独立指纹升级和向后兼容，仍列开放。 [题库验收](../backend-algorithms/QUESTION-POOL-ALGORITHM.md)
+- 额度继续使用已签发策略和批准的历史宽限，单次操作规则保持版本化。正式付款现存开关和未校准的真实教学效果继续按原发布约束。 [额度验收](../backend-algorithms/PFBRM-VALIDATION.md)

@@ -1,5 +1,5 @@
 import { addDaysToDateKey, getDateKeyInTimeZone } from '@/lib/date-utils'
-import { SkillsById, type SkillId } from '@/lib/skill-mastery/catalog'
+import { skillApplies, SkillsById, type SkillId } from '@/lib/skill-mastery/catalog'
 import { calendarDistance, weekStart, WritingWeights, type PlanSettings, type WritingTask } from '@/lib/adaptive-learning/scoring'
 
 export type Knowledge = { p: number; confidence: number; prior: number; coverage: { questionTypes?: number } }
@@ -36,7 +36,7 @@ export function skillFocus(skill: SkillId, task: WritingTask, gaps: number[], ev
   const prior = evidence?.prior ?? .5
   const confidence = evidence?.confidence ?? 0
   const mastery = confidence * (evidence?.p ?? prior) + (1 - confidence) * prior
-  const weights = SkillsById.get(skill)?.weights
+  const weights = skillApplies(skill, task) ? SkillsById.get(skill)?.weights : undefined
   const offset = task === 'task1' ? 0 : 4
   const contribution = Criteria[offset / 4].reduce((sum, criterion, index) =>
     sum + (weights?.[criterion] ?? 0) * WritingWeights[offset + index] * gaps[offset + index], 0)
@@ -140,7 +140,8 @@ export function scheduleLearning(input: {
         .find((item) => !mandatory || item.candidate.minutes + mandatory.candidate.minutes <= remaining ||
           weeksDays.at(-1) !== date || !reviewedRecently)
       const explore = explorationMinutes < .15 * weeklyBudget
-        ? ranked.filter((item) => item.exploration >= .55 && item.candidate.minutes <= Math.max(10, .15 * weeklyBudget))
+        ? ranked.filter((item) => item.exploration >= .55 &&
+          explorationMinutes + item.candidate.minutes <= Math.max(10, .15 * weeklyBudget))
           .sort((a, b) => b.exploration - a.exploration || b.score - a.score)[0] : undefined
       const best = review ?? mandatory ?? explore ?? ranked.find(({ candidate }) => candidate.form !== 'mock')
       if (!best) break

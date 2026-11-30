@@ -2,8 +2,7 @@ import { withAiOperation } from '@/lib/ai-gateway'
 import type { createSupabaseServiceRoleClient } from '@/lib/supabase/server'
 import { writingQuestionFromPastPaper } from '@/lib/past-paper-practice'
 import { selectOrGenerateSharedQuestion } from '@/lib/shared-question-pool/pool'
-import { getUserCompletedQuestions } from '@/lib/shared-question-pool/completions'
-import { canonicalIdentityForQuestion } from '@/lib/shared-question-pool/canonical'
+import { excludesAutomaticQuestion, getUserCompletedQuestions } from '@/lib/shared-question-pool/completions'
 import { generateWritingPromptWithAi } from '@/lib/writing-prompt-generation'
 import type { PromptSelection } from '@/lib/writing-options'
 import type { StudyPlanDiagnosis } from '@/lib/study-plan-types'
@@ -40,8 +39,7 @@ export async function materializeTraining(
           id: row.id, taskType: row.task_type, title: row.title, questionText: row.question_text,
           task1VisualTypes: row.task1_visual_types, task1VisualData: row.task1_visual_data, task2QuestionType: row.task2_question_type
         })
-        const canonicalId = canonicalIdentityForQuestion(question).canonicalQuestionId
-        if (completed.canonicalIds.has(canonicalId) || completed.sourceQuestionIds.has(question.id)) continue
+        if (excludesAutomaticQuestion(question, completed)) continue
         bank[question.taskType].push(question)
       } catch { /* Unpublished or incomplete legacy content cannot be assigned. */ }
     }

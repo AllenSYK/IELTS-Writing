@@ -1,0 +1,595 @@
+{
+  "asOf": "2026-11-30",
+  "baselineSha": "c409dcf7d676e70745cf07689f00c0d0f2945c7b",
+  "branch": "codex/ielts-backend-algorithms",
+  "baselineCI": {
+    "total": 363,
+    "passed": 363,
+    "lintWarnings": 23
+  },
+  "candidateCI": {
+    "total": 366,
+    "passed": 366,
+    "lintWarnings": 23
+  },
+  "pythonTests": 5,
+  "localBuild": "pass",
+  "migration": {
+    "path": "supabase/migrations/20261130151355_backend_algorithm_integrity.sql",
+    "sha256": "f4b11fec0146581602dfd28295a63f8dfd8e7d086b81b806dfaf1f739f75ee7b"
+  },
+  "db": {
+    "postgres": "17.12",
+    "migrationFiles": 76,
+    "applied": 75,
+    "skipped": {
+      "name": "20260630120000_clean_map_v1_data.sql",
+      "code": "42601"
+    },
+    "duplicateVersions": [
+      [
+        "20260629120000_admin_audit_logs.sql",
+        "20260629120000_enhance_study_plans.sql"
+      ],
+      [
+        "20260707120000_fix_task_type_and_timeout.sql",
+        "20260707120000_profile_display_name.sql"
+      ]
+    ],
+    "historyPreserved": [
+      "account",
+      "essay",
+      "draft",
+      "paper",
+      "payment",
+      "activation"
+    ],
+    "freshSchemaMatchesUpgrade": true,
+    "sqlTests": [
+      {
+        "name": "adaptive_learning_v2.sql",
+        "result": "pass"
+      },
+      {
+        "name": "adaptive_study_planner.sql",
+        "result": "pass"
+      },
+      {
+        "name": "ai_gateway_ledger.sql",
+        "result": "pass"
+      },
+      {
+        "name": "ai_member_quota.sql",
+        "result": "pass"
+      },
+      {
+        "name": "ai_writing_question_bank.sql",
+        "result": "pass"
+      },
+      {
+        "name": "backend_algorithm_integrity.sql",
+        "result": "pass"
+      },
+      {
+        "name": "error_notebook_identity.sql",
+        "result": "pass"
+      },
+      {
+        "name": "error_notebook_reviews.sql",
+        "result": "pass"
+      },
+      {
+        "name": "learning_data_regressions.sql",
+        "result": "pass"
+      },
+      {
+        "name": "legacy_unlimited_ai_entitlements.sql",
+        "result": "pass"
+      },
+      {
+        "name": "license_activation.sql",
+        "result": "pass"
+      },
+      {
+        "name": "membership_entitlements.sql",
+        "result": "pass"
+      },
+      {
+        "name": "membership_payments_v2.sql",
+        "result": "pass"
+      },
+      {
+        "name": "shared_question_pool.sql",
+        "result": "pass"
+      },
+      {
+        "name": "stripe_free_trials.sql",
+        "result": "pass"
+      },
+      {
+        "name": "stripe_prepaid_memberships.sql",
+        "result": "pass"
+      },
+      {
+        "name": "stripe_subscriptions.sql",
+        "result": "pass"
+      },
+      {
+        "name": "website_announcements_and_feedback_threads.sql",
+        "result": "pass"
+      },
+      {
+        "name": "writing_assessment_versions.sql",
+        "result": "pass"
+      },
+      {
+        "name": "writing_question_intake.sql",
+        "result": "pass"
+      },
+      {
+        "name": "writing_skill_mastery.sql",
+        "result": "pass"
+      }
+    ],
+    "backendAlgorithms": {
+      "bkt": {
+        "cases": 70,
+        "maxAbsoluteError": 2.220446049250313e-16,
+        "batchMs": 2.733457999999928,
+        "example": {
+          "input": [
+            0.5,
+            1,
+            1,
+            0.1,
+            0.12,
+            0.08,
+            false
+          ],
+          "expected": 0.8979591836734694,
+          "actual": 0.8979591836734693
+        }
+      },
+      "pfbrm": {
+        "expected": {
+          "safe": "62.00",
+          "five": "1.550000000000000000000000000",
+          "daily": "3.100000000000000000000000000",
+          "weekly": "17.36000000000000000000000000",
+          "period": "62.00"
+        },
+        "actual": {
+          "days": 30,
+          "five": 1.55,
+          "safe": 62,
+          "daily": 3.1,
+          "qrFee": 0,
+          "valid": true,
+          "budget": 62,
+          "qrSafe": 66,
+          "weekly": 17.36,
+          "qrBudget": 65.1,
+          "stripeFee": 4
+        },
+        "errors": {
+          "safe": 0,
+          "five": 0,
+          "daily": 0,
+          "weekly": 0
+        }
+      },
+      "concurrentDraw": {
+        "connections": 8,
+        "grants": 1,
+        "separateLearnerGrant": 1
+      },
+      "poolSingleCandidate": {
+        "count": 30,
+        "p50Ms": 0.36954199999991033,
+        "p95Ms": 0.48416699999984303
+      }
+    },
+    "advisorRun": {
+      "exitCode": 0,
+      "findings": [
+        {
+          "name": "auth_rls_initplan",
+          "level": "WARN",
+          "schema": "public",
+          "object": "privacy_consents",
+          "key": "auth_rls_init_plan_public_privacy_consents_privacy_consents_insert_own"
+        },
+        {
+          "name": "auth_rls_initplan",
+          "level": "WARN",
+          "schema": "public",
+          "object": "privacy_consents",
+          "key": "auth_rls_init_plan_public_privacy_consents_privacy_consents_select_own"
+        },
+        {
+          "name": "auth_rls_initplan",
+          "level": "WARN",
+          "schema": "public",
+          "object": "privacy_consents",
+          "key": "auth_rls_init_plan_public_privacy_consents_privacy_consents_update_own"
+        },
+        {
+          "name": "function_search_path_mutable",
+          "level": "WARN",
+          "schema": "public",
+          "object": "set_updated_at",
+          "key": "function_search_path_mutable_public_set_updated_at_9b1889f56258bf9d6554213c05019c76"
+        }
+      ],
+      "errorCode": null,
+      "diagnostic": null
+    }
+  },
+  "advisorFindingsAdded": 0,
+  "typescript": {
+    "seed": 20261130,
+    "weights": [
+      0.08333333333333333,
+      0.08333333333333333,
+      0.08333333333333333,
+      0.08333333333333333,
+      0.16666666666666666,
+      0.16666666666666666,
+      0.16666666666666666,
+      0.16666666666666666
+    ],
+    "tolerance": 1e-10,
+    "vectorCounts": {
+      "scores": 32,
+      "targets": 8,
+      "fingerprints": 2,
+      "skills": 31
+    },
+    "errors": {
+      "rawScore": 1.7763568394002505e-15,
+      "targetCost": 1.7763568394002505e-15,
+      "targetWriting": 1.7763568394002505e-15,
+      "ability": 0,
+      "analysis": 0,
+      "rank": 0
+    },
+    "measurements": {
+      "task2Features": {
+        "count": 100,
+        "p50Ms": 0.0024999999999977263,
+        "p95Ms": 0.0052500000000179625
+      },
+      "targetMissing": {
+        "count": 20,
+        "p50Ms": 0.21004200000004403,
+        "p95Ms": 0.33158400000002075
+      },
+      "targetFractional": {
+        "count": 20,
+        "p50Ms": 1.2272919999999772,
+        "p95Ms": 1.5866669999999772
+      },
+      "library40": {
+        "count": 20,
+        "p50Ms": 6.107332999999983,
+        "p95Ms": 6.258832999999981
+      },
+      "library300": {
+        "count": 20,
+        "p50Ms": 64.45570799999996,
+        "p95Ms": 65.24820900000009
+      }
+    },
+    "examples": {
+      "score": {
+        "first": [
+          0.795,
+          0.04,
+          7.19,
+          8.09
+        ],
+        "second": [
+          0.645,
+          7.44,
+          7.88,
+          4.105
+        ],
+        "expected": {
+          "raw": 4.687916666666667,
+          "display": 4.5
+        }
+      },
+      "target": {
+        "axes": [
+          7.9,
+          8.5,
+          7.5,
+          8,
+          8,
+          8,
+          7.5,
+          9
+        ],
+        "counts": [
+          0,
+          0
+        ],
+        "goal": 8.5,
+        "days": null,
+        "expected": {
+          "score": 8.5,
+          "cost": 5.366599999999999,
+          "values": [
+            8,
+            8.5,
+            7.5,
+            8,
+            8.5,
+            9,
+            8.5,
+            9
+          ]
+        }
+      },
+      "rank": {
+        "features": [
+          {
+            "value": 0.75,
+            "mastery": 0.6,
+            "contribution": 0.2,
+            "overdue": 1,
+            "interval": 3
+          }
+        ],
+        "expected": 0.06915355890799006
+      },
+      "ability": [
+        6.6411032326979935,
+        6.6411032326979935,
+        6.6411032326979935,
+        6.6411032326979935,
+        6.6411032326979935,
+        6.6411032326979935,
+        6.6411032326979935,
+        6.6411032326979935
+      ]
+    },
+    "baselineMeasurements": {
+      "task2Features": {
+        "count": 100,
+        "p50Ms": 0.0025840000000130203,
+        "p95Ms": 0.004500000000007276
+      },
+      "targetMissing": {
+        "count": 20,
+        "p50Ms": 4.067750000000046,
+        "p95Ms": 7.9373749999999745
+      },
+      "targetFractional": {
+        "count": 20,
+        "p50Ms": 1.7302500000000123,
+        "p95Ms": 2.1172500000000127
+      },
+      "library40": {
+        "count": 20,
+        "p50Ms": 6.303832999999997,
+        "p95Ms": 6.579167000000098
+      },
+      "library300": {
+        "count": 20,
+        "p50Ms": 66.79712499999982,
+        "p95Ms": 79.47395900000015
+      }
+    }
+  },
+  "httpLoopback": {
+    "anonymous": 401,
+    "unsigned": 422,
+    "signed": 200,
+    "replay": 200,
+    "trustedWrites": 2,
+    "completionAttempts": 1,
+    "poolHit": 200,
+    "outboundProviderCalls": 0,
+    "api": "production Next routes with deterministic loopback Supabase REST",
+    "randomSelectionUsesAllEligibleInventory": true
+  },
+  "protectedFiles": {
+    "presentationAndAssetsChecked": 272,
+    "presentationChanges": 0,
+    "frozenHomepage": {
+      "app/page.tsx": "a5cfe0cf9ea1352cad2fa5d8bf9b889cbbf350c44e1e3764a45101dbd4a8eb64",
+      "app/website.module.css": "e6c4ec04700e788d20436bdfa49934a9ebc80dc5d35b44593ce34fdd121b8262",
+      "components/website/FocusModalityGuard.tsx": "89f28fc6e73458571d9f93dec4acc0593291ed9481e73b054eb1a3f441e2d8e1",
+      "components/website/HomeHeader.tsx": "1046cf5624ef4a5e23add79dfdba2956d51895ad25e55f46879e392dab298b3f",
+      "components/website/HomePageView.tsx": "76261ea9858ec99cd2d02ba36d069d0a1572ab49d6cab18bb4d2cac92f85280b",
+      "components/website/RegisterInviteLink.tsx": "0860b1b9611eb690b6d3642aae97e2e7effc6f0ad67ec086712d58a6e70a316a",
+      "components/website/WebsiteDemo.tsx": "2519285d54f2d6206f19f50daeb04a5f7387f1eda21e3aced839d1b0905f51f8",
+      "components/website/WebsiteDemoDrill.tsx": "f84db3dab53fdcbf6e76211a34b80b91e3d395d41f0376387ba3cc26858ff59a",
+      "components/website/WebsiteDemoPlan.tsx": "3f708a31d0a0b4e1a20b04eb60fdd7a574bb0f56dacc0e88c2ba52a189fe7ec9",
+      "components/website/WebsiteDemoReport.tsx": "331839832de331608c6c701137408d3c8a8c24879616d5f342831a558c2eb7cf",
+      "components/website/WebsiteTheme.tsx": "189f521b77e75a55a0ab4d1f2e78596314b9ca20bfcf6d7a803fa8cdf2f9e4e1"
+    },
+    "task1Source": {
+      "components/task1/BarChartQuestion.tsx": "d70feff114d289e31e870d9fc5870202d8ddc0046691b39e8f460ee193c517cc",
+      "components/task1/LineChartQuestion.tsx": "84f87903d613508180550e9b7a236bc466e0edb66689cca5b4c4c9eaee5f9f17",
+      "components/task1/MapQuestion.tsx": "68fe8e608755a4ad3d9f21bb149af4290c5127279c4af6486c8ab846deb1d1d7",
+      "components/task1/MixedChartQuestion.tsx": "a04744fca2b3401fc3d5b5815903725dccab3f44d984432ccc2e5814c04383a6",
+      "components/task1/PieChartQuestion.tsx": "977306f2910a27fbc815bcfcf13b4d3515a1d9211ff1a53a8889196534ba5ba5",
+      "components/task1/ProcessDiagramQuestion.tsx": "a24a813cc3802057b69292a858276f419316d8b0a0a5e4b4e90157bad409d76c",
+      "components/task1/TableQuestion.tsx": "db6bcc1a8c5e7669105701bb9988082e32ea8fb62ba8fae919892cff0516d925",
+      "components/task1/Task1Legend.tsx": "972cba3b9afb2fb0fbe5f02a802a531b053062f749aa78a9701b3eb3a24a8646",
+      "components/task1/Task1Visual.tsx": "cd624e1835ef727f8f380ef9547dbbd4e62ca4191b8fe03fb863ab6113b8806f",
+      "components/task1/map/Map1968.tsx": "28112461feed1719e12cc785bd1da45e7f1777d6c62a23aaadcc094b50a2e687",
+      "components/task1/map/MapElements.tsx": "4d9392049dec42d7703edc497b01564f4df3077f7298d6c1e531259c6ab19e90",
+      "components/task1/map/MapNowFuture.tsx": "1839368e451560e36f7a5343a0497bab468b2598501e8250329972ba5ab298c9",
+      "components/task1/map/Task1MapVisual.tsx": "a0d997cba9a5ec500bed3cb54a424fdedfcfb91eabedbbb8a1b7cb0d12ae8731",
+      "lib/ai-writing-question-bank.ts": "7b13de9abb07a71d8c9ad659d4457af1cf7ff1fb0c025df27d93133500e4b7a9",
+      "lib/ielts-questions.ts": "9717825cbb1fa9b5f5e72e80fc4342ae29003c7e1eeaddd5ef2d731e93664348",
+      "lib/past-paper-practice.ts": "e3ae0aa4dfcdd0d780a173882b230cf9806748ecbd65b78e67c5549b4c0bba4b",
+      "lib/past-paper-readiness.ts": "097fed8d61494e465e0e7ee92972cee8d1b73468c50dfcfcae37d08bfbcb1a5c",
+      "lib/process-schema-v2.ts": "74719a2a63ecc0588b73dad7008d3c06941c5f3ec1123f88489c93d194883e57",
+      "lib/task1-chart-schema.ts": "825017275ccb74943103d1b749f50d7a67704c6155c91e502a2fe28668e0a44f",
+      "lib/task1-fallback-questions.ts": "82248c396fdc67991c636761503e0cf6be0b285e314a6f30fa429635910aeb14",
+      "lib/uploaded-writing-task-ai.ts": "c25953a70c676794fa4d139493843d43e3d712575394ed911dc3e665b377b11a",
+      "lib/uploaded-writing-task.ts": "8258bdefc42b99b9bf686f4098fd022ae82669c212f08a61372b91300df3e1cc",
+      "lib/validators/mapSchema.ts": "7a2c09234cfbc9e13d38c6615e1777fc9483645c6f6060826930176989ed0b91",
+      "lib/writing-options.ts": "36b3fcf88415fdf9f6740d760b030b6668fb816f802b5219269d19de154f47e8",
+      "lib/writing-prompt-generation.ts": "4efd150ab4b1e0161f573d706e3a23db404be6cd85aaea04c3edcc1db7df800c",
+      "lib/writing-question-generation.ts": "d7fb91ffd21bc069d719dfd283be6f538f14bf5e1fcebf6e2d2eff8e6b70325c",
+      "lib/writing-session.ts": "c19b017bc0bc2e8cf372ec72b7a266c4d53765bf771b66ebbd8bc2b08e98b412",
+      "public/ielts/task1-bar-energy.svg": "bd29077c6533faffecbae1114fbce4e577de0c6bf72239f3d4c85bf1c461c31e",
+      "public/ielts/task1-line-remote-work.svg": "bca820b89c6557768f623fb3b63e3923bfab5a1f4993b6f64b499e91ef80f42f",
+      "public/ielts/task1-map-harbour.svg": "f5b5c0ca1c740891d47cbb41e5f26f627292303d75557e52ce79b9fe18252438",
+      "public/ielts/task1-process-water.svg": "c18754d3ab88bb54d2d60337cf916ed9f4aa73917c3a7940de8f5125ec89803a",
+      "public/ielts/task1-table-commute.svg": "d7c0bb96f48ce5068793a971c698a2def728c4b603dc8585e2256a5c61c1743f",
+      "scripts/check-no-legacy-map.mjs": "7a093065aa87e57614de37b8c5e62e556635bcb157cdebe0678f5175ed82b182",
+      "supabase/migrations/20260630120000_clean_map_v1_data.sql": "8203bb082da08d9e3bf0b4f3a04775c84b46099a73fb65a13d15d35f69efe9dc"
+    },
+    "chartScreenshots": [
+      {
+        "file": "line_chart-line-population-desktop.png",
+        "sha256": "3b60f22461c5e723b1398e252c30a7d5191e0cc7338cbd6fbd28180a52dcd9af"
+      },
+      {
+        "file": "bar_chart-bar-expenditure-desktop.png",
+        "sha256": "245ed209a60ea1bb674c5f3b12f0ebabfde03a88359b7fa225339c536a328da0"
+      },
+      {
+        "file": "pie_chart-pie-household-desktop.png",
+        "sha256": "d7c754057161b300acf163de04cf13a32af47db3439fd4190f4fcbcf54e22f3e"
+      },
+      {
+        "file": "table-table-living-cost-desktop.png",
+        "sha256": "24066975128292450c8e26fb86285954af9acbc3597966325d942795b37a3087"
+      },
+      {
+        "file": "mixed_charts-mixed-bar-pie-retail-desktop.png",
+        "sha256": "cb1835756ab9a2ac21c1919617d3a7fe49ba0446d9ba54b03985d43b622d7fba"
+      },
+      {
+        "file": "mixed_charts-mixed-line-table-enrollment-desktop.png",
+        "sha256": "4079c268058e1e457fc196622a17c35f6f86deb72d3c1903cb62325d5b436f83"
+      },
+      {
+        "file": "mixed_charts-mixed-bar-line-exports-desktop.png",
+        "sha256": "df4d99eb9e9ae5916325806e162ff6b7da7c2898f65c4771c1800bda0c413268"
+      },
+      {
+        "file": "process-process-water-desktop.png",
+        "sha256": "00184e72a477db92f3e2e58a089a35236b3ee8cbd2ff9e022865720d138a6cbf"
+      },
+      {
+        "file": "process-process-recycling-desktop.png",
+        "sha256": "daaa05cd4674d229dcdc3bb5842985037f45d76c353ebb97d93a3dd9b6ed2019"
+      },
+      {
+        "file": "process-process-brick-desktop.png",
+        "sha256": "8a0941679f58ab4b9d1488c4ee3515ef272e506971f3f9abb13dacfd12258a55"
+      },
+      {
+        "file": "map-map-river-crossing-desktop.png",
+        "sha256": "9dfad67dcf755733ce0fa9202e43e3bfae1ea4efe8fb35593f0b36034bac0a26"
+      },
+      {
+        "file": "floor_plan-map-river-crossing-desktop.png",
+        "sha256": "9dfad67dcf755733ce0fa9202e43e3bfae1ea4efe8fb35593f0b36034bac0a26"
+      },
+      {
+        "file": "before_after-map-river-crossing-desktop.png",
+        "sha256": "9dfad67dcf755733ce0fa9202e43e3bfae1ea4efe8fb35593f0b36034bac0a26"
+      },
+      {
+        "file": "dynamic_chart-line-temperature-desktop.png",
+        "sha256": "8c69266b9c364fcc0b5fce865ff92c440623ae3b77ea71cce7d4708850786dc0"
+      },
+      {
+        "file": "static_comparison-bar-coffee-desktop.png",
+        "sha256": "d7dbdbcdb682a7631684ebb62f2ffe8ed50876f36b39ffb1f8ec0ce1f50c31d8"
+      },
+      {
+        "file": "line_chart-line-population-mobile.png",
+        "sha256": "b7e11149637e1e9c269fd7240cb71737ccf2c7d7dbe261399df9e315021d5ecd"
+      },
+      {
+        "file": "bar_chart-bar-expenditure-mobile.png",
+        "sha256": "fbfd595a8fef19367ac5777ef9b00e7542f1b6e7dc7abdd406230e288cd9a37d"
+      },
+      {
+        "file": "pie_chart-pie-household-mobile.png",
+        "sha256": "466a1e78d181ee4f56ccea79b2ab62a7bceea8a5df6c35fa50ca1d5d90095431"
+      },
+      {
+        "file": "table-table-living-cost-mobile.png",
+        "sha256": "86b9a6d87fda0bcb2b73b968e77f7dfb17ab97bd3242772fc0455e2a44730c83"
+      },
+      {
+        "file": "mixed_charts-mixed-bar-pie-retail-mobile.png",
+        "sha256": "bb466f36e5c9ee56fab86114f2f1be88d6676a6623f6e009ce7a502a1926ae16"
+      },
+      {
+        "file": "mixed_charts-mixed-line-table-enrollment-mobile.png",
+        "sha256": "8ab1c9b034f635bc55e5ccf6e9f49901d658a82848c050cafaaa2d58586c51c1"
+      },
+      {
+        "file": "mixed_charts-mixed-bar-line-exports-mobile.png",
+        "sha256": "6e280d9888eb16f88649fa7990985c6ce743e159de9730d771c8defa5e3e91dc"
+      },
+      {
+        "file": "process-process-water-mobile.png",
+        "sha256": "e6cdcbdd946058374fb6db1b65af44d2e1900e2e407d833131f2da9b5e1fee65"
+      },
+      {
+        "file": "process-process-recycling-mobile.png",
+        "sha256": "a114902f0879f26706f4b01fe7a3c8f5fddde6ae78c589dd177cfe17190355ae"
+      },
+      {
+        "file": "process-process-brick-mobile.png",
+        "sha256": "3b66bd39128b15edd239d92954ae30e13ee32c68892cb1004bb5436f58f8b14a"
+      },
+      {
+        "file": "map-map-river-crossing-mobile.png",
+        "sha256": "dde242a61fd4bef80c8eba3f21adb29671cf9bc1993bf58289c10dc2e1466de3"
+      },
+      {
+        "file": "floor_plan-map-river-crossing-mobile.png",
+        "sha256": "dde242a61fd4bef80c8eba3f21adb29671cf9bc1993bf58289c10dc2e1466de3"
+      },
+      {
+        "file": "before_after-map-river-crossing-mobile.png",
+        "sha256": "dde242a61fd4bef80c8eba3f21adb29671cf9bc1993bf58289c10dc2e1466de3"
+      },
+      {
+        "file": "dynamic_chart-line-temperature-mobile.png",
+        "sha256": "0ba3e65bd228e83bb7aa20a7d7f645b7491f9b0ec65f8e22db7ab9b98bc243b8"
+      },
+      {
+        "file": "static_comparison-bar-coffee-mobile.png",
+        "sha256": "5be264970cdc7236444e25fb78909c4c05b8bd5eca5a54a0960f79900b1ca768"
+      }
+    ],
+    "chartDifferences": [],
+    "platform": "darwin/arm64",
+    "browser": "159.0.8154.6"
+  },
+  "hostedReadOnly": {
+    "latestVercelPreview": {
+      "id": "dpl_6PrX3WwF8JNAj5tWy8CRfPpK5aTp",
+      "state": "READY",
+      "availableGitSha": null
+    },
+    "stagingSupabaseMigrations": {
+      "count": 21,
+      "latest": "20261130110728"
+    },
+    "productionSupabaseMigrations": {
+      "count": 45,
+      "latest": "20261130120000"
+    }
+  },
+  "productionDeployments": 0,
+  "productionDatabaseWrites": 0,
+  "paidModelCalls": 0,
+  "realCharges": 0,
+  "calibratedOnRealUsers": false
+}

@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { AiProviderError, apiStatusForAiError } from '@/lib/ai-provider'
 import { json } from '@/lib/http'
 import { generateEssayDerivative } from '@/lib/ielts-derivatives'
-import { createSupabaseServerClient } from '@/lib/supabase/server'
+import { createSupabaseServerClient, createSupabaseServiceRoleClient } from '@/lib/supabase/server'
 import { requireActiveWebLicense } from '@/lib/web-license/auth'
 import {
   prepareWritingRecordForServer,
@@ -77,7 +77,7 @@ export async function POST(request: Request) {
       ? { ...record, components: { ...record.components, [task]: { ...component, evaluation } } }
       : { ...record, evaluation }
     const prepared = prepareWritingRecordForServer(check.user.id, updated)
-    const saved = await supabase.from('writing_records').update(prepared.row)
+    const saved = await createSupabaseServiceRoleClient().from('writing_records').update(prepared.row)
       .eq('id', record.id).eq('user_id', check.user.id).eq('updated_at', data.updated_at)
       .select('id').maybeSingle()
     if (saved.error) return json({ success: false, message: '生成内容保存失败。' }, { status: 500 })

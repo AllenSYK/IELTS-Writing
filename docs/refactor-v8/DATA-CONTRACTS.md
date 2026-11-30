@@ -110,3 +110,8 @@ Task 1 新题库通过适配器产出现有 `Task1Visual` 接收的 `chartType`�
 - 登录服务角色从 get_membership_access_state 读取已迁移及原有有效权益。仅 RPC 确认尚未部署时回退旧读路径。暂停及到期约束仍执行。实际 AI 预算必须有可核验计量周期，历史访问快照本身不会产生周期额度。
 - V2 是生成、上传及写入边界。旧读 schema 保留 map-v1 常量及可识别字段。守卫允许明示的兼容行和拒绝样本。重复迁移按完整文件名及哈希核验。原始危险清理由执行计划排除，历史地图列和 JSON 属性保留。
 - 阅读已有草稿、报告和模型题库继续用原始格式。已纳入历史 sync_writing_draft、原子复习、保存错误和隐私删除 RPC 的迁移与 SQL 测试。双饼图的请求要求两张饼图，无法取得可靠匹配时返回业务错误，前端可选择重试。
+
+## 后端写入与共享池
+
+- `POST /api/user/writing-records` 的成功响应保持现有结构。评分更新由已认证的服务端 API 完成。新的评分使用服务端回执，已有历史报告保持读取和同源同分保存。失败的校验返回 422，更新冲突返回 409。
+- `pending_question_completions`、`shared_question_reservations`、`shared_question_generation_leases` 是服务端专用表。写作记录、题目载荷、Task 1 图表和公开 API 的成功响应保持 V5 结构。共享领用服务留存兼容的 canonical ID，题目特征增加服务端元数据。 [验收](../backend-algorithms/ALGORITHM-TRACEABILITY.md)

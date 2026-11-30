@@ -88,6 +88,19 @@ function createInMemorySharedPoolService() {
   const service = {
     _state: { canonicals, aliases, completions, completionEvents, unmatched, poolEvents, duplicateCandidates, writingRecords },
     async rpc(name: string, params: Record<string, unknown>) {
+      if (name === 'load_automatic_question_exclusions') {
+        const canonicalIds = [...completions.values()].filter((r) => r.user_id === params.p_user_id)
+          .map((r) => r.canonical_question_id)
+        const sourceQuestionIds = [...aliases.values()].filter((r) => canonicalIds.includes(r.canonical_question_id))
+          .map((r) => r.source_question_id)
+        return { data: { canonicalIds, sourceQuestionIds, reservedCanonicalIds: [], task2Prompts: canonicalIds.map(id => canonicals.get(id)?.prompt_text).filter(Boolean) }, error: null }
+      }
+      if (name === 'claim_shared_question_generation' || name === 'reserve_shared_pool_question') {
+        return { data: true, error: null }
+      }
+      if (name === 'release_shared_question_generation' || name === 'release_shared_question_reservation') {
+        return { data: null, error: null }
+      }
       if (name === 'register_canonical_question') {
         const fp = String(params.p_fingerprint)
         const existingId = byFingerprint.get(fp)
@@ -204,6 +217,7 @@ function createInMemorySharedPoolService() {
         in(col: string, vals: unknown[]) { filters.push((row) => vals.includes(row[col])); return builder },
         not(col: string, _op: string, val: unknown) { filters.push((row) => row[col] !== val); return builder },
         order(column: string) { sortColumns.push(column); return builder },
+        overrideTypes() { return builder },
         limit(count: number) { rowLimit = count; return builder },
         or(expression: string) {
           const match = /^submitted_at\.gt\.([^,]+),and\(submitted_at\.eq\.\1,id\.gt\.([^)]+)\)$/.exec(expression)
