@@ -115,3 +115,9 @@ Task 1 新题库通过适配器产出现有 `Task1Visual` 接收的 `chartType`�
 
 - `POST /api/user/writing-records` 的成功响应保持现有结构。评分更新由已认证的服务端 API 完成。新的评分使用服务端回执，已有历史报告保持读取和同源同分保存。失败的校验返回 422，更新冲突返回 409。
 - `pending_question_completions`、`shared_question_reservations`、`shared_question_generation_leases` 是服务端专用表。写作记录、题目载荷、Task 1 图表和公开 API 的成功响应保持 V5 结构。共享领用服务留存兼容的 canonical ID，题目特征增加服务端元数据。 [验收](../backend-algorithms/ALGORITHM-TRACEABILITY.md)
+
+## 后端算法业务闭环
+
+- `writing_submission_attempts` 保存用户、单 Task、稳定 attempt UUID、草稿范围、可信规范题 ID、原文及服务端时间。首次有效调用在同一事务写完成，再申请评分租约。成功回执绑定 attempt；失败释放租约，重试读同一 attempt。显式清除学习数据及账号删除一起清理。
+- `POST /api/ai/evaluate` 向后兼容当前请求形状，新增可选 `questionId`、`draftId`，返回附加 `attemptId` 或双 Task ID。快速评分仍保持预览行为。单篇、模考及旧版学习计划的自动出题先校验服务端永久完成。真题自主访问与已绑定草稿原题继续可用。
+- `question_identity_v2` 可映射至同内容的旧 ID，`historical_question_identity_links` 保留纠正后的排除关联。两表启用 RLS，仅服务角色可读写。认证和审核通过的管理端批量回填按来源游标与历史提交游标运行。 [候选验收](../backend-algorithms/FINAL-CLOSURE.md)

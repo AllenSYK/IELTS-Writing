@@ -106,6 +106,44 @@ async function verifyHistoricalBackfill(admin, userId) {
   assert.ok(result.body?.backfill?.recordedCompletions > 0)
 }
 
+async function verifyBrowserSubmission(learner) {
+  const page = await learner.newPage()
+  const route = '/write/task2?task2EssayType=problem_solution&task2Topic=globalization'
+  const userEssay = Array.from({ length: 12 }, () => essay).join(' ')
+  await page.goto(origin + route, { waitUntil: 'domcontentloaded' })
+  await page.getByRole('textbox', { name: 'task2 writing editor' }).fill(userEssay, { timeout: 25_000 })
+  const graded = page.waitForResponse(origin + '/api/ai/evaluate', { timeout: 30_000 })
+  await page.getByRole('button', { name: '提交作文', exact: true }).click()
+  const response = await graded
+  const body = await response.json()
+  const posted = response.request().postDataJSON()
+  const draft = await api(learner, '/api/user/writing-drafts?id=' + encodeURIComponent(posted.draftId))
+  const actual = { http: response.status(), attemptId: body.attemptId, draftRead: draft.status,
+    questionMatches: draft.body?.draft?.draftData?.task?.questionId === posted.questionId,
+    essayPreserved: draft.body?.draft?.draftData?.task?.essay === userEssay }
+  await record('Real browser submit preserves cloud draft after grading failure',
+    { route, draftId: posted.draftId, questionId: posted.questionId, essayCharacters: userEssay.length }, actual)
+  assert.equal(response.status(), 503)
+  assert.match(body.attemptId ?? '', /^[a-f0-9-]{36}$/)
+  assert.ok(posted.draftId && posted.questionId)
+  assert.equal(draft.status, 200)
+  assert.ok(actual.questionMatches && actual.essayPreserved)
+}
+
+async function verifyPartialMock(learner, evidencePath) {
+  const prior = JSON.parse(await readFile(evidencePath, 'utf8'))
+  const failure = prior.checks.find(item => item.test === 'A fully failed mock persists both Task submissions')
+  const actual = await api(learner, '/api/ai/evaluate', failure.input)
+  const result = actual.body?.results?.map(item => ({
+    attemptId: item.attemptId, report: Boolean(item.evaluation), message: item.message
+  }))
+  await record('Partially recovered mock replays graded Task 1 and retries only Task 2',
+    { originalAttemptIds: failure.actual[0].attemptIds }, { status: actual.status, results: result })
+  assert.equal(actual.status, 200)
+  assert.deepEqual(result?.map(item => item.attemptId), failure.actual[0].attemptIds)
+  assert.deepEqual(result?.map(item => item.report), [true, false])
+}
+
 try {
   const [learner, other, guest] = await Promise.all([session(), session(), session()])
 
@@ -116,6 +154,10 @@ try {
 
   if (process.env.IELTS_CLOSURE_REPLAY_EVIDENCE) {
     await verifyReportRecovery(learner, other, process.env.IELTS_CLOSURE_REPLAY_EVIDENCE)
+  } else if (process.env.IELTS_CLOSURE_REPLAY_MOCK) {
+    await verifyPartialMock(learner, process.env.IELTS_CLOSURE_REPLAY_MOCK)
+  } else if (process.env.IELTS_CLOSURE_BROWSER === 'true') {
+    await verifyBrowserSubmission(learner)
   } else if (process.env.IELTS_CLOSURE_BACKFILL === 'true') {
     await verifyHistoricalBackfill(guest, accounts[1].id)
   } else {

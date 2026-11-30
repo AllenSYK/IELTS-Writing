@@ -1,0 +1,1216 @@
+{
+  "baseGitSha": "54daac93f3d097f2481eefd76a77e3896071274f",
+  "testedGitSha": "ade7b5fb76691ff7b3b15a2f84ccfe58a5777111",
+  "deployment": {
+    "id": "dpl_BfYhUMziP6M31axawNGNzs3NKi8R",
+    "url": "https://ielts-writing-v8-staging-q6sxfhcng-allensyks-projects.vercel.app",
+    "state": "READY",
+    "target": "preview",
+    "createdUtc": "2026-11-30T21:00:13.921Z",
+    "metadataField": "closureGitSha"
+  },
+  "supabase": {
+    "project": "fbihggjqfmwvkvgmbfne",
+    "serverVersion": "17.12"
+  },
+  "controls": {
+    "providerTransportDisabled": true,
+    "providerApiKeyPresent": false,
+    "stripeEssayReviewTestPayments": false,
+    "membershipTestPayments": false,
+    "productionDatabaseWrites": 0,
+    "productionDeployments": 0
+  },
+  "hostedBusinessChecks": [
+    {
+      "test": "Hosted Supabase Auth",
+      "input": {
+        "accountCount": 2
+      },
+      "actual": [
+        200,
+        200
+      ]
+    },
+    {
+      "test": "Anonymous draw denied",
+      "input": {
+        "taskType": "task2",
+        "selection": {
+          "task2EssayType": "advantages_disadvantages",
+          "task2Topic": "teenagers"
+        }
+      },
+      "actual": {
+        "status": 401,
+        "error": "NOT_AUTHENTICATED"
+      }
+    },
+    {
+      "test": "Hosted built-in fallback received via server",
+      "input": {
+        "taskType": "task2",
+        "selection": {
+          "task2EssayType": "advantages_disadvantages",
+          "task2Topic": "teenagers"
+        }
+      },
+      "actual": {
+        "status": 200,
+        "questionId": "built-in-t2-640a11d2156efae8af25357f67383bb8b832fe09d75fe0528fb2d99fd14bc5a0",
+        "canonicalQuestionId": "Q-T2-640a11d2156efae8af25357f67383bb8b832fe09d75fe0528fb2d99fd14bc5a0"
+      }
+    },
+    {
+      "test": "Unassessable submission rejected",
+      "input": {
+        "essay": "a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a ",
+        "questionId": "built-in-t2-640a11d2156efae8af25357f67383bb8b832fe09d75fe0528fb2d99fd14bc5a0"
+      },
+      "actual": {
+        "status": 422,
+        "attemptId": null,
+        "error": "ai_essay_unassessable"
+      }
+    },
+    {
+      "test": "Offline-provider failure and concurrent retry",
+      "input": {
+        "taskType": "task2",
+        "questionType": "advantages_disadvantages",
+        "questionId": "built-in-t2-640a11d2156efae8af25357f67383bb8b832fe09d75fe0528fb2d99fd14bc5a0",
+        "draftId": "closure-single-90e07970-2ec5-4a90-9be2-58ac0292b945",
+        "prompt": "Some people believe that changes in teenagers bring more benefits than drawbacks.\nWhat are the advantages and disadvantages of this development?",
+        "essay": "This synthetic essay considers how transport affects families and communities. I present a clear argument and explain the main consequences with several examples."
+      },
+      "actual": [
+        {
+          "status": 503,
+          "attemptId": "32e18c4d-bf0e-467c-a987-c16bda738bd4",
+          "error": "AI_KEY_MISSING"
+        },
+        {
+          "status": 409,
+          "attemptId": "32e18c4d-bf0e-467c-a987-c16bda738bd4",
+          "error": "ai_operation_busy"
+        },
+        {
+          "status": 503,
+          "attemptId": "32e18c4d-bf0e-467c-a987-c16bda738bd4",
+          "error": "AI_KEY_MISSING"
+        }
+      ]
+    },
+    {
+      "test": "Permanent exclusion is per account",
+      "input": {
+        "taskType": "task2",
+        "selection": {
+          "task2EssayType": "advantages_disadvantages",
+          "task2Topic": "teenagers"
+        }
+      },
+      "actual": {
+        "originalLearner": {
+          "status": 503,
+          "error": "ai_not_configured"
+        },
+        "otherLearner": {
+          "status": 200,
+          "questionId": "built-in-t2-640a11d2156efae8af25357f67383bb8b832fe09d75fe0528fb2d99fd14bc5a0",
+          "canonicalQuestionId": "Q-T2-640a11d2156efae8af25357f67383bb8b832fe09d75fe0528fb2d99fd14bc5a0"
+        }
+      }
+    },
+    {
+      "test": "Hosted mock allocation",
+      "input": {
+        "tasks": [
+          {
+            "taskType": "task1",
+            "selection": {
+              "task1ChartType": "line_chart"
+            }
+          },
+          {
+            "taskType": "task2",
+            "selection": {
+              "task2EssayType": "two_part",
+              "task2Topic": "government"
+            }
+          }
+        ]
+      },
+      "actual": {
+        "status": 200,
+        "questions": [
+          {
+            "id": "fb-line-population",
+            "canonicalId": "Q-T1-0f952f86c956d08f5b40c44abc344aebdd665ca126e8168dad8cbdca004764be",
+            "type": "line_chart"
+          },
+          {
+            "id": "built-in-t2-af75100884caa09d0ca6afcd7c0d7d4be6fd88364c9fd7fe5cede454ee609060",
+            "canonicalId": "Q-T2-af75100884caa09d0ca6afcd7c0d7d4be6fd88364c9fd7fe5cede454ee609060",
+            "type": "two_part"
+          }
+        ]
+      }
+    },
+    {
+      "test": "A fully failed mock persists both Task submissions",
+      "input": {
+        "tasks": [
+          {
+            "taskType": "task1",
+            "questionType": "line_chart",
+            "questionId": "fb-line-population",
+            "draftId": "closure-mock-dc985b0e-0b76-4912-a71a-cb29f0385a33",
+            "prompt": "The line graph below shows the population growth of three major cities from 2000 to 2020.\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+            "essay": "This synthetic essay considers how transport affects families and communities. I present a clear argument and explain the main consequences with several examples. This is a mock task."
+          },
+          {
+            "taskType": "task2",
+            "questionType": "two_part",
+            "questionId": "built-in-t2-af75100884caa09d0ca6afcd7c0d7d4be6fd88364c9fd7fe5cede454ee609060",
+            "draftId": "closure-mock-dc985b0e-0b76-4912-a71a-cb29f0385a33",
+            "prompt": "Some people believe that changes in government policy bring more benefits than drawbacks.\nAnswer both questions and give reasons for your response.",
+            "essay": "This synthetic essay considers how transport affects families and communities. I present a clear argument and explain the main consequences with several examples. This is a mock task."
+          }
+        ]
+      },
+      "actual": [
+        {
+          "status": 503,
+          "attemptIds": [
+            "0e9912cd-a635-48a8-9941-ea74899e14ac",
+            "8fa5ba89-a402-4861-ad48-e8dcfb6aa7c9"
+          ],
+          "error": "ai_evaluation_failed"
+        },
+        {
+          "status": 503,
+          "attemptIds": [
+            "0e9912cd-a635-48a8-9941-ea74899e14ac",
+            "8fa5ba89-a402-4861-ad48-e8dcfb6aa7c9"
+          ],
+          "error": "ai_evaluation_failed"
+        }
+      ]
+    },
+    {
+      "test": "Adaptive plan and completion exclusion",
+      "input": {
+        "target": 7,
+        "examDate": null,
+        "minutes": 45,
+        "days": [
+          1,
+          3,
+          5
+        ],
+        "timezone": "Asia/Shanghai"
+      },
+      "actual": {
+        "save": 200,
+        "overview": 200,
+        "selectedCompletedQuestionPresent": false
+      }
+    },
+    {
+      "test": "Real browser writing route requests server question",
+      "input": "/write/task2?task2EssayType=problem_solution&task2Topic=health",
+      "actual": {
+        "document": 200,
+        "draw": [
+          200
+        ]
+      }
+    },
+    {
+      "test": "Historical source identity backfill",
+      "input": {
+        "action": "backfill_identities",
+        "source": "paper",
+        "limit": 150
+      },
+      "actual": {
+        "status": 200,
+        "backfill": {
+          "scanned": 1,
+          "registered": 1,
+          "unmatched": []
+        }
+      }
+    },
+    {
+      "test": "Historical source identity backfill",
+      "input": {
+        "action": "backfill_identities",
+        "source": "ai",
+        "limit": 150
+      },
+      "actual": {
+        "status": 200,
+        "backfill": {
+          "scanned": 1,
+          "registered": 1,
+          "unmatched": []
+        }
+      }
+    },
+    {
+      "test": "Historical source identity backfill",
+      "input": {
+        "action": "backfill_identities",
+        "source": "built_in",
+        "limit": 150
+      },
+      "actual": {
+        "status": 200,
+        "backfill": {
+          "scanned": 39,
+          "registered": 39,
+          "unmatched": []
+        }
+      }
+    },
+    {
+      "test": "Historical completion backfill",
+      "input": {
+        "action": "backfill_completions",
+        "limit": 150
+      },
+      "actual": {
+        "status": 200,
+        "backfill": {
+          "scannedRecords": 1,
+          "recordedCompletions": 1,
+          "unmatchedRecords": 0
+        }
+      }
+    },
+    {
+      "test": "Replayed persisted assessment after provider failure",
+      "input": {
+        "attemptId": "b001d541-462b-419a-a851-bba6b08b22b1"
+      },
+      "actual": {
+        "status": 200,
+        "attemptId": "b001d541-462b-419a-a851-bba6b08b22b1",
+        "band": "6.5",
+        "receiptId": "9ed9052b-6b84-4f48-a755-b6d63798bf28"
+      }
+    },
+    {
+      "test": "Signed report save, stable replay, and cross-user read denied",
+      "input": {
+        "recordId": "749d9609-dca1-4c43-9cfc-b40ef86cc493"
+      },
+      "actual": {
+        "save": 200,
+        "replay": 200,
+        "read": 200,
+        "foreign": 404,
+        "replayId": "749d9609-dca1-4c43-9cfc-b40ef86cc493"
+      }
+    },
+    {
+      "test": "Partially recovered mock replays graded Task 1 and retries only Task 2",
+      "input": {
+        "originalAttemptIds": [
+          "0e9912cd-a635-48a8-9941-ea74899e14ac",
+          "8fa5ba89-a402-4861-ad48-e8dcfb6aa7c9"
+        ]
+      },
+      "actual": {
+        "status": 200,
+        "results": [
+          {
+            "attemptId": "0e9912cd-a635-48a8-9941-ea74899e14ac",
+            "report": true
+          },
+          {
+            "attemptId": "8fa5ba89-a402-4861-ad48-e8dcfb6aa7c9",
+            "report": false,
+            "message": "批改暂时失败，请稍后重试。"
+          }
+        ]
+      }
+    },
+    {
+      "test": "Real browser submit preserves cloud draft after grading failure",
+      "input": {
+        "route": "/write/task2?task2EssayType=problem_solution&task2Topic=globalization",
+        "draftId": "draft-e24849b2-5344-4e71-a665-815c208cba16",
+        "questionId": "built-in-t2-feb1984b175006bdd26f8870cf378dc5d0240a9346c45846667cd6b7e3422fb4",
+        "essayCharacters": 1955
+      },
+      "actual": {
+        "http": 503,
+        "attemptId": "8a7a5450-78ed-4cb7-bbd8-2fd50aadf866",
+        "draftRead": 200,
+        "questionMatches": true,
+        "essayPreserved": true
+      }
+    }
+  ],
+  "hostedDatabase": {
+    "catalog": [
+      {
+        "app_functions": 125,
+        "anon": 0,
+        "authenticated": 9,
+        "authenticated_definers": 0,
+        "authenticated_functions": [
+          "complete_study_plan_task(uuid,uuid)",
+          "complete_writing_draft(text,text)",
+          "create_writing_draft(text,text,text,jsonb)",
+          "delete_writing_draft(text)",
+          "delete_writing_drafts(text[])",
+          "get_writing_draft_delete_quota()",
+          "list_recent_writing_record_summaries(integer)",
+          "sync_writing_draft(text,text,jsonb,boolean,timestamp with time zone)",
+          "update_writing_draft(text,text,jsonb)"
+        ],
+        "direct_writing_insert": false
+      }
+    ],
+    "schema": [
+      {
+        "name": "historical_question_identity_links",
+        "rls": true,
+        "anon": false,
+        "authenticated": false,
+        "service": true
+      },
+      {
+        "name": "question_identity_v2",
+        "rls": true,
+        "anon": false,
+        "authenticated": false,
+        "service": true
+      },
+      {
+        "name": "writing_submission_attempts",
+        "rls": true,
+        "anon": false,
+        "authenticated": false,
+        "service": true
+      }
+    ],
+    "attempts": [
+      {
+        "attempt_id": "b001d541-462b-419a-a851-bba6b08b22b1",
+        "draft_id": "closure-single-0acfe982-62b2-4d7d-be13-2c9aa9fdb5eb",
+        "task_type": "task2",
+        "canonical_question_id": "Q-T2-4d1cbb6e3a51fd64725779a048140b9044526109036ac793096321840a5d6acd",
+        "assessment_id": "9ed9052b-6b84-4f48-a755-b6d63798bf28",
+        "lease_released": true,
+        "events": 1,
+        "permanent": 1,
+        "bound_report": "749d9609-dca1-4c43-9cfc-b40ef86cc493"
+      },
+      {
+        "attempt_id": "2e68d7b4-126f-4085-a12f-b3ededa60587",
+        "draft_id": "closure-single-ce68d844-3bd0-4724-a35f-e8d182efd444",
+        "task_type": "task2",
+        "canonical_question_id": "Q-T2-b6e034abab281885dc0382f801adce1432838e681560e19316568c08678a3a36",
+        "assessment_id": null,
+        "lease_released": true,
+        "events": 1,
+        "permanent": 1,
+        "bound_report": null
+      },
+      {
+        "attempt_id": "32e18c4d-bf0e-467c-a987-c16bda738bd4",
+        "draft_id": "closure-single-90e07970-2ec5-4a90-9be2-58ac0292b945",
+        "task_type": "task2",
+        "canonical_question_id": "Q-T2-640a11d2156efae8af25357f67383bb8b832fe09d75fe0528fb2d99fd14bc5a0",
+        "assessment_id": null,
+        "lease_released": true,
+        "events": 1,
+        "permanent": 1,
+        "bound_report": null
+      },
+      {
+        "attempt_id": "0e9912cd-a635-48a8-9941-ea74899e14ac",
+        "draft_id": "closure-mock-dc985b0e-0b76-4912-a71a-cb29f0385a33",
+        "task_type": "task1",
+        "canonical_question_id": "Q-T1-0f952f86c956d08f5b40c44abc344aebdd665ca126e8168dad8cbdca004764be",
+        "assessment_id": "85953196-7409-49f2-8c2a-ec1e25408968",
+        "lease_released": true,
+        "events": 1,
+        "permanent": 1,
+        "bound_report": null
+      },
+      {
+        "attempt_id": "8fa5ba89-a402-4861-ad48-e8dcfb6aa7c9",
+        "draft_id": "closure-mock-dc985b0e-0b76-4912-a71a-cb29f0385a33",
+        "task_type": "task2",
+        "canonical_question_id": "Q-T2-af75100884caa09d0ca6afcd7c0d7d4be6fd88364c9fd7fe5cede454ee609060",
+        "assessment_id": null,
+        "lease_released": true,
+        "events": 1,
+        "permanent": 1,
+        "bound_report": null
+      },
+      {
+        "attempt_id": "8a7a5450-78ed-4cb7-bbd8-2fd50aadf866",
+        "draft_id": "draft-e24849b2-5344-4e71-a665-815c208cba16",
+        "task_type": "task2",
+        "canonical_question_id": "Q-T2-feb1984b175006bdd26f8870cf378dc5d0240a9346c45846667cd6b7e3422fb4",
+        "assessment_id": null,
+        "lease_released": true,
+        "events": 1,
+        "permanent": 1,
+        "bound_report": null
+      }
+    ],
+    "history": [
+      {
+        "canonical_ids": 1,
+        "source_aliases": 2,
+        "historical_events": 1,
+        "provider_calls": 0,
+        "usage_ledger_rows": 0,
+        "membership_orders": 0,
+        "legacy_cleanup_installed": false
+      }
+    ],
+    "ledger": [
+      {
+        "version": "20261130151355",
+        "name": "backend_algorithm_integrity",
+        "sha256": "f4b11fec0146581602dfd28295a63f8dfd8e7d086b81b806dfaf1f739f75ee7b"
+      },
+      {
+        "version": "20261130203543",
+        "name": "backend_algorithm_final_closure",
+        "sha256": "e1e27bf23f0d34da05cd61a809f6e364988edb9dc5da25b0d9d81adecc05421e"
+      },
+      {
+        "version": "20261130205034",
+        "name": "closure_question_cache_and_review",
+        "sha256": "f110c23b379a2accf684204ea613684f737ff7aa66b4346eebb3eb3d3a59bdd1"
+      },
+      {
+        "version": "20261130205806",
+        "name": "preserve_legacy_plan_recovery",
+        "sha256": "c0823e94a163a0b59c3e044f53f8f12bdb280296a7935deb2fec0ea12c955b3c"
+      }
+    ],
+    "visual": [
+      {
+        "canonicalization_version": "canonical-v2",
+        "source_id": "fb-line-population",
+        "chart_spec": {
+          "kind": "line",
+          "title": "Population Growth of Major Cities (2000-2020)",
+          "xAxis": {
+            "label": "Year",
+            "categories": [
+              "2000",
+              "2005",
+              "2010",
+              "2015",
+              "2020"
+            ]
+          },
+          "yAxis": {
+            "unit": "million",
+            "label": "Population"
+          },
+          "legend": true,
+          "series": [
+            {
+              "id": "tokyo",
+              "name": "Tokyo",
+              "values": [
+                34.4,
+                35.6,
+                36.8,
+                37.9,
+                39.1
+              ]
+            },
+            {
+              "id": "london",
+              "name": "London",
+              "values": [
+                7.3,
+                7.8,
+                8.2,
+                8.7,
+                9
+              ]
+            },
+            {
+              "id": "newyork",
+              "name": "New York",
+              "values": [
+                8,
+                8.2,
+                8.4,
+                8.6,
+                8.8
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "historicalCompatibility": [
+      {
+        "admin_audit_logs": true,
+        "enhanced_plan_profile": true,
+        "profile_display_name": true,
+        "job_timeout": true,
+        "raw_historical_ledger_rows": 0,
+        "rolled_up_batches": 19
+      }
+    ],
+    "productionReadOnly": [
+      {
+        "rpcs": 109,
+        "anon_executable": 0,
+        "authenticated_executable": 12,
+        "privileged_authenticated": null,
+        "client_writing_insert": true,
+        "historical_versions": [
+          {
+            "name": "admin_audit_logs",
+            "version": "20260629120000"
+          }
+        ]
+      }
+    ],
+    "stageSecurityAdvisors": {
+      "count": 3,
+      "findings": [
+        {
+          "name": "rls_enabled_no_policy",
+          "level": "INFO"
+        },
+        {
+          "name": "function_search_path_mutable",
+          "level": "WARN"
+        },
+        {
+          "name": "auth_leaked_password_protection",
+          "level": "WARN"
+        }
+      ]
+    },
+    "syntheticTask2Assessment": {
+      "scoring": {
+        "algorithmVersion": "ielts-writing-raw-v1",
+        "rawOverall": 6.5,
+        "displayOverall": 6.5,
+        "rawCriteria": [
+          6.5,
+          6.5,
+          6.5,
+          6.5
+        ],
+        "promptVersion": "closure-fixture",
+        "modelVersion": "fixture",
+        "taskType": "task2"
+      },
+      "overallBand": "6.5",
+      "bandEstimate": "6.5",
+      "taskResponse": {
+        "score": "6.5",
+        "feedback": "Synthetic fixture."
+      },
+      "coherenceCohesion": {
+        "score": "6.5",
+        "feedback": "Synthetic fixture."
+      },
+      "lexicalResource": {
+        "score": "6.5",
+        "feedback": "Synthetic fixture."
+      },
+      "grammaticalRangeAccuracy": {
+        "score": "6.5",
+        "feedback": "Synthetic fixture."
+      },
+      "criteria": {
+        "taskResponse": {
+          "score": "6.5",
+          "feedback": "Synthetic fixture."
+        },
+        "coherenceCohesion": {
+          "score": "6.5",
+          "feedback": "Synthetic fixture."
+        },
+        "lexicalResource": {
+          "score": "6.5",
+          "feedback": "Synthetic fixture."
+        },
+        "grammaticalRangeAccuracy": {
+          "score": "6.5",
+          "feedback": "Synthetic fixture."
+        }
+      },
+      "summary": "Synthetic hosted persistence fixture.",
+      "overallFeedback": "Synthetic hosted persistence fixture.",
+      "strengths": [],
+      "weaknesses": [],
+      "annotations": [],
+      "sentenceAnnotations": [],
+      "sentenceErrors": [],
+      "suggestions": [],
+      "correctedEssay": "",
+      "improvedEssay": "",
+      "revisedEssay": "",
+      "modelEssay": "",
+      "annotationWarnings": [],
+      "nextSteps": [],
+      "feedback": [
+        "Synthetic hosted persistence fixture."
+      ],
+      "_cacheHit": false
+    },
+    "syntheticTask1Receipt": [
+      {
+        "attempt_id": "0e9912cd-a635-48a8-9941-ea74899e14ac",
+        "assessment_id": "85953196-7409-49f2-8c2a-ec1e25408968",
+        "released": true
+      }
+    ],
+    "transactionSuite": {
+      "result": "pass",
+      "source": "supabase/tests/backend_algorithm_final_closure.sql",
+      "commits": 0
+    }
+  },
+  "local": {
+    "ci": {
+      "assertions": 367,
+      "failed": 0,
+      "lintErrors": 0,
+      "lintWarnings": 25,
+      "build": "pass"
+    },
+    "independentPython": {
+      "assertions": 5,
+      "failed": 0
+    },
+    "mathematics": {
+      "javascript": {
+        "seed": 20261130,
+        "weights": [
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333,
+          0.16666666666666666,
+          0.16666666666666666,
+          0.16666666666666666,
+          0.16666666666666666
+        ],
+        "tolerance": 1e-10,
+        "vectorCounts": {
+          "scores": 32,
+          "targets": 8,
+          "fingerprints": 2,
+          "skills": 31
+        },
+        "errors": {
+          "rawScore": 1.7763568394002505e-15,
+          "targetCost": 1.7763568394002505e-15,
+          "targetWriting": 1.7763568394002505e-15,
+          "ability": 0,
+          "analysis": 0,
+          "rank": 0
+        },
+        "measurements": {
+          "task2Features": {
+            "count": 100,
+            "p50Ms": 0.0025420000000053733,
+            "p95Ms": 0.004459000000053948
+          },
+          "targetMissing": {
+            "count": 20,
+            "p50Ms": 0.23454199999997627,
+            "p95Ms": 0.2695420000000013
+          },
+          "targetFractional": {
+            "count": 20,
+            "p50Ms": 1.5731250000000045,
+            "p95Ms": 2.3402080000000183
+          },
+          "library40": {
+            "count": 20,
+            "p50Ms": 6.048458000000039,
+            "p95Ms": 6.199208999999996
+          },
+          "library300": {
+            "count": 20,
+            "p50Ms": 65.28925000000004,
+            "p95Ms": 66.993333
+          }
+        },
+        "examples": {
+          "score": {
+            "first": [
+              0.795,
+              0.04,
+              7.19,
+              8.09
+            ],
+            "second": [
+              0.645,
+              7.44,
+              7.88,
+              4.105
+            ],
+            "expected": {
+              "raw": 4.687916666666667,
+              "display": 4.5
+            }
+          },
+          "target": {
+            "axes": [
+              7.9,
+              8.5,
+              7.5,
+              8,
+              8,
+              8,
+              7.5,
+              9
+            ],
+            "counts": [
+              0,
+              0
+            ],
+            "goal": 8.5,
+            "days": null,
+            "expected": {
+              "score": 8.5,
+              "cost": 5.366599999999999,
+              "values": [
+                8,
+                8.5,
+                7.5,
+                8,
+                8.5,
+                9,
+                8.5,
+                9
+              ]
+            }
+          },
+          "rank": {
+            "features": [
+              {
+                "value": 0.75,
+                "mastery": 0.6,
+                "contribution": 0.2,
+                "overdue": 1,
+                "interval": 3
+              }
+            ],
+            "expected": 0.06915355890799006
+          },
+          "ability": [
+            6.6411032326979935,
+            6.6411032326979935,
+            6.6411032326979935,
+            6.6411032326979935,
+            6.6411032326979935,
+            6.6411032326979935,
+            6.6411032326979935,
+            6.6411032326979935
+          ]
+        }
+      },
+      "database": {
+        "bkt": {
+          "cases": 70,
+          "maxAbsoluteError": 2.220446049250313e-16,
+          "batchMs": 2.6681250000001455,
+          "example": {
+            "input": [
+              0.5,
+              1,
+              1,
+              0.1,
+              0.12,
+              0.08,
+              false
+            ],
+            "expected": 0.8979591836734694,
+            "actual": 0.8979591836734693
+          }
+        },
+        "pfbrm": {
+          "expected": {
+            "safe": "62.00",
+            "five": "1.550000000000000000000000000",
+            "daily": "3.100000000000000000000000000",
+            "weekly": "17.36000000000000000000000000",
+            "period": "62.00"
+          },
+          "actual": {
+            "days": 30,
+            "five": 1.55,
+            "safe": 62,
+            "daily": 3.1,
+            "qrFee": 0,
+            "valid": true,
+            "budget": 62,
+            "qrSafe": 66,
+            "weekly": 17.36,
+            "qrBudget": 65.1,
+            "stripeFee": 4
+          },
+          "errors": {
+            "safe": 0,
+            "five": 0,
+            "daily": 0,
+            "weekly": 0
+          }
+        },
+        "concurrentDraw": {
+          "connections": 8,
+          "grants": 1,
+          "separateLearnerGrant": 1
+        },
+        "poolSingleCandidate": {
+          "count": 30,
+          "p50Ms": 0.6169159999999465,
+          "p95Ms": 0.7437090000003082
+        }
+      }
+    },
+    "databaseReplay": {
+      "postgres": "17.12",
+      "migrationFiles": 79,
+      "applied": 78,
+      "historyPreserved": [
+        "account",
+        "essay",
+        "draft",
+        "paper",
+        "payment",
+        "activation"
+      ],
+      "freshSchemaMatchesUpgrade": true,
+      "oldMap": {
+        "name": "20260630120000_clean_map_v1_data.sql",
+        "code": "42601"
+      },
+      "duplicateVersions": [
+        [
+          "20260629120000_admin_audit_logs.sql",
+          "20260629120000_enhance_study_plans.sql"
+        ],
+        [
+          "20260707120000_fix_task_type_and_timeout.sql",
+          "20260707120000_profile_display_name.sql"
+        ]
+      ],
+      "uniqueExecutionPlan": {
+        "files": 78,
+        "duplicateVersions": 0,
+        "archiveFiles": 1
+      },
+      "sqlTests": [
+        {
+          "name": "adaptive_learning_v2.sql",
+          "result": "pass"
+        },
+        {
+          "name": "adaptive_study_planner.sql",
+          "result": "pass"
+        },
+        {
+          "name": "ai_gateway_ledger.sql",
+          "result": "pass"
+        },
+        {
+          "name": "ai_member_quota.sql",
+          "result": "pass"
+        },
+        {
+          "name": "ai_writing_question_bank.sql",
+          "result": "pass"
+        },
+        {
+          "name": "backend_algorithm_final_closure.sql",
+          "result": "pass"
+        },
+        {
+          "name": "backend_algorithm_integrity.sql",
+          "result": "pass"
+        },
+        {
+          "name": "error_notebook_identity.sql",
+          "result": "pass"
+        },
+        {
+          "name": "error_notebook_reviews.sql",
+          "result": "pass"
+        },
+        {
+          "name": "learning_data_regressions.sql",
+          "result": "pass"
+        },
+        {
+          "name": "legacy_unlimited_ai_entitlements.sql",
+          "result": "pass"
+        },
+        {
+          "name": "license_activation.sql",
+          "result": "pass"
+        },
+        {
+          "name": "membership_entitlements.sql",
+          "result": "pass"
+        },
+        {
+          "name": "membership_payments_v2.sql",
+          "result": "pass"
+        },
+        {
+          "name": "shared_question_pool.sql",
+          "result": "pass"
+        },
+        {
+          "name": "stripe_free_trials.sql",
+          "result": "pass"
+        },
+        {
+          "name": "stripe_prepaid_memberships.sql",
+          "result": "pass"
+        },
+        {
+          "name": "stripe_subscriptions.sql",
+          "result": "pass"
+        },
+        {
+          "name": "website_announcements_and_feedback_threads.sql",
+          "result": "pass"
+        },
+        {
+          "name": "writing_assessment_versions.sql",
+          "result": "pass"
+        },
+        {
+          "name": "writing_question_intake.sql",
+          "result": "pass"
+        },
+        {
+          "name": "writing_skill_mastery.sql",
+          "result": "pass"
+        }
+      ],
+      "advisor": {
+        "exitCode": 0,
+        "findings": [
+          {
+            "name": "auth_rls_initplan",
+            "level": "WARN",
+            "schema": "public",
+            "object": "privacy_consents",
+            "key": "auth_rls_init_plan_public_privacy_consents_privacy_consents_insert_own"
+          },
+          {
+            "name": "auth_rls_initplan",
+            "level": "WARN",
+            "schema": "public",
+            "object": "privacy_consents",
+            "key": "auth_rls_init_plan_public_privacy_consents_privacy_consents_select_own"
+          },
+          {
+            "name": "auth_rls_initplan",
+            "level": "WARN",
+            "schema": "public",
+            "object": "privacy_consents",
+            "key": "auth_rls_init_plan_public_privacy_consents_privacy_consents_update_own"
+          },
+          {
+            "name": "function_search_path_mutable",
+            "level": "WARN",
+            "schema": "public",
+            "object": "set_updated_at",
+            "key": "function_search_path_mutable_public_set_updated_at_9b1889f56258bf9d6554213c05019c76"
+          }
+        ],
+        "errorCode": null,
+        "diagnostic": null
+      }
+    },
+    "apiFixture": {
+      "anonymous": 401,
+      "unsigned": 422,
+      "signed": 200,
+      "replay": 200,
+      "trustedWrites": 2,
+      "completionAttempts": 1,
+      "poolHit": 200,
+      "outboundProviderCalls": 0
+    },
+    "chartRegression": {
+      "browser": "159.0.8154.6",
+      "sampleCount": 30,
+      "differences": [],
+      "snapshots": [
+        {
+          "file": "line_chart-line-population-desktop.png",
+          "renderer": "line",
+          "sha256": "3b60f22461c5e723b1398e252c30a7d5191e0cc7338cbd6fbd28180a52dcd9af"
+        },
+        {
+          "file": "bar_chart-bar-expenditure-desktop.png",
+          "renderer": "bar",
+          "sha256": "245ed209a60ea1bb674c5f3b12f0ebabfde03a88359b7fa225339c536a328da0"
+        },
+        {
+          "file": "pie_chart-pie-household-desktop.png",
+          "renderer": "pie",
+          "sha256": "d7c754057161b300acf163de04cf13a32af47db3439fd4190f4fcbcf54e22f3e"
+        },
+        {
+          "file": "table-table-living-cost-desktop.png",
+          "renderer": "table",
+          "sha256": "24066975128292450c8e26fb86285954af9acbc3597966325d942795b37a3087"
+        },
+        {
+          "file": "mixed_charts-mixed-bar-pie-retail-desktop.png",
+          "renderer": "mixed",
+          "sha256": "cb1835756ab9a2ac21c1919617d3a7fe49ba0446d9ba54b03985d43b622d7fba"
+        },
+        {
+          "file": "mixed_charts-mixed-line-table-enrollment-desktop.png",
+          "renderer": "mixed",
+          "sha256": "4079c268058e1e457fc196622a17c35f6f86deb72d3c1903cb62325d5b436f83"
+        },
+        {
+          "file": "mixed_charts-mixed-bar-line-exports-desktop.png",
+          "renderer": "mixed",
+          "sha256": "df4d99eb9e9ae5916325806e162ff6b7da7c2898f65c4771c1800bda0c413268"
+        },
+        {
+          "file": "process-process-water-desktop.png",
+          "renderer": "process",
+          "sha256": "00184e72a477db92f3e2e58a089a35236b3ee8cbd2ff9e022865720d138a6cbf"
+        },
+        {
+          "file": "process-process-recycling-desktop.png",
+          "renderer": "process",
+          "sha256": "daaa05cd4674d229dcdc3bb5842985037f45d76c353ebb97d93a3dd9b6ed2019"
+        },
+        {
+          "file": "process-process-brick-desktop.png",
+          "renderer": "process",
+          "sha256": "8a0941679f58ab4b9d1488c4ee3515ef272e506971f3f9abb13dacfd12258a55"
+        },
+        {
+          "file": "map-map-river-crossing-desktop.png",
+          "renderer": "map",
+          "sha256": "9dfad67dcf755733ce0fa9202e43e3bfae1ea4efe8fb35593f0b36034bac0a26"
+        },
+        {
+          "file": "floor_plan-map-river-crossing-desktop.png",
+          "renderer": "map",
+          "sha256": "9dfad67dcf755733ce0fa9202e43e3bfae1ea4efe8fb35593f0b36034bac0a26"
+        },
+        {
+          "file": "before_after-map-river-crossing-desktop.png",
+          "renderer": "map",
+          "sha256": "9dfad67dcf755733ce0fa9202e43e3bfae1ea4efe8fb35593f0b36034bac0a26"
+        },
+        {
+          "file": "dynamic_chart-line-temperature-desktop.png",
+          "renderer": "line",
+          "sha256": "8c69266b9c364fcc0b5fce865ff92c440623ae3b77ea71cce7d4708850786dc0"
+        },
+        {
+          "file": "static_comparison-bar-coffee-desktop.png",
+          "renderer": "bar",
+          "sha256": "d7dbdbcdb682a7631684ebb62f2ffe8ed50876f36b39ffb1f8ec0ce1f50c31d8"
+        },
+        {
+          "file": "line_chart-line-population-mobile.png",
+          "renderer": "line",
+          "sha256": "b7e11149637e1e9c269fd7240cb71737ccf2c7d7dbe261399df9e315021d5ecd"
+        },
+        {
+          "file": "bar_chart-bar-expenditure-mobile.png",
+          "renderer": "bar",
+          "sha256": "fbfd595a8fef19367ac5777ef9b00e7542f1b6e7dc7abdd406230e288cd9a37d"
+        },
+        {
+          "file": "pie_chart-pie-household-mobile.png",
+          "renderer": "pie",
+          "sha256": "466a1e78d181ee4f56ccea79b2ab62a7bceea8a5df6c35fa50ca1d5d90095431"
+        },
+        {
+          "file": "table-table-living-cost-mobile.png",
+          "renderer": "table",
+          "sha256": "86b9a6d87fda0bcb2b73b968e77f7dfb17ab97bd3242772fc0455e2a44730c83"
+        },
+        {
+          "file": "mixed_charts-mixed-bar-pie-retail-mobile.png",
+          "renderer": "mixed",
+          "sha256": "bb466f36e5c9ee56fab86114f2f1be88d6676a6623f6e009ce7a502a1926ae16"
+        },
+        {
+          "file": "mixed_charts-mixed-line-table-enrollment-mobile.png",
+          "renderer": "mixed",
+          "sha256": "8ab1c9b034f635bc55e5ccf6e9f49901d658a82848c050cafaaa2d58586c51c1"
+        },
+        {
+          "file": "mixed_charts-mixed-bar-line-exports-mobile.png",
+          "renderer": "mixed",
+          "sha256": "6e280d9888eb16f88649fa7990985c6ce743e159de9730d771c8defa5e3e91dc"
+        },
+        {
+          "file": "process-process-water-mobile.png",
+          "renderer": "process",
+          "sha256": "e6cdcbdd946058374fb6db1b65af44d2e1900e2e407d833131f2da9b5e1fee65"
+        },
+        {
+          "file": "process-process-recycling-mobile.png",
+          "renderer": "process",
+          "sha256": "a114902f0879f26706f4b01fe7a3c8f5fddde6ae78c589dd177cfe17190355ae"
+        },
+        {
+          "file": "process-process-brick-mobile.png",
+          "renderer": "process",
+          "sha256": "3b66bd39128b15edd239d92954ae30e13ee32c68892cb1004bb5436f58f8b14a"
+        },
+        {
+          "file": "map-map-river-crossing-mobile.png",
+          "renderer": "map",
+          "sha256": "dde242a61fd4bef80c8eba3f21adb29671cf9bc1993bf58289c10dc2e1466de3"
+        },
+        {
+          "file": "floor_plan-map-river-crossing-mobile.png",
+          "renderer": "map",
+          "sha256": "dde242a61fd4bef80c8eba3f21adb29671cf9bc1993bf58289c10dc2e1466de3"
+        },
+        {
+          "file": "before_after-map-river-crossing-mobile.png",
+          "renderer": "map",
+          "sha256": "dde242a61fd4bef80c8eba3f21adb29671cf9bc1993bf58289c10dc2e1466de3"
+        },
+        {
+          "file": "dynamic_chart-line-temperature-mobile.png",
+          "renderer": "line",
+          "sha256": "0ba3e65bd228e83bb7aa20a7d7f645b7491f9b0ec65f8e22db7ab9b98bc243b8"
+        },
+        {
+          "file": "static_comparison-bar-coffee-mobile.png",
+          "renderer": "bar",
+          "sha256": "5be264970cdc7236444e25fb78909c4c05b8bd5eca5a54a0960f79900b1ca768"
+        }
+      ],
+      "harnessConsoleNotes": "The loopback Auth fetch was blocked by production CSP in the local browser fixture. The protected hosted session used actual Supabase Auth."
+    }
+  }
+}

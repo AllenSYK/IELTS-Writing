@@ -147,3 +147,9 @@
 - 从 V5 发布修复基线新建独立工作树，保留早期重构和 Antigravity 工作树的既有改动。接入可信评分保存、题库占用与失败恢复、BKT 数值边界、目标求解和额度账本扫描优化。
 - 运行 Python、TypeScript、隔离 PostgreSQL、实际 Next 路由回环和 Task 1 回归。托管 Supabase 仅核对迁移目录。已有前端表现层、首页和图表保护区按本轮起点复核。 [验收入口](../backend-algorithms/BACKEND-ALGORITHM-MASTER-SPEC.md) [测试证据](../backend-algorithms/verification.json)
 - 真实人工评分、推荐效果、模型成本及托管候选联调待验。旧客户端本地抽题、全失败时的作文保存及存量 canonical-v1 语义限制列入追踪矩阵。 [开放项](../backend-algorithms/ALGORITHM-TRACEABILITY.md)
+
+## 2026-11-30 · 后端算法业务闭环完成隔离验收
+
+- 以 `54daac93f3d097f2481eefd76a77e3896071274f` 为起点，在独立后端工作树完成永久排除、首次提交与失败恢复、Task 1 v2 双读、版本化特征缓存、来源回填及权限验证。用户授权的客户端改动限请求与题目载荷接线。
+- 候选 `ade7b5fb76691ff7b3b15a2f84ccfe58a5777111` 在最新隔离 Vercel Preview、托管 Supabase 完成 18 项检查。应用 367 项、SQL 22 项、Python 5 项通过，Task 1 的 30 张图表逐字节一致。独立数学参考及核心参数保留。
+- 生产发布仍待批准及核验。真实模型语义与评分、生产备份的数据回填和旧写入权限收口是发布条件。托管验证的成功回执为合成样本，模型调用、真实收费、生产写入与正式部署为零。 [追踪矩阵](../backend-algorithms/FINAL-CLOSURE.md) [可复核证据](../backend-algorithms/final-closure-evidence.json)
