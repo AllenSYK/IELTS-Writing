@@ -1,0 +1,298 @@
+[
+  {
+    "stage": "0",
+    "device": "desktop",
+    "theme": "light",
+    "browser": "159.0.8154.6",
+    "seo": {
+      "title": "雅思写作 AI 批改、出题与机考模拟",
+      "canonical": "https://www.ieltswriting.online",
+      "description": "空与梦是基于 IELTS 写作评分标准的 AI 写作批改与学习平台，提供 Task 1 和 Task 2 出题与真题练习、60 分钟机考模拟、四项模拟估分、中文逐句批注、错题专项与 14 天自适应学习规划。",
+      "openGraphUrl": "https://www.ieltswriting.online",
+      "schema": {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://www.ieltswriting.online/#organization",
+            "name": "空与梦的雅思写作",
+            "url": "https://www.ieltswriting.online/",
+            "logo": "https://www.ieltswriting.online/brand/kongyumeng-logo-128.webp"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://www.ieltswriting.online/#website",
+            "name": "空与梦的雅思写作",
+            "url": "https://www.ieltswriting.online/",
+            "inLanguage": "zh-CN",
+            "publisher": {
+              "@id": "https://www.ieltswriting.online/#organization"
+            },
+            "about": {
+              "@id": "https://www.ieltswriting.online/#application"
+            }
+          },
+          {
+            "@type": [
+              "SoftwareApplication",
+              "WebApplication"
+            ],
+            "@id": "https://www.ieltswriting.online/#application",
+            "name": "空与梦的雅思写作",
+            "url": "https://www.ieltswriting.online/",
+            "description": "空与梦提供雅思 Task 1 和 Task 2 出题与真题练习、四项模拟估分、中文逐句批注、60 分钟机考模拟与 14 天自适应学习规划。",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "zh-CN",
+            "publisher": {
+              "@id": "https://www.ieltswriting.online/#organization"
+            },
+            "featureList": [
+              "Task 1 和 Task 2 出题与真题练习",
+              "四项模拟评分、中文总评和原文逐句批注",
+              "60 分钟双任务完整机考模拟",
+              "31 项技能错题专项与 14 天自适应学习规划"
+            ]
+          }
+        ]
+      }
+    },
+    "style": {
+      "background-color": "rgb(250, 249, 245)",
+      "color": "rgb(20, 20, 19)",
+      "font-family": "Inter, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif",
+      "--font-editorial": "\"Iowan Old Style\", \"Palatino Linotype\", Palatino, Georgia, \"Songti SC\", \"Noto Serif CJK SC\", SimSun, serif",
+      "--home-rule-subtle": "#e7e4dc",
+      "--home-control-border": "#cbc7bc",
+      "--home-solid-bg": "#141413",
+      "--home-solid-ink": "#faf9f5",
+      "--radius-button": "10px"
+    },
+    "images": {
+      "desktop-light-home.png": "f9b1e050a679b2c5f25b74e43e5981c0302b60343335db952a12c5beafad6f02",
+      "desktop-light-home-review.png": "11f9e9f856a52b58d4519db51ea4356277195253a57019ecd93d700e378c8395"
+    }
+  },
+  {
+    "stage": "0",
+    "device": "desktop",
+    "theme": "dark",
+    "browser": "159.0.8154.6",
+    "seo": {
+      "title": "雅思写作 AI 批改、出题与机考模拟",
+      "canonical": "https://www.ieltswriting.online",
+      "description": "空与梦是基于 IELTS 写作评分标准的 AI 写作批改与学习平台，提供 Task 1 和 Task 2 出题与真题练习、60 分钟机考模拟、四项模拟估分、中文逐句批注、错题专项与 14 天自适应学习规划。",
+      "openGraphUrl": "https://www.ieltswriting.online",
+      "schema": {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://www.ieltswriting.online/#organization",
+            "name": "空与梦的雅思写作",
+            "url": "https://www.ieltswriting.online/",
+            "logo": "https://www.ieltswriting.online/brand/kongyumeng-logo-128.webp"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://www.ieltswriting.online/#website",
+            "name": "空与梦的雅思写作",
+            "url": "https://www.ieltswriting.online/",
+            "inLanguage": "zh-CN",
+            "publisher": {
+              "@id": "https://www.ieltswriting.online/#organization"
+            },
+            "about": {
+              "@id": "https://www.ieltswriting.online/#application"
+            }
+          },
+          {
+            "@type": [
+              "SoftwareApplication",
+              "WebApplication"
+            ],
+            "@id": "https://www.ieltswriting.online/#application",
+            "name": "空与梦的雅思写作",
+            "url": "https://www.ieltswriting.online/",
+            "description": "空与梦提供雅思 Task 1 和 Task 2 出题与真题练习、四项模拟估分、中文逐句批注、60 分钟机考模拟与 14 天自适应学习规划。",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "zh-CN",
+            "publisher": {
+              "@id": "https://www.ieltswriting.online/#organization"
+            },
+            "featureList": [
+              "Task 1 和 Task 2 出题与真题练习",
+              "四项模拟评分、中文总评和原文逐句批注",
+              "60 分钟双任务完整机考模拟",
+              "31 项技能错题专项与 14 天自适应学习规划"
+            ]
+          }
+        ]
+      }
+    },
+    "style": {
+      "background-color": "rgb(21, 21, 21)",
+      "color": "rgb(243, 240, 233)",
+      "font-family": "Inter, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif",
+      "--font-editorial": "\"Iowan Old Style\", \"Palatino Linotype\", Palatino, Georgia, \"Songti SC\", \"Noto Serif CJK SC\", SimSun, serif",
+      "--home-rule-subtle": "#2e2d28",
+      "--home-control-border": "#555148",
+      "--home-solid-bg": "#f3f0e9",
+      "--home-solid-ink": "#141413",
+      "--radius-button": "10px"
+    },
+    "images": {
+      "desktop-dark-home.png": "cb17d4b52c8463db4fa92c88985baa5eb0e3d92caa4c5943135381585710f145",
+      "desktop-dark-home-review.png": "b137cb9946784b8fda4ab755ce56f1253423ed4aba776d02e871c07dfa9911fc"
+    }
+  },
+  {
+    "stage": "0",
+    "device": "phone",
+    "theme": "light",
+    "browser": "27.2",
+    "seo": {
+      "title": "雅思写作 AI 批改、出题与机考模拟",
+      "canonical": "https://www.ieltswriting.online",
+      "description": "空与梦是基于 IELTS 写作评分标准的 AI 写作批改与学习平台，提供 Task 1 和 Task 2 出题与真题练习、60 分钟机考模拟、四项模拟估分、中文逐句批注、错题专项与 14 天自适应学习规划。",
+      "openGraphUrl": "https://www.ieltswriting.online",
+      "schema": {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://www.ieltswriting.online/#organization",
+            "name": "空与梦的雅思写作",
+            "url": "https://www.ieltswriting.online/",
+            "logo": "https://www.ieltswriting.online/brand/kongyumeng-logo-128.webp"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://www.ieltswriting.online/#website",
+            "name": "空与梦的雅思写作",
+            "url": "https://www.ieltswriting.online/",
+            "inLanguage": "zh-CN",
+            "publisher": {
+              "@id": "https://www.ieltswriting.online/#organization"
+            },
+            "about": {
+              "@id": "https://www.ieltswriting.online/#application"
+            }
+          },
+          {
+            "@type": [
+              "SoftwareApplication",
+              "WebApplication"
+            ],
+            "@id": "https://www.ieltswriting.online/#application",
+            "name": "空与梦的雅思写作",
+            "url": "https://www.ieltswriting.online/",
+            "description": "空与梦提供雅思 Task 1 和 Task 2 出题与真题练习、四项模拟估分、中文逐句批注、60 分钟机考模拟与 14 天自适应学习规划。",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "zh-CN",
+            "publisher": {
+              "@id": "https://www.ieltswriting.online/#organization"
+            },
+            "featureList": [
+              "Task 1 和 Task 2 出题与真题练习",
+              "四项模拟评分、中文总评和原文逐句批注",
+              "60 分钟双任务完整机考模拟",
+              "31 项技能错题专项与 14 天自适应学习规划"
+            ]
+          }
+        ]
+      }
+    },
+    "style": {
+      "background-color": "rgb(250, 249, 245)",
+      "color": "rgb(20, 20, 19)",
+      "font-family": "Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, sans-serif",
+      "--font-editorial": "\"Iowan Old Style\", \"Palatino Linotype\", Palatino, Georgia, \"Songti SC\", \"Noto Serif CJK SC\", SimSun, serif",
+      "--home-rule-subtle": "#e7e4dc",
+      "--home-control-border": "#cbc7bc",
+      "--home-solid-bg": "#141413",
+      "--home-solid-ink": "#faf9f5",
+      "--radius-button": "10px"
+    },
+    "images": {
+      "phone-light-home.png": "1e823eb300e698f62c1407003be0a94f7666e72c60e0c09c1fc8f86d8d4e4233",
+      "phone-light-home-review.png": "39b9249bacf1495920afe0fc513b9884af0e631178a065c1c84efefa9169c298"
+    }
+  },
+  {
+    "stage": "0",
+    "device": "phone",
+    "theme": "dark",
+    "browser": "27.2",
+    "seo": {
+      "title": "雅思写作 AI 批改、出题与机考模拟",
+      "canonical": "https://www.ieltswriting.online",
+      "description": "空与梦是基于 IELTS 写作评分标准的 AI 写作批改与学习平台，提供 Task 1 和 Task 2 出题与真题练习、60 分钟机考模拟、四项模拟估分、中文逐句批注、错题专项与 14 天自适应学习规划。",
+      "openGraphUrl": "https://www.ieltswriting.online",
+      "schema": {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://www.ieltswriting.online/#organization",
+            "name": "空与梦的雅思写作",
+            "url": "https://www.ieltswriting.online/",
+            "logo": "https://www.ieltswriting.online/brand/kongyumeng-logo-128.webp"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://www.ieltswriting.online/#website",
+            "name": "空与梦的雅思写作",
+            "url": "https://www.ieltswriting.online/",
+            "inLanguage": "zh-CN",
+            "publisher": {
+              "@id": "https://www.ieltswriting.online/#organization"
+            },
+            "about": {
+              "@id": "https://www.ieltswriting.online/#application"
+            }
+          },
+          {
+            "@type": [
+              "SoftwareApplication",
+              "WebApplication"
+            ],
+            "@id": "https://www.ieltswriting.online/#application",
+            "name": "空与梦的雅思写作",
+            "url": "https://www.ieltswriting.online/",
+            "description": "空与梦提供雅思 Task 1 和 Task 2 出题与真题练习、四项模拟估分、中文逐句批注、60 分钟机考模拟与 14 天自适应学习规划。",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "zh-CN",
+            "publisher": {
+              "@id": "https://www.ieltswriting.online/#organization"
+            },
+            "featureList": [
+              "Task 1 和 Task 2 出题与真题练习",
+              "四项模拟评分、中文总评和原文逐句批注",
+              "60 分钟双任务完整机考模拟",
+              "31 项技能错题专项与 14 天自适应学习规划"
+            ]
+          }
+        ]
+      }
+    },
+    "style": {
+      "background-color": "rgb(21, 21, 21)",
+      "color": "rgb(243, 240, 233)",
+      "font-family": "Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, sans-serif",
+      "--font-editorial": "\"Iowan Old Style\", \"Palatino Linotype\", Palatino, Georgia, \"Songti SC\", \"Noto Serif CJK SC\", SimSun, serif",
+      "--home-rule-subtle": "#2e2d28",
+      "--home-control-border": "#555148",
+      "--home-solid-bg": "#f3f0e9",
+      "--home-solid-ink": "#141413",
+      "--radius-button": "10px"
+    },
+    "images": {
+      "phone-dark-home.png": "9002f1ce62f3a609fb14b69c443cdc05d859ba9f1ce12e0cb7b8a66f87ceb7a4",
+      "phone-dark-home-review.png": "63ebe19387bc663a1e15a65b515fc6b1849364c6fe8a632e1631bb50a10ee597"
+    }
+  }
+]

@@ -25,6 +25,7 @@ assert.ok(!(await readdir('.')).some((file) => file === '.env' || (file.startsWi
 
 const fixtures = JSON.parse(await readFile(new URL('./task1-fixtures.json', import.meta.url), 'utf8'))
 const module01 = process.env.MODULE01_BROWSER === '1' || process.env.MODULE01_ONLY === '1'
+const v5Stage = process.env.MODULE10C_V5_STAGE
 const v4Stage = process.env.MODULE10C_V4_STAGE
 const visual10c = process.env.MODULE10C_VISUAL === '1'
 const review = process.env.MODULE10B_REVIEW === '1'
@@ -182,7 +183,7 @@ const app = spawn(process.execPath, ['node_modules/next/dist/bin/next', ...runti
   env: { PATH: process.env.PATH, NEXT_TELEMETRY_DISABLED: '1', NEXT_PUBLIC_SUPABASE_URL: dbOrigin,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: 'local-fixture-anon', SUPABASE_SERVICE_ROLE_KEY: 'local-fixture-service',
     ...(module08 ? { MEMBERSHIP_TEST_PAYMENTS: 'true', STRIPE_SECRET_KEY: 'sk_test_fixture_only', STRIPE_ACCOUNT_ID: 'acct_loopback' } : {}),
-    IELTS_DESIGN_PREVIEW: module01 || visual10c || v4Stage ? '1' : '',
+    IELTS_DESIGN_PREVIEW: module01 || visual10c || v4Stage || v5Stage ? '1' : '',
     ...(module06Ai ? { AI_PROVIDER: 'qwen', AI_BASE_URL: dbOrigin + '/v1', AI_API_KEY: 'module06-loopback',
       AI_GATEWAY_LOCAL_TEST: '1' } : {}) },
   stdio: ['ignore', 'pipe', 'pipe']
@@ -236,7 +237,10 @@ try {
     assert.ok(app.exitCode === null && attempt < (devRuntime ? 119 : 49), 'Local production build did not start')
     await new Promise((resolve) => setTimeout(resolve, 200))
   }
-  if (v4Stage) {
+  if (v5Stage) {
+    const { verifyV5Stage } = await import('./module10c-v5-browser.mjs')
+    report.module10cV5 = await verifyV5Stage({ stage: v5Stage, appOrigin, output, baseline: process.env.MODULE10C_V5_HOMEPAGE_BASELINE })
+  } else if (v4Stage) {
     const { verifyV4Stage } = await import('./module10c-v4-browser.mjs')
     report.module10cV4 = await verifyV4Stage({ stage: v4Stage, appOrigin, cookie, adminCookie, writer, recordId, output })
   } else if (visual10c) {
