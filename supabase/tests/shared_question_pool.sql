@@ -43,6 +43,7 @@ begin
   insert into public.question_identity_aliases (source_kind, source_question_id, canonical_question_id)
   values ('ai_generated', record_id::text, question_id);
 
+  set local role service_role;
   insert into public.writing_records (id, user_id, task_type, title, original_essay, processing_status, record_data)
   values (record_id, owner_id, 'task2', 'Release fixture', 'An essay that can be scored.', 'failed',
     jsonb_build_object('questionId', record_id));
@@ -50,6 +51,11 @@ begin
 
   update public.writing_records set processing_status = 'complete' where id = record_id;
   update public.writing_records set submitted_at = submitted_at where id = record_id;
+  assert (select count(*) = 1 from public.pending_question_completions where writing_record_id=record_id);
+  assert not exists (select 1 from public.user_question_completion_events where attempt_id = record_id);
+  -- The trusted resolver feeds the same idempotent completion after proving the source.
+  perform public.record_user_question_completion(owner_id,question_id,record_id,'task2');
+  perform public.record_user_question_completion(owner_id,question_id,record_id,'task2');
   assert (select count(*) = 1 from public.user_question_completion_events where attempt_id = record_id);
   assert (select completion_count = 1
     from public.user_question_completions where user_id = owner_id and canonical_question_id = question_id);

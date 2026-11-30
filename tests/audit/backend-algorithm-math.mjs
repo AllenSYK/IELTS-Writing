@@ -36,7 +36,7 @@ for (const row of fixtures.targets) {
   equals('targetCost', actual.cost, row.expected.cost)
   equals('targetWriting', actual.score, row.expected.score)
 }
-for (const { question, expected } of fixtures.questions) assert.equal(computeQuestionFingerprint(question), expected)
+for (const { question, expected } of fixtures.questions) assert.equal(computeQuestionFingerprint(question, true), expected)
 const vector = buildSkillFeatures(fixtures.questions[0].question)
 assert.equal(Object.keys(vector).length, 31)
 for (const [skill, expected] of Object.entries(fixtures.features)) assert.equal(vector[skill], expected)

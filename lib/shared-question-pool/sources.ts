@@ -13,7 +13,7 @@ export type QuestionSource = {
 
 export const BuiltInTask1Questions: WritingQuestion[] = fallbackTask1Questions.map(question => ({
   id: question.id, taskType: 'task1', title: question.title, promptLead: question.prompt, promptDetail: question.instructions,
-  questionType: question.chartType as WritingQuestion['questionType'], trainingType: 'academic',
+  questionType: (question.chartType === 'line_graph' ? 'line_chart' : question.chartType) as WritingQuestion['questionType'], trainingType: 'academic',
   durationMinutes: 20, wordTarget: 150, generatedSource: 'local-template',
   chartSpec: question.chartSpec, processSpec: question.processSpec, mapSpec: question.mapSpec
 }))

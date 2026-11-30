@@ -146,6 +146,14 @@ const fixture = createServer(async (request, response) => {
   if (resource === 'user_agreements') {
     return send([{ agreement_type: 'privacy', agreement_version: '2026-11-03', accepted_at: '2026-11-03T00:00:00Z' }])
   }
+  if (resource === 'rpc/start_legacy_writing_task') {
+    const chunks = []
+    for await (const chunk of request) chunks.push(chunk)
+    const input = JSON.parse(Buffer.concat(chunks))
+    assert.equal(input.p_user_id, actor.id)
+    assert.ok(questions.has(input.p_task_id))
+    return send(true)
+  }
   if (resource === 'study_plan_tasks') {
     const id = url.searchParams.get('id')?.slice(3)
     const question = questions.get(id)
