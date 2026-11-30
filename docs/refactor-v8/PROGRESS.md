@@ -130,3 +130,9 @@
   - 官网首页 11 文件 SHA-256 100% 一致；Task 1 30 张图表回归通过；
   - 生产模式 Chromium + WebKit 全站浏览器验收通过（27 张截图 + `AssessmentReveal` 录屏 + 真实 PDF/TXT 下载验证，`pageErrors = 0`）。
 - **交付文档与限制**：已补齐全部 17 份审计与交付文档；未写入生产数据库、未执行正式收费、未部署至生产 `ieltswriting.online`，仅部署至隔离 Vercel Preview 等待用户审阅。 [接管审计](ANTIGRAVITY_TAKEOVER_AUDIT.md) [需求追溯](REQUIREMENT_TRACEABILITY.md) [发布清单](RELEASE-CHECKLIST.md)
+
+## 2026-11-30 · Antigravity V5 生产发布准备
+
+- 从 Antigravity 候选 `ae15dcec19fc6c0f050219acf289555121f4d3c9` 建立独立发布分支。共享题库回填以提交时间和记录 ID 续批，并限制为完成或部分完成的记录。实时写入和数据库触发器同样跳过失败及评分中的记录。
+- PostgreSQL 隔离重放应用 72 条迁移，全新安装与冷备升级目录一致，保留旧账号、作文、草稿、真题、付款和激活。19 组 SQL 事务测试通过。隔离托管 Supabase 已应用 V5 共享题库迁移，版本 `20261130105523`，7 张表和相关 RPC 的角色 ACL、失败排除、状态重试与幂等通过事务验证。
+- 正式库仅做只读核对。仍缺新版评分、学习及 AI 额度基础对象。5 条有效旧会员权益缺可核实的新版预算，直接切换会使其 AI 请求被严格模式拒绝。正式备份和逐对象对账、旧会员映射及发布门槛未完成。

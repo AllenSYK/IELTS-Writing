@@ -17,7 +17,11 @@ const ActionSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('backfill_completions'),
     limit: z.number().int().min(1).max(1000).optional(),
-    userId: z.string().uuid().optional()
+    userId: z.string().uuid().optional(),
+    cursor: z.object({
+      submittedAt: z.string().datetime({ offset: true }),
+      id: z.string().uuid()
+    }).optional()
   })
 ])
 
@@ -154,7 +158,8 @@ export async function POST(request: Request) {
 
     const backfill = await backfillHistoricalCompletions(service, {
       limit: body.limit ?? 200,
-      userId: body.userId
+      userId: body.userId,
+      cursor: body.cursor
     })
     return json({ ok: true, backfill })
   } catch (error) {

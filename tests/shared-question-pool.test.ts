@@ -195,14 +195,24 @@ function createInMemorySharedPoolService() {
     },
     from(table: string) {
       const filters: Array<(row: Record<string, unknown>) => boolean> = []
+      const sortColumns: string[] = []
+      let rowLimit: number | undefined
       const builder: Record<string, unknown> = {
         select() { return builder },
         eq(col: string, val: unknown) { filters.push((row) => row[col] === val); return builder },
         neq(col: string, val: unknown) { filters.push((row) => row[col] !== val); return builder },
         in(col: string, vals: unknown[]) { filters.push((row) => vals.includes(row[col])); return builder },
         not(col: string, _op: string, val: unknown) { filters.push((row) => row[col] !== val); return builder },
-        order() { return builder },
-        limit() { return builder },
+        order(column: string) { sortColumns.push(column); return builder },
+        limit(count: number) { rowLimit = count; return builder },
+        or(expression: string) {
+          const match = /^submitted_at\.gt\.([^,]+),and\(submitted_at\.eq\.\1,id\.gt\.([^)]+)\)$/.exec(expression)
+          assert.ok(match, expression)
+          const [, date, id] = match
+          filters.push((row) => String(row.submitted_at) > date
+            || (row.submitted_at === date && String(row.id) > id))
+          return builder
+        },
         async maybeSingle() {
           const rows = resolveTable(table).filter((r) => filters.every((f) => f(r)))
           return { data: rows[0] ?? null, error: null }
@@ -224,7 +234,9 @@ function createInMemorySharedPoolService() {
         },
         then(resolve: (val: { data: unknown[]; error: null }) => void) {
           const rows = resolveTable(table).filter((r) => filters.every((f) => f(r)))
-          resolve({ data: rows, error: null })
+          rows.sort((a, b) => sortColumns.reduce(
+            (order, column) => order || String(a[column]).localeCompare(String(b[column])), 0))
+          resolve({ data: rows.slice(0, rowLimit), error: null })
         }
       }
       function resolveTable(name: string): Array<Record<string, unknown>> {
@@ -535,6 +547,7 @@ test('Historical backfill matches valid records and logs unmatchable rows withou
       id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
       user_id: '44444444-4444-4444-8444-444444444444',
       task_type: 'task2',
+      processing_status: 'complete',
       title: 'Valid historical essay',
       prompt: 'Some people think remote work improves productivity while others disagree. Discuss both views.',
       original_essay: 'Remote work has transformed modern employment patterns...',
@@ -545,18 +558,36 @@ test('Historical backfill matches valid records and logs unmatchable rows withou
       id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
       user_id: '44444444-4444-4444-8444-444444444444',
       task_type: 'task2',
+      processing_status: 'partial',
       title: 'Corrupted legacy row',
       prompt: '',
       original_essay: '',
       record_data: {},
-      submitted_at: '2026-10-10T08:00:00.000Z'
+      submitted_at: '2026-10-12T08:00:00.000Z'
+    },
+    {
+      id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      user_id: '44444444-4444-4444-8444-444444444444',
+      task_type: 'task2',
+      processing_status: 'failed',
+      title: 'Failed historical essay',
+      prompt: 'Should local governments invest more in public transport infrastructure?',
+      original_essay: 'An essay submitted for scoring that failed.',
+      record_data: { questionType: 'opinion' },
+      submitted_at: '2026-10-12T08:00:00.000Z'
     }
   )
 
-  const summary = await backfillHistoricalCompletions(service, { limit: 100 })
-  assert.equal(summary.scannedRecords, 2)
+  const summary = await backfillHistoricalCompletions(service, { limit: 1 })
+  assert.equal(summary.scannedRecords, 1)
   assert.equal(summary.recordedCompletions, 1)
-  assert.equal(summary.unmatchedRecords, 1)
+  assert.equal(summary.unmatchedRecords, 0)
+  assert.equal(summary.nextCursor?.id, 'cccccccc-cccc-4ccc-8ccc-cccccccccccc')
+  const next = await backfillHistoricalCompletions(service, { limit: 2, cursor: summary.nextCursor })
+  assert.equal(next.scannedRecords, 1)
+  assert.equal(next.recordedCompletions, 0)
+  assert.equal(next.unmatchedRecords, 1)
+  assert.equal(next.nextCursor, undefined)
   assert.equal(service._state.unmatched.size, 1)
 })
 

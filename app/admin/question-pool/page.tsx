@@ -5,6 +5,7 @@ import useSWR from 'swr'
 import { RefreshCw, Search, ShieldAlert } from 'lucide-react'
 import { Button, Input, Panel } from '@/components/ui/controls'
 import { fetchJson } from '@/lib/api/client'
+import type { BackfillCursor, BackfillResult } from '@/lib/shared-question-pool/completions'
 
 type PoolSnapshot = {
   windowDays: number
@@ -64,6 +65,7 @@ export default function AdminQuestionPoolPage() {
   const [activeQuery, setActiveQuery] = useState('')
   const [busyAction, setBusyAction] = useState('')
   const [notice, setNotice] = useState('')
+  const [backfillCursor, setBackfillCursor] = useState<BackfillCursor>()
 
   const endpoint = activeQuery
     ? `/api/admin/question-pool?q=${encodeURIComponent(activeQuery)}`
@@ -75,7 +77,7 @@ export default function AdminQuestionPoolPage() {
     setBusyAction(String(payload.action))
     setNotice('')
     try {
-      const res = await fetchJson<{ ok?: boolean; backfill?: { scannedRecords: number; recordedCompletions: number; unmatchedRecords: number } }>(
+      const res = await fetchJson<{ ok?: boolean; backfill?: BackfillResult }>(
         '/api/admin/question-pool',
         {
           method: 'POST',
@@ -84,7 +86,14 @@ export default function AdminQuestionPoolPage() {
         }
       )
       if (res.backfill) {
-        setNotice(`回填完成：扫描 ${res.backfill.scannedRecords} 条，写入 ${res.backfill.recordedCompletions} 条完成记录，未匹配 ${res.backfill.unmatchedRecords} 条。`)
+        if (res.backfill.schemaPending) {
+          setNotice('题库迁移尚未就绪，可在迁移完成后重试。')
+        } else {
+          setBackfillCursor(res.backfill.nextCursor)
+          const { scannedRecords, recordedCompletions, unmatchedRecords } = res.backfill
+          const result = `本批扫描 ${scannedRecords} 条，处理 ${recordedCompletions} 条完成记录，未匹配 ${unmatchedRecords} 条。`
+          setNotice(`${result}${res.backfill.nextCursor ? '可继续下一批。' : '已扫描至末尾。'}`)
+        }
       } else {
         setNotice(successText)
       }
@@ -110,9 +119,10 @@ export default function AdminQuestionPoolPage() {
             variant="secondary"
             type="button"
             disabled={busyAction === 'backfill_completions'}
-            onClick={() => void runAction({ action: 'backfill_completions', limit: 200 }, '历史完成记录已回填')}
+            onClick={() => void runAction({ action: 'backfill_completions', limit: 200, cursor: backfillCursor }, '历史完成记录已回填')}
           >
-            {busyAction === 'backfill_completions' ? '正在回填…' : '安全回填历史完成记录'}
+            {busyAction === 'backfill_completions' ? '正在回填…'
+              : backfillCursor ? '继续回填下一批' : '安全回填历史完成记录'}
           </Button>
           <Button variant="secondary" type="button" onClick={() => void mutate()}>
             <RefreshCw size={15} aria-hidden="true" />
@@ -121,7 +131,7 @@ export default function AdminQuestionPoolPage() {
         </div>
       </div>
 
-      {notice ? <p role="status" style={{ margin: 0, fontSize: 13.5, color: 'var(--ds-ink)' }}>{notice}</p> : null}
+      <p role="status" className={notice ? undefined : 'sr-only'} style={{ margin: 0, fontSize: 13.5, color: 'var(--ds-ink)' }}>{notice}</p>
       {error ? <p role="alert" style={{ margin: 0, color: 'var(--ds-danger)' }}>{error instanceof Error ? error.message : '加载失败'}</p> : null}
 
       {data?.schemaPending ? (

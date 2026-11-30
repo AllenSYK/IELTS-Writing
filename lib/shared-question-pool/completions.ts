@@ -285,8 +285,11 @@ export type BackfillResult = {
   scannedRecords: number
   recordedCompletions: number
   unmatchedRecords: number
+  nextCursor?: BackfillCursor
   schemaPending?: boolean
 }
+
+export type BackfillCursor = { submittedAt: string; id: string }
 
 /**
  * Safely and idempotently backfills historical writing_records into user_question_completions.
@@ -294,16 +297,22 @@ export type BackfillResult = {
  */
 export async function backfillHistoricalCompletions(
   service: SupabaseClient,
-  options: { limit?: number; userId?: string } = {}
+  options: { limit?: number; userId?: string; cursor?: BackfillCursor } = {}
 ): Promise<BackfillResult> {
   const limit = Math.max(1, Math.min(options.limit ?? 200, 1000))
   let query = service
     .from('writing_records')
     .select('id, user_id, task_type, title, prompt, original_essay, record_data, submitted_at')
+    .in('processing_status', ['complete', 'partial'])
     .order('submitted_at', { ascending: true })
+    .order('id', { ascending: true })
     .limit(limit)
 
   if (options.userId) query = query.eq('user_id', options.userId)
+  if (options.cursor) {
+    const { submittedAt, id } = options.cursor
+    query = query.or(`submitted_at.gt.${submittedAt},and(submitted_at.eq.${submittedAt},id.gt.${id})`)
+  }
   const { data: rows, error } = await query
   if (error) throw error
 
@@ -381,5 +390,11 @@ export async function backfillHistoricalCompletions(
     }
   }
 
-  return { scannedRecords, recordedCompletions, unmatchedRecords }
+  const lastRow = rows?.length === limit ? rows.at(-1) : undefined
+  return {
+    scannedRecords,
+    recordedCompletions,
+    unmatchedRecords,
+    nextCursor: lastRow ? { submittedAt: lastRow.submitted_at, id: lastRow.id } : undefined
+  }
 }

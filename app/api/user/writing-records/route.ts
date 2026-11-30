@@ -151,11 +151,12 @@ export async function POST(request: Request) {
   }
 
   const savedRecord = writingRecordFromRow(data) || normalized
-  // Record permanent cross-source question completion synchronously before returning so immediate next question requests never repeat completed prompts.
-  try {
-    await recordWritingSubmissionCompletions(createSupabaseServiceRoleClient(), user.id, savedRecord)
-  } catch (completionError) {
-    console.error('[shared-question-pool-completion]', { recordId: savedRecord.id, error: completionError })
+  if (data.processing_status === 'complete' || data.processing_status === 'partial') {
+    try {
+      await recordWritingSubmissionCompletions(createSupabaseServiceRoleClient(), user.id, savedRecord)
+    } catch (completionError) {
+      console.error('[shared-question-pool-completion]', { recordId: savedRecord.id, error: completionError })
+    }
   }
   after(() => drainAdaptiveLearning(user.id))
   if (fullyScored && savedRecord.evaluation.overallBand) {

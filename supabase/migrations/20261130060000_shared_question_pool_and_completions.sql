@@ -535,8 +535,11 @@ begin
   if new.user_id is null or new.id is null then
     return new;
   end if;
+  if new.processing_status not in ('complete', 'partial') then
+    return new;
+  end if;
 
-  if new.task_type in ('task1', 'task2') then
+  if new.task_type in ('task1', 'task2') and nullif(btrim(new.original_essay), '') is not null then
     v_qid := nullif(btrim(new.record_data->>'questionId'), '');
     if v_qid is not null then
       select qia.canonical_question_id, qia.source_kind
@@ -553,7 +556,7 @@ begin
   elsif new.task_type = 'mock' and jsonb_typeof(new.record_data->'components') = 'object' then
     foreach v_task in array array['task1', 'task2'] loop
       v_qid := nullif(btrim(new.record_data->'components'->v_task->>'questionId'), '');
-      if v_qid is not null then
+      if v_qid is not null and nullif(btrim(new.record_data->'components'->v_task->>'essay'), '') is not null then
         select qia.canonical_question_id, qia.source_kind
           into v_canonical, v_source_kind
         from public.question_identity_aliases qia
@@ -576,5 +579,5 @@ $$;
 
 drop trigger if exists writing_records_sync_question_completion on public.writing_records;
 create trigger writing_records_sync_question_completion
-after insert or update of record_data, submitted_at on public.writing_records
+after insert or update of record_data, submitted_at, processing_status on public.writing_records
 for each row execute function private.sync_writing_record_question_completion();
