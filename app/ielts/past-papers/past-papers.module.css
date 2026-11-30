@@ -1,0 +1,29 @@
+.filters {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.filters > button {
+  justify-self: start;
+}
+
+.advanced {
+  padding-block: var(--space-3);
+  border-block: 1px solid var(--ds-border);
+}
+
+.advanced .advancedFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-3);
+}
+
+.advancedFields :global(.ds-field-group) {
+  gap: 6px;
+  font: 500 var(--font-label)/1.4 var(--font-ui);
+}
+
+.dateRange {
+  grid-column: 1 / -1;
+}

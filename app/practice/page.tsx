@@ -1,4 +1,4 @@
-import { PageFrame } from '@/components/ui/layout'
+import { WorkspaceFrame } from '@/components/ui/WorkspaceControls'
 import { Panel } from '@/components/ui/controls'
 import { WritingModeSelector } from '@/components/practice/WritingModeSelector'
 import { Icon } from '@/components/app-ui'
@@ -45,7 +45,7 @@ export default async function PracticePage({
   const focus = params.focus && params.focus in focusLabels ? (params.focus as PracticeFocus) : null
 
   return (
-    <PageFrame className="ds-stack">
+    <WorkspaceFrame className="ds-stack">
         {focus ? (
           <Panel className="practice-focus-banner ds-inset">
             <span className="mode-icon">
@@ -64,6 +64,6 @@ export default async function PracticePage({
           initialDraftTab={params.draftTab === 'task2' || params.draftTab === 'mock' ? params.draftTab : 'task1'}
           modes={modes.map((mode) => ({ ...mode, recommended: Boolean(focus && mode.focuses.includes(focus)) }))}
         />
-    </PageFrame>
+    </WorkspaceFrame>
   )
 }

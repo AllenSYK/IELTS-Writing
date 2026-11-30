@@ -6,7 +6,8 @@ import {
   Button, Calendar, Checkbox, EmptyState, ErrorState, IconButton, Input, ListRow, Progress,
   SegmentedControl, Select, Skeleton, Switch, Textarea, UsageIndicator
 } from '@/components/ui/controls'
-import { PageFrame, PageHeading } from '@/components/ui/layout'
+import { PageHeading } from '@/components/ui/layout'
+import { FormFields, WorkspaceFrame } from '@/components/ui/WorkspaceControls'
 import { Dialog, Drawer, DropdownMenu, Popover, Tooltip } from '@/components/ui/overlays'
 
 const options = [{ value: 'practice', label: '练习' }, { value: 'exam', label: '模考' }, { value: 'custom', label: '自定义', disabled: true }]
@@ -23,7 +24,7 @@ export function ComponentPreview() {
   const chosenMonth = new Date(2026, month, 1)
 
   return (
-    <PageFrame className="ds-preview">
+    <WorkspaceFrame className="ds-preview">
       <PageHeading title="空与梦设计系统" description="写作、学习和运营工作区的共享控件与状态。" />
       <div className="ds-columns">
       <section className="ds-panel ds-inset" aria-label="按钮与选项">
@@ -39,13 +40,15 @@ export function ComponentPreview() {
       </section>
       <section className="ds-panel ds-inset" aria-label="表单">
         <h2 className="ds-section-title">表单</h2>
-        <label>练习名称<Input placeholder="输入名称" /></label>
-        <label>说明<Textarea /></label>
-        <label>任务<Select defaultValue="1"><option value="1">Task 1</option><option value="2">Task 2</option></Select></label>
-        <label>必填示例<Input required aria-invalid="true" aria-describedby="preview-required-error" /></label>
-        <small id="preview-required-error">请输入名称。</small>
-        <Checkbox>保存到草稿</Checkbox>
-        <Switch>启用通知</Switch>
+        <FormFields>
+          <label>练习名称<Input placeholder="输入名称" /></label>
+          <label>说明<Textarea /></label>
+          <label>任务<Select defaultValue="1"><option value="1">Task 1</option><option value="2">Task 2</option></Select></label>
+          <label>必填示例<Input required aria-invalid="true" aria-describedby="preview-required-error" /></label>
+          <small id="preview-required-error">请输入名称。</small>
+          <Checkbox>保存到草稿</Checkbox>
+          <Switch>启用通知</Switch>
+        </FormFields>
       </section>
       <section className="ds-panel ds-inset" aria-label="弹层">
         <h2 className="ds-section-title">弹层</h2>
@@ -80,6 +83,6 @@ export function ComponentPreview() {
         </Calendar>
       </section>
       </div>
-    </PageFrame>
+    </WorkspaceFrame>
   )
 }

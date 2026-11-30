@@ -1,0 +1,432 @@
+[
+  {
+    "stage": "A",
+    "device": "desktop",
+    "theme": "light",
+    "browser": "159.0.8154.6",
+    "seo": {
+      "title": "雅思写作 AI 批改、出题与机考模拟",
+      "canonical": "https://www.ieltswriting.online",
+      "description": "空与梦是基于 IELTS 写作评分标准的 AI 写作批改与学习平台，提供 Task 1 和 Task 2 出题与真题练习、60 分钟机考模拟、四项模拟估分、中文逐句批注、错题专项与 14 天自适应学习规划。",
+      "openGraphUrl": "https://www.ieltswriting.online",
+      "schema": {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://www.ieltswriting.online/#organization",
+            "name": "空与梦的雅思写作",
+            "url": "https://www.ieltswriting.online/",
+            "logo": "https://www.ieltswriting.online/brand/kongyumeng-logo-128.webp"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://www.ieltswriting.online/#website",
+            "name": "空与梦的雅思写作",
+            "url": "https://www.ieltswriting.online/",
+            "inLanguage": "zh-CN",
+            "publisher": {
+              "@id": "https://www.ieltswriting.online/#organization"
+            },
+            "about": {
+              "@id": "https://www.ieltswriting.online/#application"
+            }
+          },
+          {
+            "@type": [
+              "SoftwareApplication",
+              "WebApplication"
+            ],
+            "@id": "https://www.ieltswriting.online/#application",
+            "name": "空与梦的雅思写作",
+            "url": "https://www.ieltswriting.online/",
+            "description": "空与梦提供雅思 Task 1 和 Task 2 出题与真题练习、四项模拟估分、中文逐句批注、60 分钟机考模拟与 14 天自适应学习规划。",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "zh-CN",
+            "publisher": {
+              "@id": "https://www.ieltswriting.online/#organization"
+            },
+            "featureList": [
+              "Task 1 和 Task 2 出题与真题练习",
+              "四项模拟评分、中文总评和原文逐句批注",
+              "60 分钟双任务完整机考模拟",
+              "31 项技能错题专项与 14 天自适应学习规划"
+            ]
+          }
+        ]
+      }
+    },
+    "style": {
+      "background-color": "rgb(250, 249, 245)",
+      "color": "rgb(20, 20, 19)",
+      "font-family": "Inter, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif",
+      "--font-editorial": "\"Iowan Old Style\", \"Palatino Linotype\", Palatino, Georgia, \"Songti SC\", \"Noto Serif CJK SC\", SimSun, serif",
+      "--home-rule-subtle": "#e7e4dc",
+      "--home-control-border": "#cbc7bc",
+      "--home-solid-bg": "#141413",
+      "--home-solid-ink": "#faf9f5",
+      "--radius-button": "10px"
+    },
+    "controls": {
+      "toolbarHeights": [
+        36,
+        36,
+        36,
+        36,
+        36
+      ],
+      "toolbarCenters": [
+        106,
+        106,
+        106,
+        106,
+        106
+      ],
+      "dateHeights": [
+        36,
+        36
+      ],
+      "introGap": 24,
+      "formHeights": [
+        40,
+        40
+      ],
+      "viewports": [
+        1920,
+        1280,
+        1024,
+        768,
+        390,
+        320
+      ]
+    },
+    "images": {
+      "desktop-light-home.png": "f9b1e050a679b2c5f25b74e43e5981c0302b60343335db952a12c5beafad6f02",
+      "desktop-light-home-review.png": "80da84fe490bf640a8ec5b8a8a75831a8e730fc9345017ce66275d7acc53ed93",
+      "desktop-light-papers.png": "2acb00d24c3cbec6bc47fdc5a8693b537fb01872e779ee3588bfa4126be3e94c",
+      "desktop-light-papers-advanced.png": "b654cfe3a65ad8d442579b8fad9098846d387f02a62c39d21df931eae526290c",
+      "desktop-light-practice-confirm.png": "4f46d11719318c8d26dc6c9d56ffeca48b5a77e29b6492c21e18daf6d4fd9ccd",
+      "desktop-light-practice-confirm-keyboard.png": "1d892622635d5b3dfd3a22bd1a97423b292bf6da617e6f07c3a54d937fb25edd"
+    }
+  },
+  {
+    "stage": "A",
+    "device": "desktop",
+    "theme": "dark",
+    "browser": "159.0.8154.6",
+    "seo": {
+      "title": "雅思写作 AI 批改、出题与机考模拟",
+      "canonical": "https://www.ieltswriting.online",
+      "description": "空与梦是基于 IELTS 写作评分标准的 AI 写作批改与学习平台，提供 Task 1 和 Task 2 出题与真题练习、60 分钟机考模拟、四项模拟估分、中文逐句批注、错题专项与 14 天自适应学习规划。",
+      "openGraphUrl": "https://www.ieltswriting.online",
+      "schema": {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://www.ieltswriting.online/#organization",
+            "name": "空与梦的雅思写作",
+            "url": "https://www.ieltswriting.online/",
+            "logo": "https://www.ieltswriting.online/brand/kongyumeng-logo-128.webp"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://www.ieltswriting.online/#website",
+            "name": "空与梦的雅思写作",
+            "url": "https://www.ieltswriting.online/",
+            "inLanguage": "zh-CN",
+            "publisher": {
+              "@id": "https://www.ieltswriting.online/#organization"
+            },
+            "about": {
+              "@id": "https://www.ieltswriting.online/#application"
+            }
+          },
+          {
+            "@type": [
+              "SoftwareApplication",
+              "WebApplication"
+            ],
+            "@id": "https://www.ieltswriting.online/#application",
+            "name": "空与梦的雅思写作",
+            "url": "https://www.ieltswriting.online/",
+            "description": "空与梦提供雅思 Task 1 和 Task 2 出题与真题练习、四项模拟估分、中文逐句批注、60 分钟机考模拟与 14 天自适应学习规划。",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "zh-CN",
+            "publisher": {
+              "@id": "https://www.ieltswriting.online/#organization"
+            },
+            "featureList": [
+              "Task 1 和 Task 2 出题与真题练习",
+              "四项模拟评分、中文总评和原文逐句批注",
+              "60 分钟双任务完整机考模拟",
+              "31 项技能错题专项与 14 天自适应学习规划"
+            ]
+          }
+        ]
+      }
+    },
+    "style": {
+      "background-color": "rgb(21, 21, 21)",
+      "color": "rgb(243, 240, 233)",
+      "font-family": "Inter, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", sans-serif",
+      "--font-editorial": "\"Iowan Old Style\", \"Palatino Linotype\", Palatino, Georgia, \"Songti SC\", \"Noto Serif CJK SC\", SimSun, serif",
+      "--home-rule-subtle": "#2e2d28",
+      "--home-control-border": "#555148",
+      "--home-solid-bg": "#f3f0e9",
+      "--home-solid-ink": "#141413",
+      "--radius-button": "10px"
+    },
+    "controls": {
+      "toolbarHeights": [
+        36,
+        36,
+        36,
+        36,
+        36
+      ],
+      "toolbarCenters": [
+        106,
+        106,
+        106,
+        106,
+        106
+      ],
+      "dateHeights": [
+        36,
+        36
+      ],
+      "introGap": 24,
+      "formHeights": [
+        40,
+        40
+      ],
+      "viewports": [
+        1920,
+        1280,
+        1024,
+        768,
+        390,
+        320
+      ]
+    },
+    "images": {
+      "desktop-dark-home.png": "cb17d4b52c8463db4fa92c88985baa5eb0e3d92caa4c5943135381585710f145",
+      "desktop-dark-home-review.png": "147b9baa284629cd11aa3f0f94b3b0a4c58fc8c65c6bc5a818e5b58ea6e95d7e",
+      "desktop-dark-papers.png": "9b24f14c760bccd49d61c14ba9a9138ed69a2dbbf0efacbaeffd98e5b8881fe5",
+      "desktop-dark-papers-advanced.png": "0dba46b1cbc71d92a87ef3d5553e693103e724fe00735a72c08d7846228c0831",
+      "desktop-dark-practice-confirm.png": "f5085f75ea579659d635ad2a6f57bba98a95ce4db3cb72ea7cfa8bd94de78cab",
+      "desktop-dark-practice-confirm-keyboard.png": "0f6b7b1e03fcfa4e82650ada7d1aaaeda68b82dd1368a8e0196d8f6c0a3b305f"
+    }
+  },
+  {
+    "stage": "A",
+    "device": "phone",
+    "theme": "light",
+    "browser": "27.2",
+    "seo": {
+      "title": "雅思写作 AI 批改、出题与机考模拟",
+      "canonical": "https://www.ieltswriting.online",
+      "description": "空与梦是基于 IELTS 写作评分标准的 AI 写作批改与学习平台，提供 Task 1 和 Task 2 出题与真题练习、60 分钟机考模拟、四项模拟估分、中文逐句批注、错题专项与 14 天自适应学习规划。",
+      "openGraphUrl": "https://www.ieltswriting.online",
+      "schema": {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://www.ieltswriting.online/#organization",
+            "name": "空与梦的雅思写作",
+            "url": "https://www.ieltswriting.online/",
+            "logo": "https://www.ieltswriting.online/brand/kongyumeng-logo-128.webp"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://www.ieltswriting.online/#website",
+            "name": "空与梦的雅思写作",
+            "url": "https://www.ieltswriting.online/",
+            "inLanguage": "zh-CN",
+            "publisher": {
+              "@id": "https://www.ieltswriting.online/#organization"
+            },
+            "about": {
+              "@id": "https://www.ieltswriting.online/#application"
+            }
+          },
+          {
+            "@type": [
+              "SoftwareApplication",
+              "WebApplication"
+            ],
+            "@id": "https://www.ieltswriting.online/#application",
+            "name": "空与梦的雅思写作",
+            "url": "https://www.ieltswriting.online/",
+            "description": "空与梦提供雅思 Task 1 和 Task 2 出题与真题练习、四项模拟估分、中文逐句批注、60 分钟机考模拟与 14 天自适应学习规划。",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "zh-CN",
+            "publisher": {
+              "@id": "https://www.ieltswriting.online/#organization"
+            },
+            "featureList": [
+              "Task 1 和 Task 2 出题与真题练习",
+              "四项模拟评分、中文总评和原文逐句批注",
+              "60 分钟双任务完整机考模拟",
+              "31 项技能错题专项与 14 天自适应学习规划"
+            ]
+          }
+        ]
+      }
+    },
+    "style": {
+      "background-color": "rgb(250, 249, 245)",
+      "color": "rgb(20, 20, 19)",
+      "font-family": "Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, sans-serif",
+      "--font-editorial": "\"Iowan Old Style\", \"Palatino Linotype\", Palatino, Georgia, \"Songti SC\", \"Noto Serif CJK SC\", SimSun, serif",
+      "--home-rule-subtle": "#e7e4dc",
+      "--home-control-border": "#cbc7bc",
+      "--home-solid-bg": "#141413",
+      "--home-solid-ink": "#faf9f5",
+      "--radius-button": "10px"
+    },
+    "controls": {
+      "toolbarHeights": [
+        44,
+        44,
+        44,
+        44,
+        44
+      ],
+      "toolbarCenters": [
+        106,
+        158,
+        158,
+        158,
+        210
+      ],
+      "dateHeights": [
+        44,
+        44
+      ],
+      "introGap": 20,
+      "formHeights": [
+        44,
+        44
+      ],
+      "viewports": []
+    },
+    "images": {
+      "phone-light-home.png": "578de6062f09c7e10cf300b0599b6a350520a7572a8cd42da60c0aea7dc34574",
+      "phone-light-home-review.png": "d34c4b1b64f38f4b5e0f1f2316d9aa72ad94c73e6d61aa9c9f6d1c6edef37828",
+      "phone-light-papers.png": "3e776573e59ef10f56d27aab0fdc45c66808094ed8180dfb10349829339f7110",
+      "phone-light-papers-advanced.png": "3f961d8ada5dc1b51f2bb3eddea1abdca7a3eafa3881ce5abbe356173fc9c6df",
+      "phone-light-practice-confirm.png": "4ba371f7bae7074f13d264350b872041f6ee94570ab26bed0f8dee4d048ef88b",
+      "phone-light-practice-confirm-keyboard.png": "89d6639f12ced438c2ff00ee2a06dcb2a61f1789509150c505bee48403a71e8d"
+    }
+  },
+  {
+    "stage": "A",
+    "device": "phone",
+    "theme": "dark",
+    "browser": "27.2",
+    "seo": {
+      "title": "雅思写作 AI 批改、出题与机考模拟",
+      "canonical": "https://www.ieltswriting.online",
+      "description": "空与梦是基于 IELTS 写作评分标准的 AI 写作批改与学习平台，提供 Task 1 和 Task 2 出题与真题练习、60 分钟机考模拟、四项模拟估分、中文逐句批注、错题专项与 14 天自适应学习规划。",
+      "openGraphUrl": "https://www.ieltswriting.online",
+      "schema": {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://www.ieltswriting.online/#organization",
+            "name": "空与梦的雅思写作",
+            "url": "https://www.ieltswriting.online/",
+            "logo": "https://www.ieltswriting.online/brand/kongyumeng-logo-128.webp"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://www.ieltswriting.online/#website",
+            "name": "空与梦的雅思写作",
+            "url": "https://www.ieltswriting.online/",
+            "inLanguage": "zh-CN",
+            "publisher": {
+              "@id": "https://www.ieltswriting.online/#organization"
+            },
+            "about": {
+              "@id": "https://www.ieltswriting.online/#application"
+            }
+          },
+          {
+            "@type": [
+              "SoftwareApplication",
+              "WebApplication"
+            ],
+            "@id": "https://www.ieltswriting.online/#application",
+            "name": "空与梦的雅思写作",
+            "url": "https://www.ieltswriting.online/",
+            "description": "空与梦提供雅思 Task 1 和 Task 2 出题与真题练习、四项模拟估分、中文逐句批注、60 分钟机考模拟与 14 天自适应学习规划。",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "zh-CN",
+            "publisher": {
+              "@id": "https://www.ieltswriting.online/#organization"
+            },
+            "featureList": [
+              "Task 1 和 Task 2 出题与真题练习",
+              "四项模拟评分、中文总评和原文逐句批注",
+              "60 分钟双任务完整机考模拟",
+              "31 项技能错题专项与 14 天自适应学习规划"
+            ]
+          }
+        ]
+      }
+    },
+    "style": {
+      "background-color": "rgb(21, 21, 21)",
+      "color": "rgb(243, 240, 233)",
+      "font-family": "Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, sans-serif",
+      "--font-editorial": "\"Iowan Old Style\", \"Palatino Linotype\", Palatino, Georgia, \"Songti SC\", \"Noto Serif CJK SC\", SimSun, serif",
+      "--home-rule-subtle": "#2e2d28",
+      "--home-control-border": "#555148",
+      "--home-solid-bg": "#f3f0e9",
+      "--home-solid-ink": "#141413",
+      "--radius-button": "10px"
+    },
+    "controls": {
+      "toolbarHeights": [
+        44,
+        44,
+        44,
+        44,
+        44
+      ],
+      "toolbarCenters": [
+        106,
+        158,
+        158,
+        158,
+        210
+      ],
+      "dateHeights": [
+        44,
+        44
+      ],
+      "introGap": 20,
+      "formHeights": [
+        44,
+        44
+      ],
+      "viewports": []
+    },
+    "images": {
+      "phone-dark-home.png": "cca787d5d9da3c7d857ce07d03b335fafab25b52e868a26900e22e99403eb4f4",
+      "phone-dark-home-review.png": "ab982bfc6ee9792de4845580a4717d3de4fde22092cee086360a3eb67ba9d890",
+      "phone-dark-papers.png": "37b128d9735ef477be64a6cb109ec2742394d50b0eaf8883d585d388484f4df6",
+      "phone-dark-papers-advanced.png": "2595e73c5a017a067fb419bd3ad58e9aedf791a4bb1b49e4e6967bae50015be5",
+      "phone-dark-practice-confirm.png": "5f08fc2d7fef67d1d26ba13cb10b36ea48a94c8d7bc4f975f7bfdacb03776570",
+      "phone-dark-practice-confirm-keyboard.png": "ca950bbad92ec668ca3aa62fc2f4c0479070a3a7902e739f49874a419e1b34f0"
+    }
+  }
+]

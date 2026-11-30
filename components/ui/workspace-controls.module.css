@@ -1,0 +1,261 @@
+.frame {
+  --workspace-control: var(--control-md);
+  --workspace-control-font: var(--font-body);
+  --ds-border: var(--workspace-divider, #e7e4dc);
+  padding-block: var(--space-6) calc(var(--space-8) + env(safe-area-inset-bottom, 0px));
+}
+
+:global(.app-content):has(> .frame) {
+  padding: 0;
+}
+
+:global(.app-main):has(> :global(.app-content) > .frame) > :global(.app-header) {
+  border-block-end-color: var(--workspace-divider, #e7e4dc);
+}
+
+@media (prefers-color-scheme: dark) {
+  :is(.frame, :global(.app-main):has(> :global(.app-content) > .frame)) {
+    --workspace-divider: #2e2d28;
+  }
+}
+
+.frame :global(.ds-field) {
+  --field-border: var(--ds-control-border);
+}
+
+.frame :global(.ds-field)[aria-invalid="true"] {
+  --field-border: var(--ds-danger);
+}
+
+.frame :global(.ds-field):focus {
+  border-color: var(--field-border);
+}
+
+.frame :is(:global(.ds-button), :global(.ds-field), :global(.ds-tab)):focus-visible {
+  outline: var(--focus-width) solid var(--ds-focus);
+  outline-offset: var(--focus-offset);
+}
+
+@media (forced-colors: none) {
+  .frame[data-focus-input="pointer"] :is(
+    :global(.ds-button), :global(.ds-field), :global(.ds-tab)
+  ):focus {
+    outline: none;
+    box-shadow: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .frame :is(:global(.ds-field), :global(.ds-button), :global(.ds-tab)):focus {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.formFields {
+  --workspace-control: var(--control-lg);
+  display: grid;
+  gap: var(--space-4);
+}
+
+.frame .formFields label:has(:global(.ds-field)) {
+  gap: 6px;
+}
+
+.frame :where(.toolbar, .formFields) :is(
+  :global(.ds-button), input:global(.ds-field), select:global(.ds-field)
+) {
+  min-block-size: var(--workspace-control);
+  border-radius: var(--radius-button);
+  font: 500 var(--workspace-control-font)/1.25 var(--font-ui);
+  padding-block: var(--space-2);
+}
+
+.frame :where(.toolbar, .formFields) :global(.ds-icon-button) {
+  inline-size: var(--workspace-control);
+  padding-inline: 0;
+}
+
+.frame select:global(.ds-field) {
+  appearance: none;
+  padding-inline-end: var(--space-8);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%238d887e' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-position: right var(--space-2) center;
+  background-size: 16px;
+  background-repeat: no-repeat;
+}
+
+@supports (appearance: base-select) {
+  .frame select:global(.ds-field) {
+    appearance: base-select;
+    align-items: center;
+    background-image: none;
+    padding-inline-end: var(--space-3);
+  }
+
+  .frame select:global(.ds-field)::picker(select) {
+    appearance: base-select;
+    margin-block: var(--space-1);
+    border: 1px solid var(--ds-border);
+    border-radius: var(--radius-popover);
+    padding: var(--space-1);
+    background: var(--ds-surface);
+    color: var(--ds-ink);
+    box-shadow: var(--ds-shadow);
+  }
+
+  .frame select:global(.ds-field)::picker-icon {
+    color: var(--ds-muted);
+    font-size: var(--font-caption);
+  }
+
+  .frame select:global(.ds-field) option {
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-icon);
+  }
+
+  .frame select:global(.ds-field) option:is(:checked, :hover) {
+    background: var(--ds-hover);
+  }
+}
+
+@media (forced-colors: active) {
+  .frame select:global(.ds-field) {
+    appearance: auto;
+    background-image: none;
+    padding-inline-end: var(--space-3);
+  }
+}
+
+.search {
+  position: relative;
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+}
+
+.search > :global(.ds-field) {
+  inline-size: 100%;
+  padding-inline-end: calc(var(--workspace-control) + var(--space-4));
+}
+
+.searchAction,
+.searchIcon {
+  position: absolute;
+  inset-inline-end: 0;
+}
+
+.searchAction {
+  inset-block: 0;
+  inline-size: var(--workspace-control);
+  padding-inline: 0;
+}
+
+.searchIcon {
+  inset-block-start: 50%;
+  margin-inline-end: var(--space-3);
+  transform: translateY(-50%);
+  color: var(--ds-muted);
+  pointer-events: none;
+}
+
+.range {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.range legend {
+  padding: 0;
+  margin-block-end: 6px;
+  color: var(--ds-muted);
+  font: 500 var(--font-label)/1.4 var(--font-ui);
+}
+
+.rangeFields {
+  display: grid;
+  grid-template-columns: minmax(0, 9.625rem) auto minmax(0, 9.625rem);
+  justify-content: start;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ds-muted);
+  font: 500 var(--workspace-control-font)/1.25 var(--font-ui);
+}
+
+.date {
+  position: relative;
+  display: inline-grid;
+  min-inline-size: 0;
+}
+
+.frame .date > :global(.ds-field) {
+  padding-block: 6px;
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+
+.date > [data-empty]:not(:focus) {
+  color: transparent;
+}
+
+.date > [data-empty]:not(:focus)::-webkit-datetime-edit {
+  color: transparent;
+}
+
+.datePlaceholder {
+  position: absolute;
+  inset-inline-start: calc(var(--space-3) + 1px);
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  color: var(--ds-muted);
+  pointer-events: none;
+}
+
+.date:focus-within > .datePlaceholder {
+  visibility: hidden;
+}
+
+@media (forced-colors: active) {
+  .date > [data-empty]:not(:focus) {
+    forced-color-adjust: none;
+    background: Canvas;
+    border-color: ButtonText;
+  }
+
+  .datePlaceholder {
+    color: CanvasText;
+  }
+}
+
+@media (pointer: coarse) {
+  .frame,
+  .formFields {
+    --workspace-control: var(--control-touch);
+    --workspace-control-font: max(1rem, var(--font-body));
+  }
+}
+
+@media (max-width: 35rem) {
+  .frame {
+    padding-block-start: var(--space-5);
+  }
+
+  .search {
+    flex-basis: 100%;
+  }
+}
+
+.frame :global(.ds-state) {
+  min-block-size: 0;
+  padding: var(--space-4) 0;
+  justify-items: start;
+  text-align: start;
+}

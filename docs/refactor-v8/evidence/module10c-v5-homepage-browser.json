@@ -70,7 +70,7 @@
     },
     "images": {
       "desktop-light-home.png": "f9b1e050a679b2c5f25b74e43e5981c0302b60343335db952a12c5beafad6f02",
-      "desktop-light-home-review.png": "11f9e9f856a52b58d4519db51ea4356277195253a57019ecd93d700e378c8395"
+      "desktop-light-home-review.png": "80da84fe490bf640a8ec5b8a8a75831a8e730fc9345017ce66275d7acc53ed93"
     }
   },
   {
@@ -144,7 +144,7 @@
     },
     "images": {
       "desktop-dark-home.png": "cb17d4b52c8463db4fa92c88985baa5eb0e3d92caa4c5943135381585710f145",
-      "desktop-dark-home-review.png": "b137cb9946784b8fda4ab755ce56f1253423ed4aba776d02e871c07dfa9911fc"
+      "desktop-dark-home-review.png": "147b9baa284629cd11aa3f0f94b3b0a4c58fc8c65c6bc5a818e5b58ea6e95d7e"
     }
   },
   {
@@ -217,8 +217,8 @@
       "--radius-button": "10px"
     },
     "images": {
-      "phone-light-home.png": "1e823eb300e698f62c1407003be0a94f7666e72c60e0c09c1fc8f86d8d4e4233",
-      "phone-light-home-review.png": "39b9249bacf1495920afe0fc513b9884af0e631178a065c1c84efefa9169c298"
+      "phone-light-home.png": "578de6062f09c7e10cf300b0599b6a350520a7572a8cd42da60c0aea7dc34574",
+      "phone-light-home-review.png": "d34c4b1b64f38f4b5e0f1f2316d9aa72ad94c73e6d61aa9c9f6d1c6edef37828"
     }
   },
   {
@@ -291,8 +291,8 @@
       "--radius-button": "10px"
     },
     "images": {
-      "phone-dark-home.png": "9002f1ce62f3a609fb14b69c443cdc05d859ba9f1ce12e0cb7b8a66f87ceb7a4",
-      "phone-dark-home-review.png": "63ebe19387bc663a1e15a65b515fc6b1849364c6fe8a632e1631bb50a10ee597"
+      "phone-dark-home.png": "cca787d5d9da3c7d857ce07d03b335fafab25b52e868a26900e22e99403eb4f4",
+      "phone-dark-home-review.png": "ab982bfc6ee9792de4845580a4717d3de4fde22092cee086360a3eb67ba9d890"
     }
   }
 ]

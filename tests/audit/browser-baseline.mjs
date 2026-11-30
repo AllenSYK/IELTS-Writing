@@ -14,8 +14,10 @@ import { adaptiveFixture, verifyModule07 } from './module07-browser.mjs'
 import { membershipFixture, verifyModule08 } from './module08-browser.mjs'
 import { memberQuotaFixture, verifyQuotaSidebar } from './module03-browser.mjs'
 
-const appOrigin = 'http://127.0.0.1:47331'
-const dbOrigin = 'http://127.0.0.1:47330'
+const dbPort = Number(process.env.IELTS_BROWSER_DB_PORT || 47330)
+const appPort = dbPort + 1
+const appOrigin = 'http://127.0.0.1:' + appPort
+const dbOrigin = 'http://127.0.0.1:' + dbPort
 const output = process.argv[2]
 const expected = process.argv[3]
 assert.ok(output, 'Pass an artifact directory and optionally the baseline PNG directory.')
@@ -174,11 +176,11 @@ const fixture = createServer(async (request, response) => {
   return row(null)
 })
 
-fixture.listen(47330, '127.0.0.1')
+fixture.listen(dbPort, '127.0.0.1')
 await once(fixture, 'listening')
 const devRuntime = module06Ai || process.env.MODULE10C_V4_DEV === '1'
 const runtimeArgs = devRuntime ? ['dev', '--webpack'] : ['start']
-const app = spawn(process.execPath, ['node_modules/next/dist/bin/next', ...runtimeArgs, '--hostname', '127.0.0.1', '--port', '47331'], {
+const app = spawn(process.execPath, ['node_modules/next/dist/bin/next', ...runtimeArgs, '--hostname', '127.0.0.1', '--port', String(appPort)], {
   // Use a build made with the same local URL. Run from a sandbox copy without .env files.
   env: { PATH: process.env.PATH, NEXT_TELEMETRY_DISABLED: '1', NEXT_PUBLIC_SUPABASE_URL: dbOrigin,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: 'local-fixture-anon', SUPABASE_SERVICE_ROLE_KEY: 'local-fixture-service',
@@ -239,7 +241,7 @@ try {
   }
   if (v5Stage) {
     const { verifyV5Stage } = await import('./module10c-v5-browser.mjs')
-    report.module10cV5 = await verifyV5Stage({ stage: v5Stage, appOrigin, output, baseline: process.env.MODULE10C_V5_HOMEPAGE_BASELINE })
+    report.module10cV5 = await verifyV5Stage({ stage: v5Stage, appOrigin, cookie, output, baseline: process.env.MODULE10C_V5_HOMEPAGE_BASELINE })
   } else if (v4Stage) {
     const { verifyV4Stage } = await import('./module10c-v4-browser.mjs')
     report.module10cV4 = await verifyV4Stage({ stage: v4Stage, appOrigin, cookie, adminCookie, writer, recordId, output })

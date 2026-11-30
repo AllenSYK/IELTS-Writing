@@ -29,7 +29,7 @@ function pageMeta(pathname: string) {
 }
 
 const contentHeadingRoutes = new Set([
-  '/practice', '/practice/upload', '/ielts/past-papers', '/result', '/history', '/study-plan', '/analytics',
+  '/practice', '/practice/upload', '/result', '/history', '/study-plan', '/analytics',
   '/study-plan/errors', '/study-plan/errors/skills', '/billing', '/billing/invitations', '/settings', '/support'
 ])
 

@@ -5,11 +5,15 @@ import { useLayoutEffect, useRef, type PointerEvent } from 'react'
 export function useNativeModal(open: boolean, dismissOnBackdrop: boolean) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const pointerStartedOutside = useRef(false)
+  const focusBeforeOpen = useRef<Element | null>(null)
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current
     if (!open || !dialog) return
-    if (!dialog.open) dialog.showModal()
+    if (!dialog.open) {
+      focusBeforeOpen.current = document.activeElement
+      dialog.showModal()
+    }
     return () => {
       pointerStartedOutside.current = false
       if (dialog.open) dialog.close()
@@ -34,5 +38,5 @@ export function useNativeModal(open: boolean, dismissOnBackdrop: boolean) {
     return shouldDismiss
   }
 
-  return { dialogRef, handleBackdropPress, handleBackdropRelease, resetBackdrop: () => { pointerStartedOutside.current = false } }
+  return { dialogRef, focusBeforeOpen, handleBackdropPress, handleBackdropRelease, resetBackdrop: () => { pointerStartedOutside.current = false } }
 }

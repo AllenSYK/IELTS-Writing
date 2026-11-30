@@ -21,3 +21,9 @@ Claude APP 和网页为视觉参照。本系统使用同一套公共语义 token
 - `ds-stack`、`ds-columns`、`ds-actions`、`ds-inset` 提供纵向节奏、自动折行列、操作区和容器内边距。组件和页面通过同一组语义变量读入尺寸。
 - 交互沿用共享 Button、Input、Select、Checkbox、Radio、TabList、Dialog 和 Drawer。键盘焦点采用统一颜色、宽度和间距。标签页保留紧贴标签区域的轮廓。
 - 页面可调整内容间的布局关系。Task 1 绘图、协议、生成逻辑、变量映射和裁切宽度按图表回归保护。
+
+## 10C V5-A · 工作台代表控件
+
+以用户确认的 Antigravity 首页作为视觉参考。工作台使用自有作用域，暖浅色画布 #FAF9F5，普通分隔线浅色 #E7E4DC、深色 #2E2D28。工具栏、主表单、粗指针触控最小块高为 36、40、44px。文本可放大并驱动控件增高。Select 保持 HTML 表单和键盘语义，由支持的浏览器启用可定制选择器，其他浏览器保留原生选单。
+
+共享 `WorkspaceFrame`、`Toolbar`、`FormFields`、`SearchInput` 和 `DateRangePicker` 复用既有 Button、IconButton、Input、Select、Dialog、Popover、Tabs、SegmentedControl、ListRow 等公共控件。搜索表单中的文本框与下拉框各自保留自然 Tab 顺序。 [页面约定](PAGE-LAYOUT-CONTRACTS.md) [焦点审计](FOCUS-STATE-AUDIT.md)

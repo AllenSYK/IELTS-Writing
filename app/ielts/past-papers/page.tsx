@@ -1,13 +1,14 @@
 'use client'
 
 import Link from 'next/link'
-import { PageFrame, PageHeading } from '@/components/ui/layout'
+import { DateRangePicker, SearchInput, Toolbar, WorkspaceFrame } from '@/components/ui/WorkspaceControls'
+import styles from './past-papers.module.css'
 import { useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
 import { safeSourceUrl } from '@/lib/question-bank/source-metadata'
 import { fetchJson } from '@/lib/api/client'
 import { useRouteState } from '@/lib/use-route-state'
-import { Button, Input, Select, Panel, ErrorState } from '@/components/ui/controls'
+import { Button, EmptyState, Input, Panel, Select, ErrorState } from '@/components/ui/controls'
 import { Icon } from '@/components/app-ui'
 import { PastPaperPageSkeleton, PastPaperSkeleton, QuestionBankLoadingStatus } from '@/components/loading/PastPaperSkeleton'
 import { useUserSession } from '@/components/auth/UserSessionProvider'
@@ -72,8 +73,9 @@ const defaultFilters: Filters = {
 function countActiveFilters(filters: Filters): number {
   let count = 0
   for (const [key, val] of Object.entries(filters)) {
-    if (key === 'search') { if (val) count++ }
-    else if (val && val !== 'all') count++
+    if (key === 'task1VisualType' && filters.taskType === 'task2') continue
+    if (key === 'task2QuestionType' && filters.taskType === 'task1') continue
+    if (val && val !== 'all') count++
   }
   return count
 }
@@ -100,6 +102,7 @@ export default function PastPapersPage() {
   }, [userId, seed, setSeed])
   const [loadingHint, setLoadingHint] = useState<string>('')
   const activeRequestRef = useRef<AbortController | null>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
 
   const pageSize = 12
 
@@ -131,8 +134,8 @@ export default function PastPapersPage() {
     if (filters.taskType !== 'all') params.set('taskType', filters.taskType)
     if (filters.frequencyLevel !== 'all') params.set('frequencyLevel', filters.frequencyLevel)
     if (filters.sourceType !== 'all') params.set('sourceType', filters.sourceType)
-    if (filters.task1VisualType !== 'all') params.set('task1VisualType', filters.task1VisualType)
-    if (filters.task2QuestionType !== 'all') params.set('task2QuestionType', filters.task2QuestionType)
+    if (filters.taskType !== 'task2' && filters.task1VisualType !== 'all') params.set('task1VisualType', filters.task1VisualType)
+    if (filters.taskType !== 'task1' && filters.task2QuestionType !== 'all') params.set('task2QuestionType', filters.task2QuestionType)
     if (filters.topic !== 'all') params.set('topic', filters.topic)
     if (filters.year !== 'all') params.set('year', filters.year)
     if (filters.search) params.set('search', filters.search)
@@ -195,6 +198,7 @@ export default function PastPapersPage() {
     setFilters(defaultFilters)
     setSearchInput('')
     setPage(1)
+    searchRef.current?.focus({ preventScroll: true })
   }
 
   function handleSearch() {
@@ -249,123 +253,65 @@ export default function PastPapersPage() {
     : Array.from({ length: 12 }, (_, i) => 2025 - i).map((y) => ({ value: String(y), label: String(y) }))
 
   return (
-    <PageFrame width="wide">
-      <PageHeading title="雅思真题" actions={
-        <a href="/practice" className="ds-button ds-button--secondary">返回写作练习</a>
-      } />
+    <WorkspaceFrame width="wide" aria-label="雅思真题">
       <div className="ds-stack">
-        <Panel className="ds-inset">
-          <search className="ds-stack" aria-label="真题筛选">
-          {/* Sort selector and shuffle button */}
-          <div className="ds-actions">
-            <label className="ds-actions">
-              <span className="ui-label">排序</span>
-              <Select
-                className="filter-select"
-                value={sort}
-                onChange={(e) => handleSortChange(e.target.value as SortMode)}
-              >
-                {SortOptions.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
-              </Select>
-            </label>
-            {sort === 'random' && (
-              <Button variant="secondary" type="button" onClick={handleShuffle}>
-                <Icon name="shuffle" size={16} />
-                换一批
-              </Button>
-            )}
-            {sort === 'random' && (
-              <span className="ui-label" style={{ color: 'var(--on-surface-variant)' }}>
-                每次浏览顺序不同，翻页不会重复
-              </span>
-            )}
-          </div>
-
-          <div className="ds-filter-grid">
-            <FilterSelect label="任务类型" value={filters.taskType} onChange={(v) => updateFilter('taskType', v)}
-              options={[{ value: 'all', label: '全部' }, { value: 'task1', label: 'Task 1' }, { value: 'task2', label: 'Task 2' }, { value: 'full_test', label: '完整套题' }]} />
-
-            <FilterSelect label="频率" value={filters.frequencyLevel} onChange={(v) => updateFilter('frequencyLevel', v)}
-              options={[{ value: 'all', label: '全部' }, ...Object.entries(PastPaperFrequencyLabels).map(([k, v]) => ({ value: k, label: v }))]} />
-
-            <FilterSelect label="来源" value={filters.sourceType} onChange={(v) => updateFilter('sourceType', v)}
-              options={[{ value: 'all', label: '全部' }, ...PastPaperSourceFilterOptions]} />
-
-            <FilterSelect label="场次" value={filters.examSession} onChange={(v) => updateFilter('examSession', v)}
-              options={[{ value: 'all', label: '全部场次' }, ...Object.entries(ExamSessionLabels).map(([k, v]) => ({ value: k, label: v }))]} />
-
-            <FilterSelect label="考试形式" value={filters.examMode} onChange={(v) => updateFilter('examMode', v)}
-              options={[{ value: 'all', label: '全部' }, ...Object.entries(ExamModeLabels).map(([k, v]) => ({ value: k, label: v }))]} />
-
-            <FilterSelect label="完整度" value={filters.completeness} onChange={(v) => updateFilter('completeness', v)}
-              options={[{ value: 'all', label: '全部' }, ...Object.entries(CompletenessLabels).map(([k, v]) => ({ value: k, label: v }))]} />
-          </div>
-
-          <Button
-            variant="secondary"
-            type="button"
-            onClick={() => setShowAdvanced(!showAdvanced)}
-            aria-expanded={showAdvanced} aria-controls="past-paper-advanced"
-          >
-            {showAdvanced ? '收起高级筛选' : '展开高级筛选'}
-          </Button>
-
+        <form className={styles.filters} role="search" aria-label="真题筛选"
+          onSubmit={(event) => { event.preventDefault(); handleSearch() }}>
+          <Toolbar label="真题工具栏">
+            <SearchInput ref={searchRef} aria-label="搜索题目、关键词、来源" placeholder="搜索题目、关键词、来源"
+              value={searchInput} onChange={(event) => setSearchInput(event.target.value)} submitLabel="搜索" />
+            <Select aria-label="任务类型" value={filters.taskType} onChange={(event) => updateFilter('taskType', event.target.value)}>
+              <option value="all">全部任务</option>
+              <option value="task1">Task 1</option>
+              <option value="task2">Task 2</option>
+              <option value="full_test">完整套题</option>
+            </Select>
+            <Select aria-label="排序" value={sort} onChange={(event) => handleSortChange(event.target.value as SortMode)}>
+              {SortOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </Select>
+            <Button variant="secondary" onClick={() => setShowAdvanced(!showAdvanced)}
+              aria-expanded={showAdvanced} aria-controls="past-paper-advanced">高级筛选</Button>
+            {sort === 'random' && <Button variant="quiet" onClick={handleShuffle}>
+              <Icon name="shuffle" size={16} /> 换一批
+            </Button>}
+          </Toolbar>
           <div id="past-paper-advanced" hidden={!showAdvanced}>
-            {showAdvanced && <div className="ds-filter-grid">
-              <FilterSelect label="Task 1 类型" value={filters.task1VisualType} onChange={(v) => updateFilter('task1VisualType', v)}
-                options={[{ value: 'all', label: '全部' }, ...Object.entries(Task1VisualTypeLabels).map(([k, v]) => ({ value: k, label: v }))]} />
-
-              <FilterSelect label="Task 2 题型" value={filters.task2QuestionType} onChange={(v) => updateFilter('task2QuestionType', v)}
-                options={[{ value: 'all', label: '全部' }, ...Object.entries(Task2QuestionTypeLabels).map(([k, v]) => ({ value: k, label: v }))]} />
-
-              <FilterSelect label="主题" value={filters.topic} onChange={(v) => updateFilter('topic', v)}
-                options={[{ value: 'all', label: '全部' }, ...Object.entries(PastPaperTopicLabels).map(([k, v]) => ({ value: k, label: v }))]} />
-
-              <FilterSelect label="年份" value={filters.year} onChange={(v) => updateFilter('year', v)}
-                options={[{ value: 'all', label: '全部年份' }, ...yearOptions]} />
-
-              <label className="ds-field-group">
-                <span>考试地区 </span>
-                <Input type="text" value={filters.region ?? ''} maxLength={100}
-                  onChange={(e) => updateFilter('region', e.target.value)} />
-              </label>
-              <label className="ds-field-group">
-                <span>考试日期从</span>
-                <Input
-                  type="date"
-                  value={filters.examDateFrom}
-                  onChange={(e) => updateFilter('examDateFrom', e.target.value)}
-                />
-              </label>
-              <label className="ds-field-group">
-                <span>到</span>
-                <Input
-                  type="date"
-                  value={filters.examDateTo}
-                  onChange={(e) => updateFilter('examDateTo', e.target.value)}
-                />
-              </label>
+            {showAdvanced && <div className={styles.advanced}>
+              <Toolbar label="高级真题筛选条件" className={styles.advancedFields}>
+                <FilterSelect label="频率" value={filters.frequencyLevel} onChange={(v) => updateFilter('frequencyLevel', v)}
+                  options={[{ value: 'all', label: '全部' }, ...Object.entries(PastPaperFrequencyLabels).map(([k, v]) => ({ value: k, label: v }))]} />
+                <FilterSelect label="来源" value={filters.sourceType} onChange={(v) => updateFilter('sourceType', v)}
+                  options={[{ value: 'all', label: '全部' }, ...PastPaperSourceFilterOptions]} />
+                <FilterSelect label="场次" value={filters.examSession} onChange={(v) => updateFilter('examSession', v)}
+                  options={[{ value: 'all', label: '全部场次' }, ...Object.entries(ExamSessionLabels).map(([k, v]) => ({ value: k, label: v }))]} />
+                <FilterSelect label="考试形式" value={filters.examMode} onChange={(v) => updateFilter('examMode', v)}
+                  options={[{ value: 'all', label: '全部' }, ...Object.entries(ExamModeLabels).map(([k, v]) => ({ value: k, label: v }))]} />
+                <FilterSelect label="完整度" value={filters.completeness} onChange={(v) => updateFilter('completeness', v)}
+                  options={[{ value: 'all', label: '全部' }, ...Object.entries(CompletenessLabels).map(([k, v]) => ({ value: k, label: v }))]} />
+                {filters.taskType !== 'task2' && <FilterSelect label="Task 1 类型" value={filters.task1VisualType}
+                  onChange={(v) => updateFilter('task1VisualType', v)}
+                  options={[{ value: 'all', label: '全部' }, ...Object.entries(Task1VisualTypeLabels).map(([k, v]) => ({ value: k, label: v }))]} />}
+                {filters.taskType !== 'task1' && <FilterSelect label="Task 2 题型" value={filters.task2QuestionType}
+                  onChange={(v) => updateFilter('task2QuestionType', v)}
+                  options={[{ value: 'all', label: '全部' }, ...Object.entries(Task2QuestionTypeLabels).map(([k, v]) => ({ value: k, label: v }))]} />}
+                <FilterSelect label="主题" value={filters.topic} onChange={(v) => updateFilter('topic', v)}
+                  options={[{ value: 'all', label: '全部' }, ...Object.entries(PastPaperTopicLabels).map(([k, v]) => ({ value: k, label: v }))]} />
+                <FilterSelect label="年份" value={filters.year} onChange={(v) => updateFilter('year', v)}
+                  options={[{ value: 'all', label: '全部年份' }, ...yearOptions]} />
+                <label className="ds-field-group">
+                  <span>考试地区</span>
+                  <Input value={filters.region} maxLength={100} onChange={(event) => updateFilter('region', event.target.value)} />
+                </label>
+                <DateRangePicker className={styles.dateRange} label="考试日期" value={{ start: filters.examDateFrom, end: filters.examDateTo }}
+                  onChange={({ start, end }) => {
+                    setFilters((current) => ({ ...current, examDateFrom: start, examDateTo: end }))
+                    setPage(1)
+                  }} />
+              </Toolbar>
             </div>}
           </div>
-
-          <div className="ds-actions">
-            <Input
-              type="search"
-              aria-label="搜索题目、关键词、来源"
-              placeholder="搜索题目、关键词、来源"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-            />
-            <Button variant="secondary" type="button" onClick={handleSearch}>搜索</Button>
-            {activeFilterCount > 0 && (
-              <Button variant="secondary" type="button" onClick={clearAllFilters}>
-                清除筛选{activeFilterCount > 0 ? `（${activeFilterCount}）` : ''}
-              </Button>
-            )}
-          </div>
-          </search>
-        </Panel>
+          {activeFilterCount > 0 && <Button variant="quiet" onClick={clearAllFilters}>清除筛选</Button>}
+        </form>
 
         {isLoading ? (
           <>
@@ -381,16 +327,10 @@ export default function PastPapersPage() {
             )}
           </>
         ) : items.length === 0 ? (
-          <Panel className="empty-state">
-            <Icon name="inbox" size={28} />
-            <h2 className="ui-title-md">{hasData && activeFilterCount > 0 ? '没有符合当前筛选条件的真题' : '暂无已发布真题'}</h2>
-            <p className="ui-body-md">{hasData && activeFilterCount > 0 ? '请调整筛选条件或搜索词。' : '暂时还没有已发布的真题。'}</p>
-            {activeFilterCount > 0 && (
-              <Button variant="secondary" type="button" style={{ marginTop: 12 }} onClick={clearAllFilters}>
-                清除全部筛选
-              </Button>
-            )}
-          </Panel>
+          <EmptyState title={hasData && activeFilterCount > 0 ? '没有符合当前筛选条件的真题' : '暂无已发布真题'}
+            message={hasData && activeFilterCount > 0 ? '请调整筛选条件或搜索词。' : undefined}
+            href={activeFilterCount === 0 ? '/practice' : undefined}
+            action={activeFilterCount === 0 ? '返回写作练习' : undefined} />
         ) : (
           <div className="ds-columns">
             {items.map((item) => (
@@ -407,7 +347,7 @@ export default function PastPapersPage() {
           </div>
         )}
       </div>
-    </PageFrame>
+    </WorkspaceFrame>
   )
 }
 

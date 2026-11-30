@@ -31,7 +31,7 @@ export function Dialog({
 }: DialogProps) {
   const titleId = useId()
   const descriptionId = useId()
-  const { dialogRef, handleBackdropPress, handleBackdropRelease, resetBackdrop } = useNativeModal(open, dismissOnBackdrop)
+  const { dialogRef, focusBeforeOpen, handleBackdropPress, handleBackdropRelease, resetBackdrop } = useNativeModal(open, dismissOnBackdrop)
   return (
     <dialog id={id} ref={dialogRef} className={`ds-dialog ds-dialog--${variant} ${className}`}
       aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined}
@@ -39,8 +39,13 @@ export function Dialog({
       onClose={() => {
         // The native dialog handles normal focus restoration. Safari mouse clicks may leave the trigger unfocused.
         const trigger = triggerRef?.current
+        const dialog = dialogRef.current
+        const focused = document.activeElement
+        // The queued close event can run after the user has moved to another control.
+        if (dialog?.closest('[data-workspace-controls]') && focused && focused !== document.body &&
+          focused !== focusBeforeOpen.current && !dialog.contains(focused)) return
         const activeModal = document.querySelector('dialog:modal')
-        if (!dialogRef.current?.open && trigger?.isConnected && (!activeModal || activeModal.contains(trigger))) {
+        if (!dialog?.open && trigger?.isConnected && (!activeModal || activeModal.contains(trigger))) {
           trigger.focus({ preventScroll: true })
         }
       }}

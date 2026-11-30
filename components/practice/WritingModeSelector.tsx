@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { Upload } from 'lucide-react'
-import { useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { PageHeading } from '@/components/ui/layout'
 import { Panel, Button, Radio, SegmentedControl } from '@/components/ui/controls'
 import { DraftManager } from '@/components/practice/DraftManager'
@@ -82,6 +82,7 @@ export function WritingModeSelector({
     () => modes.find((mode) => mode.recommended)?.mode ?? 'task2'
   )
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const submitRef = useRef<HTMLButtonElement>(null)
   const mode = modes.find((item) => item.mode === activeMode)
   const task1Subtypes = selectedTask1SubtypeOptions(selection.task1ChartType)
   const modeLabels = Object.fromEntries(modes.map((item) => [item.mode, item.title])) as Record<WritingTaskType, string>
@@ -155,13 +156,13 @@ export function WritingModeSelector({
           <div className={`ds-actions ${styles.actions}`}>
             <span>{mode?.minutes} · {mode?.words}</span>
             <Button type="button" variant="secondary" onClick={() => update(DefaultPromptSelection)}>全部随机</Button>
-            <Button type="submit">开始练习</Button>
+            <Button ref={submitRef} type="submit">开始练习</Button>
           </div>
         </form>
       </Panel>
-      <CenteredDialog open={confirmOpen} title={`开始${mode?.title ?? ''}练习？`} onClose={() => setConfirmOpen(false)}
+      <CenteredDialog variant="confirmation" showClose={false} triggerRef={submitRef} open={confirmOpen} title={`开始${mode?.title ?? ''}练习？`} onClose={() => setConfirmOpen(false)}
         footer={<>
-          <Button variant="secondary" onClick={() => setConfirmOpen(false)}>取消</Button>
+          <Button variant="secondary" autoFocus onClick={() => setConfirmOpen(false)}>取消</Button>
           <Link className="ds-button ds-button--primary" href={href} prefetch={false}>确认开始</Link>
         </>}>
         <p>{mode?.minutes} · {mode?.words}</p>
