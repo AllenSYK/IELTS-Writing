@@ -44,9 +44,10 @@ export function MemberQuotaPanel({ userId, active }: { userId: string; active: b
   </section>
 }
 
-export function MembershipCenter({ userId, initialMembership, accountLabel, checkout, returnOrder, paymentAvailable, destination }: {
+export function MembershipCenter({ userId, initialMembership, accountLabel, checkout, returnOrder, paymentAvailable, destination, wordReviewPayment }: {
   userId: string; initialMembership: MembershipSummary; accountLabel: string; checkout?: string; returnOrder?: string;
-  paymentAvailable: boolean; destination?: { href: string; label: string } | null
+  paymentAvailable: boolean; destination?: { href: string; label: string } | null;
+  wordReviewPayment: { href: string; testMode: boolean } | null
 }) {
   const [page, setPage] = useState(1)
   const [qr, setQr] = useState<QrOrder | null>(null)
@@ -108,6 +109,11 @@ export function MembershipCenter({ userId, initialMembership, accountLabel, chec
       </div>
     </section>
     <MemberQuotaPanel userId={userId} active={membership.active} />
+    {wordReviewPayment ? <div className={`${styles.section} ${styles.actions}`}>
+      <a className="ui-secondary-button" href={wordReviewPayment.href} referrerPolicy="no-referrer">
+        雅思单词批改（单次） · £0.30{wordReviewPayment.testMode ? '（测试）' : ''}
+      </a>
+    </div> : null}
     <section className={styles.section} id="orders" aria-labelledby="membership-orders">
       <div className={styles.row}><h2 id="membership-orders">订单</h2><button className="ui-secondary-button" type="button" onClick={() => void mutate()}>刷新订单</button></div>
       <p role="status">{checkoutMessage}</p>
