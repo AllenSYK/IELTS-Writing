@@ -59,9 +59,10 @@ export function MemberQuotaPanel({ userId, active }: { userId: string; active: b
   )
 }
 
-export function MembershipCenter({ userId, initialMembership, accountLabel, checkout, returnOrder, paymentAvailable, destination }: {
+export function MembershipCenter({ userId, initialMembership, accountLabel, checkout, returnOrder, paymentAvailable, destination, wordReviewPayment }: {
   userId: string; initialMembership: MembershipSummary; accountLabel: string; checkout?: string; returnOrder?: string;
-  paymentAvailable: boolean; destination?: { href: string; label: string } | null
+  paymentAvailable: boolean; destination?: { href: string; label: string } | null;
+  wordReviewPayment: { href: string; testMode: boolean } | null
 }) {
   const [page, setPage] = useState(1)
   const [qr, setQr] = useState<QrOrder | null>(null)
@@ -139,6 +140,14 @@ export function MembershipCenter({ userId, initialMembership, accountLabel, chec
         </section>
 
         <MemberQuotaPanel userId={userId} active={membership.active} />
+
+        {wordReviewPayment ? (
+          <div className={styles.actions}>
+            <a className="ds-button ds-button--secondary" href={wordReviewPayment.href} referrerPolicy="no-referrer">
+              雅思单词批改（单次） · £0.30{wordReviewPayment.testMode ? '（测试）' : ''}
+            </a>
+          </div>
+        ) : null}
 
         <section className={styles.settingsCard} id="orders" aria-labelledby="membership-orders">
           <div className={styles.row}>

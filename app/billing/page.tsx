@@ -5,7 +5,7 @@ import { loadWebLicenseAccessSnapshot } from '@/lib/web-license/access'
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/service'
 import { membershipSummary } from '@/lib/billing/membership'
 import { membershipDestination } from '@/lib/billing/navigation'
-import { membershipTestPaymentsEnabled } from '@/lib/billing/config'
+import { membershipTestPaymentsEnabled, wordReviewPaymentLink } from '@/lib/billing/config'
 
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ checkout?: string; order?: string; next?: string }> }) {
   const [user, params] = await Promise.all([getCurrentSupabaseUser(), searchParams])
@@ -15,5 +15,6 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   if (profile?.role === 'admin') redirect('/admin')
   return <MembershipCenter userId={user.id} accountLabel={profile?.email || profile?.phone || user.email || '当前账号'}
     initialMembership={membershipSummary(snapshot)} checkout={params.checkout} returnOrder={params.order}
-    paymentAvailable={membershipTestPaymentsEnabled()} destination={membershipDestination(params.next)} />
+    paymentAvailable={membershipTestPaymentsEnabled()} destination={membershipDestination(params.next)}
+    wordReviewPayment={wordReviewPaymentLink()} />
 }

@@ -33,6 +33,25 @@ export function configuredPriceIds() {
   }
 }
 
+export function wordReviewPaymentLink() {
+  const configured = process.env.STRIPE_WORD_REVIEW_PAYMENT_LINK?.trim()
+  if (!configured) return null
+
+  let url: URL
+  try {
+    url = new URL(configured)
+  } catch {
+    return null
+  }
+  if (url.origin !== 'https://buy.stripe.com' || url.username || url.password
+    || !/^\/(?:test_)?[A-Za-z0-9]+\/?$/.test(url.pathname)) return null
+
+  const testMode = url.pathname.startsWith('/test_')
+  const deployment = process.env.VERCEL_ENV
+  if (testMode && (deployment === 'production' || (!deployment && process.env.NODE_ENV === 'production'))) return null
+  return { href: url.href, testMode }
+}
+
 export const BILLING_EVENTS = [
   'checkout.session.completed',
   'checkout.session.async_payment_succeeded',
